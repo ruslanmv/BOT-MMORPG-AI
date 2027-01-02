@@ -3,17 +3,18 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>BOT-MMORPG-AI &mdash; AI-Powered Gaming Bot</title>
-<meta name="description" content="The ultimate open-source AI bot for MMORPG games. Record, train, and let neural networks play for you. Supports Genshin Impact, WoW, FFXIV, Lost Ark, GW2, and New World.">
-<meta property="og:title" content="BOT-MMORPG-AI - AI-Powered MMORPG Bot">
-<meta property="og:description" content="Record your gameplay. Train a neural network. Let the AI grind for you 24/7.">
+<title>BOT-MMORPG-AI &mdash; Watch an AI play games</title>
+<meta name="description" content="Pick a free game, watch an AI try a challenge, or download a player for your PC. Learn how it works in a short video.">
+<meta property="og:title" content="BOT-MMORPG-AI · Watch an AI play games">
+<meta property="og:description" content="Can an AI build a pickaxe? Watch it play Crafter or pick a game in the Game Library.">
 <meta property="og:type" content="website">
 <link rel="canonical" href="https://ruslanmv.com/BOT-MMORPG-AI/">
 <meta property="og:url" content="https://ruslanmv.com/BOT-MMORPG-AI/">
 <meta property="og:image" content="https://ruslanmv.com/BOT-MMORPG-AI/images/brand/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <script defer src="site.js"></script>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎮</text></svg>">
+<link rel="icon" type="image/png" sizes="128x128" href="images/brand/logo-a.png">
+<link rel="stylesheet" href="brand.css">
 <style>
 /* ================================================================
    CSS RESET & ROOT
@@ -80,11 +81,6 @@ nav .inner{
   max-width:1200px;margin:0 auto;padding:0 24px;
   display:flex;align-items:center;justify-content:space-between;height:64px;
 }
-nav .logo{
-  font-size:20px;font-weight:800;letter-spacing:1px;
-  background:linear-gradient(135deg,var(--gold),var(--cyan));
-  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
-}
 nav .links{display:flex;gap:24px}
 nav .links a{
   color:var(--text-dim);font-size:14px;font-weight:500;
@@ -111,11 +107,14 @@ nav .links a:hover::after{width:100%}
   display:flex;align-items:center;justify-content:center;text-align:center;
   padding:120px 24px 80px;
 }
-.hero-content{max-width:800px}
+.hero-content{
+  width:min(100%,1080px);display:grid;grid-template-columns:1.15fr 1fr;
+  align-items:center;gap:40px;text-align:left;position:relative
+}
 .hero-badge{
   display:inline-block;padding:6px 16px;border-radius:999px;
   background:rgba(168,85,247,.15);border:1px solid rgba(168,85,247,.3);
-  color:var(--purple);font-size:12px;font-weight:600;letter-spacing:1px;
+  color:#d8b4fe;font-size:12px;font-weight:600;letter-spacing:1px;
   text-transform:uppercase;margin-bottom:24px;
   animation:pulse-badge 3s ease-in-out infinite;
 }
@@ -137,9 +136,9 @@ nav .links a:hover::after{width:100%}
 }
 .hero p{
   font-size:clamp(1rem,2vw,1.25rem);color:var(--text-dim);
-  max-width:600px;margin:0 auto 40px;
+  max-width:520px;margin:0 0 28px;
 }
-.hero-buttons{display:flex;gap:16px;justify-content:center;flex-wrap:wrap}
+.hero-buttons{display:flex;gap:12px;flex-wrap:wrap}
 .btn{
   display:inline-flex;align-items:center;gap:8px;
   padding:14px 32px;border-radius:12px;font-size:15px;font-weight:700;
@@ -149,25 +148,28 @@ nav .links a:hover::after{width:100%}
   background:linear-gradient(135deg,var(--gold),#FFA500);color:#000;
   box-shadow:0 4px 24px rgba(255,215,0,.25);
 }
-.btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 32px rgba(255,215,0,.4)}
+.btn-primary:hover{color:#000;transform:translateY(-2px);box-shadow:0 8px 32px rgba(255,215,0,.4)}
 .btn-secondary{
   background:var(--bg-glass);color:var(--text-bright);
   border:1px solid var(--border);backdrop-filter:blur(8px);
 }
 .btn-secondary:hover{border-color:var(--cyan);color:var(--cyan)}
 
-/* Hero stats bar */
-.hero-stats{
-  display:flex;gap:32px;justify-content:center;flex-wrap:wrap;margin-top:40px;
-  padding:20px 0;border-top:1px solid rgba(255,255,255,.06);
+/* A real challenge from the Game Library */
+.spotlight{
+  display:block;border-radius:20px;overflow:hidden;background:var(--bg-card);
+  color:var(--text);border:1px solid var(--border);box-shadow:0 16px 48px #0005;
 }
-.stat{display:flex;flex-direction:column;align-items:center;gap:2px}
-.stat-num{
-  font-size:28px;font-weight:900;
-  background:linear-gradient(135deg,var(--gold),var(--cyan));
-  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
-}
-.stat-label{font-size:11px;color:var(--text-dim);text-transform:uppercase;letter-spacing:1px;font-weight:600}
+.spotlight:hover,.spotlight:focus-visible{border-color:var(--cyan);color:var(--text)}
+.spotlight img{display:block;width:100%;height:auto}
+.spotlight-copy{display:grid;gap:6px;padding:20px 24px}
+.spotlight-copy strong{font-size:20px;color:var(--text-bright)}
+.spotlight-copy small{color:var(--text-dim);font-size:14px}
+.spotlight-copy b{color:var(--cyan);margin-top:4px}
+#features strong,.step-body strong{color:var(--text-bright)}
+.setup{margin-top:24px}
+.setup summary{cursor:pointer;color:var(--cyan);padding:12px 0}
+.setup .steps{margin-top:12px}
 
 /* GitHub Star CTA Banner */
 .star-banner{
@@ -472,8 +474,21 @@ footer a{color:var(--gold)}
 /* ================================================================
    RESPONSIVE
    ================================================================ */
-@media(max-width:768px){
+@media(max-width:1000px){
   nav .links{display:none}
+  .hero-content{grid-template-columns:1fr;max-width:520px;text-align:center;gap:28px}
+  .hero-buttons{justify-content:center}
+  .hero{padding-top:96px}
+}
+@media(max-width:768px){
+  nav .inner{padding:0 16px}
+  nav .logo{font-size:16px;letter-spacing:0}
+  .nav-cta{padding:10px 14px}
+  .hero-sword{display:none}
+  .hero-badge,.hero h1,.hero p{margin-bottom:16px}
+  .hero-buttons .btn{padding:12px 18px;font-size:14px}
+  .spotlight-copy{padding:14px;gap:3px}
+  .spotlight-copy strong{font-size:18px}
   .card-grid{grid-template-columns:1fr}
   .game-grid{grid-template-columns:repeat(2,1fr)}
   .rec-grid{grid-template-columns:1fr}
@@ -518,10 +533,10 @@ footer a{color:var(--gold)}
      ============================================================ -->
 <nav>
   <div class="inner">
-    <div class="logo">BOT-MMORPG-AI</div>
+    <div class="logo"><img class="bot-logo" src="images/brand/logo-a.png" alt="" width="40" height="40"><span>BOT-MMORPG-<b>AI</b></span></div>
     <div class="links">
-      <a href="#features">Features</a>
-      <a href="#games">Games</a>
+      <a href="#features">How to play</a>
+      <a href="games.html">Game Library</a>
       <a href="#architecture">Architecture</a>
       <a href="#models">Models</a>
       <a href="#install">Install</a>
@@ -558,25 +573,23 @@ footer a{color:var(--gold)}
   </svg>
 
   <div class="hero-content">
-    <div class="hero-badge">Open Source &middot; AI-Powered &middot; Free Forever</div>
-    <h1>Stop Grinding.<br><span class="grad">Let AI Carry.</span></h1>
-    <p>Record your gameplay. Train a neural network. AFK while the bot farms, fights, and loots for you 24/7. Battle-tested on Genshin, WoW, FFXIV, Lost Ark, GW2, and New World.</p>
-    <div class="hero-buttons">
-      <a class="btn btn-primary" href="#install">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
-        Download Now
-      </a>
-      <a class="btn btn-secondary" href="https://github.com/ruslanmv/BOT-MMORPG-AI" id="star-btn">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="var(--gold)" stroke="var(--gold)" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-        Star on GitHub
-      </a>
+    <div>
+      <div class="hero-badge">Free &amp; open source</div>
+      <h1>Pick a game.<br><span class="grad">Watch AI play.</span></h1>
+      <p>Can a bot craft a pickaxe? Watch the video or try a challenge on your Windows PC.</p>
+      <div class="hero-buttons">
+        <a class="btn btn-primary" href="games.html">Game Library &rarr;</a>
+        <a class="btn btn-secondary" href="https://github.com/ruslanmv/BOT-MMORPG-AI/releases">Get the app</a>
+      </div>
     </div>
-    <div class="hero-stats">
-      <div class="stat"><span class="stat-num">401</span><span class="stat-label">Tests Passing</span></div>
-      <div class="stat"><span class="stat-num">6</span><span class="stat-label">MMORPGs</span></div>
-      <div class="stat"><span class="stat-num">9</span><span class="stat-label">Neural Nets</span></div>
-      <div class="stat"><span class="stat-num">24/7</span><span class="stat-label">Auto-Farm</span></div>
-    </div>
+    <a class="spotlight" href="games.html#game=crafter-play">
+      <img src="images/catalog/crafter.jpg" width="480" height="270" alt="A Crafter player facing a tree beside a sandy shore">
+      <span class="spotlight-copy">
+        <strong>Crafter &middot; First pickaxe</strong>
+        <small>Free video. The standalone player needs Python 3.12.</small>
+        <b>&#9654; Watch the tutorial &middot; 1 min 25 sec</b>
+      </span>
+    </a>
   </div>
   <div class="scroll-hint">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 13l5 5 5-5M7 6l5 5 5-5"/></svg>
@@ -588,9 +601,9 @@ footer a{color:var(--gold)}
      ============================================================ -->
 <section id="features">
   <div class="section-inner reveal">
-    <span class="section-label gold">Legendary Features</span>
-    <h2>Not a Macro. Not a Script. Pure AI.</h2>
-    <p class="section-desc">This isn't your average auto-clicker. This is a full neural network that watches you play, learns your strats, and executes them at 30+ FPS while you sleep.</p>
+    <span class="section-label gold">Desktop app</span>
+    <h2>Play your first challenge</h2>
+    <p class="section-desc">Open <strong>ModelHub</strong> in the app and choose <strong>Download models</strong>. Look for the controller icon.</p>
     <div class="card-grid">
       <div class="card">
         <div class="card-icon gold icon-pulse">
@@ -603,15 +616,15 @@ footer a{color:var(--gold)}
             </circle>
           </svg>
         </div>
-        <h3>Record &amp; Learn</h3>
-        <p>Just play your game for 10-15 min. The AI watches every input you make &mdash; keyboard combos, controller sticks, mouse flicks &mdash; and records it all at 10+ FPS. Your gameplay is the training data.</p>
+        <h3>1. Choose a game</h3>
+        <p>Select <strong>🎮 Runnable</strong> to find AIs that play. Models marked <strong>Learned (watches)</strong> only tell you what they see in a picture.</p>
       </div>
       <div class="card">
         <div class="card-icon cyan icon-float">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--cyan)" stroke-width="2" stroke-linecap="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
         </div>
-        <h3>Train Your AI Clone</h3>
-        <p>Hit one command and grab a coffee. PyTorch trains a deep neural network on your recorded plays. It auto-detects your action space, picks the right model, and tunes everything to your game's profile.</p>
+        <h3>2. Download the AI</h3>
+        <p>Read the goal on the game card. Press <strong>Download</strong>. If you need the game too, get it from its official site.</p>
       </div>
       <div class="card">
         <div class="card-icon purple icon-pulse">
@@ -621,29 +634,8 @@ footer a{color:var(--gold)}
             </polygon>
           </svg>
         </div>
-        <h3>GG, It Plays For You</h3>
-        <p>Launch the bot and go AFK. It reads the screen, predicts your next move, and executes at 30+ FPS. Built-in anti-stuck tech means no more running into walls. Farm all night, wake up to full bags.</p>
-      </div>
-      <div class="card">
-        <div class="card-icon green">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2" stroke-linecap="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-        </div>
-        <h3>Every Input, Every Button</h3>
-        <p>WASD, PS4/Xbox controller (sticks, triggers, bumpers, d-pad), and full mouse (aim, delta, velocity, LMB/RMB/MMB, scroll). If you can press it, the AI can learn it and reproduce it.</p>
-      </div>
-      <div class="card">
-        <div class="card-icon gold">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="2" stroke-linecap="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><path d="M8 21h8M12 17v4"/></svg>
-        </div>
-        <h3>Game Launcher Vibes</h3>
-        <p>A dark-themed gaming dashboard with one-click Record, Train, and Play. Looks like a Steam overlay, works like a pro tool. Game presets, model catalog, real-time logs. No terminal needed.</p>
-      </div>
-      <div class="card">
-        <div class="card-icon cyan">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--cyan)" stroke-width="2" stroke-linecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-        </div>
-        <h3>Raid-Tested, Ship-Ready</h3>
-        <p>401 automated tests. Every game profile, every neural net, every action space &mdash; tested end-to-end with real PyTorch training. This isn't a prototype. It's production-grade.</p>
+        <h3>3. Press Play</h3>
+        <p>Choose <strong>Play</strong> and see if the AI finishes the challenge. Press <strong>Stop</strong> whenever you want.</p>
       </div>
     </div>
   </div>
@@ -671,8 +663,8 @@ footer a{color:var(--gold)}
 <section id="library">
   <div class="section-inner reveal" style="text-align:center">
     <span class="section-label cyan">New &middot; Game Library</span>
-    <h2>Free Games. Ready-Made AI.</h2>
-    <p class="section-desc">Get the game from its makers and the AI from us. Driving, RPG, shooter, strategy and flying games, with more good-looking games coming.</p>
+    <h2>Watch now or try it yourself</h2>
+    <p class="section-desc" style="margin:0 auto">Watch a video on your phone or PC. For a separate download, open <a href="games.html#game=crafter-play">Crafter</a> and choose <strong>Download player ZIP</strong>. It runs outside the app and needs Python 3.12.</p>
     <p style="margin:18px auto 0;max-width:820px"><img src="images/catalog/metadrive.jpg" alt="MetaDrive" width="240" style="border-radius:12px;margin:4px"> <img src="images/catalog/stk.jpg" alt="SuperTuxKart" width="240" style="border-radius:12px;margin:4px"> <img src="images/catalog/flare.jpg" alt="Flare" width="240" style="border-radius:12px;margin:4px"></p>
     <a class="btn btn-primary" href="games.html" style="margin-top:20px">Open the Game Library &rarr;</a>
   </div>
@@ -701,7 +693,7 @@ footer a{color:var(--gold)}
   <div class="section-inner reveal" style="text-align:center">
     <span class="section-label gold">New &middot; Game Roadmap</span>
     <h2>What Our AI Plays Next</h2>
-    <p class="section-desc" style="margin:0 auto">24 games available now, 1 in development, 4 coming next and 36 planned. Every result comes from a real test.</p>
+    <p class="section-desc" style="margin:0 auto">25 games available now, 1 in development, 4 coming next and 35 planned. Every result comes from a real test.</p>
     <p style="margin:18px auto 0;max-width:820px"></p>
     <a class="btn btn-primary" href="roadmap.html" style="margin-top:20px">See the Game Roadmap &rarr;</a>
     <a class="btn btn-secondary" href="benchmarks.html" style="margin-top:20px">How good are our AIs? &rarr;</a>
@@ -710,13 +702,13 @@ footer a{color:var(--gold)}
 <!-- ROADMAP:END -->
 
 <!-- ============================================================
-     SUPPORTED GAMES
+     RECORDING PROFILES
      ============================================================ -->
 <section id="games" style="background:rgba(0,0,0,.2)">
   <div class="section-inner reveal">
-    <span class="section-label cyan">Supported Titles</span>
-    <h2>Your Favorite MMOs. Day-One Support.</h2>
-    <p class="section-desc">Each title ships with a hand-tuned game profile &mdash; resolution, action space, neural net, learning rate &mdash; all dialed in so you can jump straight into training.</p>
+    <span class="section-label cyan">Recording settings</span>
+    <h2>Already have a recording?</h2>
+    <p class="section-desc">These presets describe controls and screen sizes for your own recordings. They don’t include a player. Only use automation where the game allows it.</p>
     <div class="game-grid">
       <div class="game-tile"><span class="icon">&#x2694;&#xFE0F;</span><span class="name">Genshin Impact</span><span class="meta">16 actions &middot; 480p</span></div>
       <div class="game-tile"><span class="icon">&#x1F409;</span><span class="name">World of Warcraft</span><span class="meta">73 actions &middot; 640p</span></div>
@@ -728,7 +720,7 @@ footer a{color:var(--gold)}
 
     <!-- Game Recommendation Cards -->
     <div style="margin-top:48px">
-      <h3 style="font-size:20px;font-weight:700;color:var(--text-bright);margin-bottom:20px">Recommended Settings per Game</h3>
+      <h3 style="font-size:20px;font-weight:700;color:var(--text-bright);margin-bottom:20px">Example settings for training</h3>
       <div class="rec-grid">
         <div class="rec-card">
           <div class="header"><span class="icon">&#x2694;&#xFE0F;</span><h3>Genshin Impact</h3></div>
@@ -973,8 +965,8 @@ footer a{color:var(--gold)}
 <section id="models" style="background:rgba(0,0,0,.2)">
   <div class="section-inner reveal">
     <span class="section-label green">Choose Your Build</span>
-    <h2>9 Neural Nets. Pick Your Weapon.</h2>
-    <p class="section-desc">From lightweight speed-runners to heavy-hitting transformer tanks &mdash; 9 architectures tested end-to-end across all 6 games. Every single one passed quality gates.</p>
+    <h2>How models learn</h2>
+    <p class="section-desc">Some models learn from one picture. Others look back a few moments to tell which way things are moving.</p>
 
     <table class="model-table">
       <thead>
@@ -1065,7 +1057,7 @@ footer a{color:var(--gold)}
 
     <div class="rec-box-glow" style="margin-top:24px;padding:20px 24px;background:rgba(34,197,94,.06);border:1px solid rgba(34,197,94,.2);border-radius:12px">
       <p style="font-size:14px;color:var(--green);font-weight:700;margin-bottom:4px">Recommendation</p>
-      <p style="font-size:14px;color:var(--text-dim)">Use <strong style="color:var(--text-bright)">EfficientNet-LSTM</strong> for all MMORPGs. It delivers the best accuracy with temporal awareness across all 6 tested game profiles while maintaining &gt;30 FPS inference on GPU. Use <strong style="color:var(--text-bright)">MobileNetV3</strong> only on low-end hardware (&lt;4GB VRAM).</p>
+      <p style="font-size:14px;color:var(--text-dim)">Try the same challenge in a new level. Check how often the AI reaches the goal and how often it gets stuck.</p>
     </div>
   </div>
 </section>
@@ -1076,9 +1068,12 @@ footer a{color:var(--gold)}
 <section id="install">
   <div class="section-inner reveal">
     <span class="section-label gold">Quick Start</span>
-    <h2>From Zero to Auto-Farm in 5 Minutes</h2>
-    <p class="section-desc">No PhD required. Just follow these steps and your AI will be farming while you sleep. Windows 10/11 for gameplay; training works on any OS.</p>
+    <h2>Get the Windows app</h2>
+    <p class="section-desc">On Windows 10 or 11, open Releases and download the installer under Assets. Open the app and <a href="#features">pick your first game</a>.</p>
+    <a class="btn btn-primary" href="https://github.com/ruslanmv/BOT-MMORPG-AI/releases">Open Releases &rarr;</a>
 
+    <details class="setup">
+      <summary>For developers &middot; Build from source and train a model</summary>
     <div class="steps">
       <div class="step">
         <div class="step-num">1</div>
@@ -1127,7 +1122,7 @@ footer a{color:var(--gold)}
           <pre class="code-block"><span class="cmd">make</span> train-model
 
 <span class="comment"># GPU: ~30-60 minutes  |  CPU: ~2-4 hours</span>
-<span class="comment"># Default: efficientnet_lstm (recommended for all games)</span></pre>
+<span class="comment"># Default: efficientnet_lstm</span></pre>
         </div>
       </div>
 
@@ -1147,14 +1142,14 @@ footer a{color:var(--gold)}
         <div class="step-num">6</div>
         <div class="step-body">
           <h3>Verify Everything Works</h3>
-          <p>Run the full test suite to confirm all 401 tests pass on your system.</p>
+          <p>Run the test suite and check for errors.</p>
           <pre class="code-block"><span class="cmd">make</span> test
 
-<span class="comment"># Expected: 401 passed, 1 skipped</span>
 <span class="comment"># Covers: profiles, networks, mouse, training, inference</span></pre>
         </div>
       </div>
     </div>
+    </details>
   </div>
 </section>
 
@@ -1165,7 +1160,7 @@ footer a{color:var(--gold)}
   <div class="section-inner reveal">
     <span class="section-label red">Min-Max Your Setup</span>
     <h2>Pro Strats for Maximum Performance</h2>
-    <p class="section-desc">These are the optimization tips the top players use. Follow them and your bot will perform like a speedrunner, not a noob.</p>
+    <p class="section-desc">Start with one small goal. Change one thing at a time so you can see what helps.</p>
 
     <div class="card-grid">
       <div class="card">
@@ -1187,7 +1182,7 @@ footer a{color:var(--gold)}
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--purple)" stroke-width="2" stroke-linecap="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
         </div>
         <h3>Start with EfficientNet-LSTM</h3>
-        <p>It is the proven default for all 6 tested MMORPGs. Only switch to MobileNetV3 on low-end hardware (&lt;4GB VRAM) or if you need maximum FPS. Advanced architectures are experimental.</p>
+        <p>Try a model with memory if one picture leaves out a clue. For example, is the character walking toward a tree or away from it?</p>
       </div>
       <div class="card">
         <div class="card-icon green">
@@ -1236,7 +1231,7 @@ footer a{color:var(--gold)}
     <strong style="color:var(--gold)">BOT-MMORPG-AI</strong> &mdash; Apache 2.0 License &mdash; Free &amp; Open Source Forever
   </p>
   <p style="margin-top:8px;font-size:12px">
-    Built with PyTorch &middot; 9 Neural Nets &middot; 6 MMORPGs &middot; 401 Tests Passing &middot;
+    Built with PyTorch &middot;
     <a href="https://github.com/ruslanmv/BOT-MMORPG-AI">GitHub</a> &middot; <a href="privacy.html">Privacy</a>
   </p>
   <p style="margin-top:12px">
@@ -1388,37 +1383,6 @@ document.querySelectorAll('nav a[href^="#"]').forEach(function(link){
   });
 });
 
-// =============================================
-// ANIMATED STAT COUNTERS
-// =============================================
-(function(){
-  var animated = false;
-  var observer = new IntersectionObserver(function(entries){
-    entries.forEach(function(entry){
-      if(entry.isIntersecting && !animated){
-        animated = true;
-        document.querySelectorAll('.stat-num').forEach(function(el){
-          var text = el.textContent.trim();
-          if(text.match(/^\d+$/)){
-            var target = parseInt(text);
-            var current = 0;
-            var step = Math.max(1, Math.floor(target / 40));
-            var interval = setInterval(function(){
-              current += step;
-              if(current >= target){
-                current = target;
-                clearInterval(interval);
-              }
-              el.textContent = current;
-            }, 30);
-          }
-        });
-      }
-    });
-  }, {threshold: 0.5});
-  var stats = document.querySelector('.hero-stats');
-  if(stats) observer.observe(stats);
-})();
 </script>
 </body>
 </html>

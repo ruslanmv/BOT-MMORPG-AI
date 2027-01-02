@@ -11,6 +11,14 @@ every video; **nothing is uploaded or approved automatically.**
 This document is the contract between the two repositories. It does not change training, the
 evaluation gate, evidence videos, showcase videos or the approved list.
 
+**Owner review, 31 December 2026.** Before publishing a new or revised
+episode, post direct links to both private cuts in the owner's chat.
+Include their lengths, thumbnails and a short description of the challenge.
+Wait for approval of the exact cuts. Past approvals apply only to the
+versions already reviewed. Keep the existing series robot, colours,
+narrator and captions. For the teen series follow
+[the beginner guide](video-handoff/how-to-series.md).
+
 ## 0. Every new model → enable its tutorial (checklist, owner 2026-12-20)
 
 Why: tutorials are how our games reach people on **YouTube** and bring players to BOT-MMORPG-AI and

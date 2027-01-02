@@ -1,0 +1,9 @@
+{
+ ".dev-data/speed-dreams/frozen/driver-weights.txt": "a20d2604e402c687b07b6cf782e9c966abdac73ddc8b31388654b0df47af7461",
+ "devtools/torcs/driver/botmmo.cpp": "636819d9af224cdd688d648201e26a22dc81ccc4a59e3a0b57d1774b92ab09ed",
+ "devtools/speed_dreams/sd.py": "bdb01ce52c2063feccea7a0c083888a9a83113c0708f976e6cba27c32119efd5",
+ "devtools/speed_dreams/tracks.py": "f9ab2e4b5d2b54a212c510a47ab7a65cdd497835ae37fd88a4f397cd5b1bcac6",
+ "devtools/speed_dreams/final.py": "098a1c26d6b6b756c6156a68d4a7edcf44493df0aee6cda56e2814486fc7e4b0",
+ "devtools/torcs/tracks.py": "fea4309688d6a680fc5fb0e56a4cb816ae4c287f79233de73601bdecc1a0b722",
+ "docs/speed-dreams-results/game-drivers.json": "5ff695e0658796d59576049b992b10a1431234a0cdca4e637b5cefb57677dd35"
+}

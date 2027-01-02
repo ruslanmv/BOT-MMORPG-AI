@@ -2,7 +2,7 @@
  "schema": "benchmark-results.v1",
  "about": "Every AI result we may publish, read from existing evidence by devtools/benchmarks/build.py. Each result belongs to its own game and test; results of different games are never added up into one score.",
  "counts": {
-  "passed": 51,
+  "passed": 53,
   "failed": 9,
   "improving": 2,
   "blocked": 1
@@ -216,6 +216,29 @@
    "video": "autoteach-crafter-facing.mp4",
    "evidence": {
     "library": "games.html#game=crafter-facing"
+   }
+  },
+  {
+   "id": "crafter-play",
+   "game": "Crafter",
+   "agent": "First wooden pickaxe",
+   "source": "game-library",
+   "method": "hybrid (learned tiles, inventory and fixed planner)",
+   "verdict": "passed",
+   "headline": "crafted a pickaxe in 40 of 40 worlds",
+   "detail": "Blind gatherer 22, random 0. Up to 300 actions per world.",
+   "note": "One crafting task. No claim about long-term survival.",
+   "what_it_does": "Find trees, gather wood and craft a first pickaxe. Standalone Python player.",
+   "maturity": "ready",
+   "playable": true,
+   "download": "https://huggingface.co/ruslanmv/autoteach-crafter-play",
+   "game_link": "https://github.com/danijar/crafter",
+   "cover": "images/catalog/crafter.jpg",
+   "video": "https://huggingface.co/ruslanmv/autoteach-crafter-play/resolve/c63a9e7ebab0e8a89f3f41e943451ab9fdf0da36/evidence.mp4",
+   "evidence": {
+    "library": "games.html#game=crafter-play",
+    "rule_and_log": "docs/crafter-play.md",
+    "data": "docs/crafter-results/summary.json"
    }
   },
   {
@@ -870,6 +893,27 @@
    "video": "autoteach-screeps-bot.mp4",
    "evidence": {
     "library": "games.html#game=screeps-bot"
+   }
+  },
+  {
+   "id": "speed-dreams-driver",
+   "game": "Speed Dreams: the AI race driver",
+   "agent": "Speed Dreams: the AI race driver",
+   "source": "game-library",
+   "method": "learned AI",
+   "verdict": "passed",
+   "headline": "26 / 26 tracks",
+   "detail": "finished every new track; faster than at least 2 of the game's 3 drivers on 25, and than all three on 19",
+   "note": "(a real final test, run once; on the track Lombaro it later finished only 13 of 16 tries)",
+   "what_it_does": "For Windows and Linux. An AI that taught itself to race drives three laps and is often faster than the game's own drivers.",
+   "maturity": "ready",
+   "playable": true,
+   "download": "https://huggingface.co/ruslanmv/autoteach-speed-dreams-driver",
+   "game_link": "https://www.speed-dreams.net/",
+   "cover": "images/catalog/speed-dreams-driver.jpg",
+   "video": "autoteach-speed-dreams-driver.mp4",
+   "evidence": {
+    "library": "games.html#game=speed-dreams-driver"
    }
   },
   {

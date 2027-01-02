@@ -93,7 +93,7 @@ def test_ai_teacher_settings_pane_is_wired():
     assert 'id="tt-root"' in HTML and 'src="./js/teacher-settings.js"' in HTML
     assert "window.teacherSettings.open()" in HTML
     # a cloud vision test needs its own tick; saving never starts cloud activity
-    assert "Send one synthetic test picture" in TEACHER_JS
+    assert "OK to send one made-up test picture" in TEACHER_JS
     assert (
         "disabled: st.testing || !st.cloudModel || !st.cloudTestConsent" in TEACHER_JS
     )

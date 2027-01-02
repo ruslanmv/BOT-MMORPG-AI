@@ -1131,6 +1131,8 @@ def create_app(token: str):
             from bot_mmorpg.plugins.gameplay.teach_play import TeachPlay as _TeachPlay
 
             _play_manager = _PlayManager(DATA_ROOT)
+            from bot_mmorpg.plugins.gameplay.local_student import register as _register_student
+            _register_student(_play_manager, DATA_ROOT)
             app.include_router(
                 _make_play_router(
                     expected_token=token,

@@ -13,7 +13,8 @@
 <meta property="og:image" content="https://ruslanmv.com/BOT-MMORPG-AI/images/brand/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <script defer src="site.js"></script>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎮</text></svg>">
+<link rel="icon" type="image/png" sizes="128x128" href="images/brand/logo-a.png">
+<link rel="stylesheet" href="brand.css">
 <link rel="stylesheet" href="games/cinema.css">
 <style>
 img{max-width:100%;height:auto}
@@ -32,7 +33,16 @@ img{max-width:100%;height:auto}
 .pg:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
 /* How to videos: a filter inside the library (games/howto.js) */
 #library.howto-on :is(#readyShelf,#readyShelfPager,#empty){display:none}
-.howto-head{display:flex;align-items:baseline;gap:14px;margin-bottom:14px}
+.tested-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:16px}
+.tested-film{display:flex;flex-direction:column;gap:12px;padding:16px;background:var(--bg-card);border:1px solid var(--border);border-radius:12px}
+.tested-film h3{display:flex;align-items:center;gap:10px;font-size:20px}
+.tested-film small{font:600 14px var(--mono);letter-spacing:0;color:var(--gold)}
+.tested-film p{color:var(--text);font-size:15px}
+.tested-cuts{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}
+.tested-cuts button{flex:1;min-height:44px;padding:8px 6px;white-space:nowrap}
+.tested-cuts button:first-child{color:var(--cyan);background:#00f0ff0c;border-color:#00f0ff47}
+.tested-cuts button:hover{border-color:var(--cyan)}
+.howto-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:14px;margin-bottom:14px}
 .howto-list{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(240px,calc((100% - 54px)/4));gap:18px;overflow:auto;padding:4px;scroll-snap-type:x mandatory}
 .howto-card{display:block;padding:0;border:0;background:none;text-align:left;scroll-snap-align:start;font:inherit;color:var(--text)}
 .howto-pic{display:block;position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:var(--bg-card)}
@@ -45,7 +55,7 @@ img{max-width:100%;height:auto}
 .howto-dialog{border:1px solid var(--border);border-radius:14px;background:var(--bg-card);color:var(--text);padding:12px;width:min(94vw,1100px)}
 .howto-dialog.phone{width:min(94vw,48vh)}
 .howto-dialog::backdrop{background:#000c}
-.howto-dialog video{width:100%;aspect-ratio:16/9;border-radius:8px;background:#000;display:block}
+.howto-dialog video{width:100%;max-height:calc(100dvh - 130px);object-fit:contain;aspect-ratio:16/9;border-radius:8px;background:#000;display:block}
 .howto-dialog.phone video{aspect-ratio:9/16}
 .howto-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
 .howto-close{min-width:44px;min-height:44px}
@@ -53,7 +63,7 @@ img{max-width:100%;height:auto}
 </style>
 <script>if (location.search.includes("watch=") || location.hash.startsWith("#game=")) document.documentElement.classList.add("watch")</script>
 </head><body><nav class="top"><div class="wrap">
-<a class="brand" href="index.html"><i>▶</i> BOT-MMORPG-AI</a>
+<a class="brand" href="index.html"><img class="bot-logo" src="images/brand/logo-a.png" alt="" width="40" height="40"><span>BOT-MMORPG-<b>AI</b></span></a>
 <a href="games.html" aria-current="page">Game Library</a><a href="roadmap.html">Roadmap</a>
 <a class="download" href="https://github.com/ruslanmv/BOT-MMORPG-AI/releases">↓ Download</a>
 </div></nav>
@@ -83,7 +93,8 @@ img{max-width:100%;height:auto}
 <section id="library"><div class="tools"><h1>Game library</h1>
 <input type="search" id="search" placeholder="Search games" aria-label="Search games">
 <select id="genre" aria-label="Genre"><option value="all">All genres</option></select></div>
-<div class="chips"><button class="chip" data-f="all" aria-pressed="true">All games</button><button class="chip" data-f="tutorial" aria-pressed="false">Tutorials</button><button class="chip" data-f="howto" aria-pressed="false" hidden>How to</button><button class="chip" data-f="play" aria-pressed="false">AI plays</button><a href="#soon">Coming soon ↗</a></div>
+<div class="chips"><button class="chip" data-f="all" aria-pressed="true">All games</button><button class="chip" data-f="honestly-tested" aria-pressed="false" aria-controls="honestly-tested" hidden>Honestly Tested</button><button class="chip" data-f="tutorial" aria-pressed="false">Tutorials</button><button class="chip" data-f="howto" aria-pressed="false" hidden>How to</button><button class="chip" data-f="play" aria-pressed="false">AI plays</button><a href="#soon">Coming soon ↗</a></div>
+<div id="honestly-tested" role="region" aria-label="Honestly Tested videos" hidden></div>
 <div id="howto" role="region" aria-label="How to videos" hidden></div>
 <p id="empty" role="status" hidden>No matches. Try another title or genre.</p>
 <div class="shelf" id="readyShelf">
@@ -203,6 +214,11 @@ img{max-width:100%;height:auto}
           <div class="acts"><a href="https://github.com/Farama-Foundation/HighwayEnv" rel="noopener">Get the game</a><a href="https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/showcase/autoteach-highway-lanes.mp4" rel="noopener">▶ Watch</a><a class="ai" href="https://huggingface.co/ruslanmv/autoteach-highway-lanes" rel="noopener">Get the AI</a></div></div>
       </article></div></section>
 <section id="runnable"><h2>AI plays</h2><div class="shelf" id="runShelf">
+      <article class="game" data-store="crafter-play" data-genre="survival">
+        <div class="cover"><img src="images/catalog/crafter.jpg" alt="Crafter survival world" loading="lazy" width="640" height="360"><span class="badge run">🎮 Standalone</span></div>
+        <div class="body"><h4><a href="#game=crafter-play">Crafter · First pickaxe</a></h4><div class="meta">Survival · Python 3.12</div><p>The AI finds trees, collects wood, places a table and makes a wooden pickaxe.</p><div class="score">40 / 40 new worlds · blind gatherer 22 / 40</div>
+          <div class="acts"><a href="https://github.com/danijar/crafter" rel="noopener">Get the game</a><a href="https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/ce83b858620f2f7ff06e7e702179d092d8522079/tutorials/autoteach-crafter-play/tutorial-16x9.mp4" rel="noopener">Tutorial</a><a href="https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/ce83b858620f2f7ff06e7e702179d092d8522079/tutorials/autoteach-crafter-play/tutorial-9x16.mp4" rel="noopener">Short</a><a class="ai" href="https://huggingface.co/ruslanmv/autoteach-crafter-play" rel="noopener">Standalone player</a></div></div>
+      </article>
       <article class="game" data-store="flightgear-play" data-genre="flying">
         <div class="cover"><img src="images/catalog/flightgear-play.jpg" alt="FlightGear: the AI flying" loading="lazy" width="640" height="360"><span class="badge run">🎮 Runnable</span></div>
         <div class="body"><h4><a href="#game=flightgear-play">FlightGear</a></h4><div class="meta">Flight simulator · GPL-2.0 · ✅ Recommended</div><p>The AI keeps the wings level through gusts, from the picture alone.</p><div class="score">🛩️ wings level 57% of each minute (hands-off: 6%)</div>
@@ -303,10 +319,20 @@ img{max-width:100%;height:auto}
         <div class="body"><h4><a href="#game=luanti-maze">Maze explorer</a></h4><div class="meta">Block-world maze on Luanti · LGPL · 🧪 honest test</div><p>An AI that has never seen this maze draws its own map and finds the way. No AI to download yet.</p><div class="score">Passed: 19 / 20 new mazes (15 needed); the old method got 0</div>
           <div class="acts"><a href="https://www.luanti.org/" rel="noopener">Get the game</a><a href="https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/tutorials/autoteach-luanti-maze/tutorial-16x9.mp4" rel="noopener">🎓 Video · 2:52</a></div></div>
       </article>
+      <article class="game" data-store="speed-dreams-driver" data-genre="driving">
+        <div class="cover"><img src="images/catalog/640/speed-dreams-driver.jpg" srcset="images/catalog/640/speed-dreams-driver.webp 640w, images/catalog/speed-dreams-driver.jpg 1280w" sizes="(max-width: 700px) 100vw, 360px" alt="Speed Dreams: our AI drives a blue car on a snowy mountain road" loading="lazy" width="640" height="360"><span class="badge run">🎮 Runnable</span></div>
+        <div class="body"><h4><a href="#game=speed-dreams-driver">Speed Dreams</a></h4><div class="meta">3D car racing · GPL · 🪟 Windows and 🐧 Linux</div><p>An AI that taught itself to race. Add it to your own game and race it against the clock.</p><div class="score">🏆 Finished 26 / 26 new tracks; faster than all 3 game drivers on 19</div>
+          <div class="acts"><a href="https://www.speed-dreams.net/" rel="noopener">Get the game</a><a href="https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-speed-dreams-driver.mp4" rel="noopener">▶ Watch it play</a><a href="https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/tutorials/autoteach-speed-dreams-driver/tutorial-16x9.mp4" rel="noopener">🎓 Tutorial</a><a class="ai" href="https://huggingface.co/ruslanmv/autoteach-speed-dreams-driver" rel="noopener">Get the AI</a></div></div>
+      </article>
       <article class="game" data-store="torcs-driver" data-genre="driving">
         <div class="cover"><img src="images/catalog/640/torcs-driver.jpg" srcset="images/catalog/640/torcs-driver.webp 640w, images/catalog/torcs-driver.jpg 1280w" sizes="(max-width: 700px) 100vw, 360px" alt="TORCS: our AI drives a blue car on a test track" loading="lazy" width="640" height="360"><span class="badge test">🧪 Experiment · not passed</span></div>
         <div class="body"><h4><a href="#game=torcs-driver">TORCS</a></h4><div class="meta">3D car racing · GPL · 🧪 honest test</div><p>An AI driver that learned by practice. Almost perfect, and still an honest fail. No AI to download.</p><div class="score">Not passed: faster than before practice on 26 / 27 tracks (27 needed)</div>
           <div class="acts"><a href="https://torcs.sourceforge.net" rel="noopener">Get the game</a><a href="https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/tutorials/autoteach-torcs/tutorial-16x9.mp4" rel="noopener">🎓 Video · 2:23</a></div></div>
+      </article>
+      <article class="game" data-store="supertux-player" data-genre="platformer">
+        <div class="cover"><img src="images/catalog/640/supertux-player.jpg" srcset="images/catalog/640/supertux-player.webp 640w, images/catalog/supertux-player.jpg 1280w" sizes="(max-width: 700px) 100vw, 360px" alt="SuperTux: Tux the penguin jumps in the rain, thin lines show the futures the AI imagines" loading="lazy" width="640" height="360"><span class="badge test">🧪 Experiment · still learning</span></div>
+        <div class="body"><h4><a href="#game=supertux-player">SuperTux: the dreamer</a></h4><div class="meta">Jump and run · GPL · 🧪 practice result</div><p>Before every move this AI imagines 96 futures and takes the best one. No AI to download yet.</p><div class="score">Still learning: finished 6 / 84 practice levels; the final test is still to come</div>
+          <div class="acts"><a href="https://www.supertux.org/" rel="noopener">Get the game</a><a href="https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/tutorials/autoteach-supertux-world-gameplay/tutorial-16x9.mp4" rel="noopener">🎓 Video · 2:05</a></div></div>
       </article>
       <article class="game" data-store="naev-bot" data-genre="flying">
         <div class="cover"><img src="images/catalog/640/naev-bot.jpg" srcset="images/catalog/640/naev-bot.webp 640w, images/catalog/naev-bot.jpg 1280w" sizes="(max-width: 700px) 100vw, 360px" alt="Naev: two space fighters shoot at each other" loading="lazy" width="640" height="360"><span class="badge test">🧪 Experiment · passed</span></div>
@@ -353,11 +379,6 @@ img{max-width:100%;height:auto}
         <div class="cover"><img src="images/catalog/pyflyt.jpg" alt="PyFlyt drones &amp; planes screenshot" loading="lazy" width="640" height="360"><span class="badge soon">🧪 Planned test world</span></div>
         <div class="body"><h4>PyFlyt drones &amp; planes</h4><div class="meta">Drone and plane physics · MIT</div><p>Drones and a small plane, made for AI pilots. A test world for flying.</p>
           <div class="acts"><a href="https://github.com/jjshoots/PyFlyt" rel="noopener">Get the game</a><a class="ai off" aria-disabled="true">AI coming soon</a></div></div>
-      </article>
-      <article class="game" data-genre="driving">
-        <div class="cover"><img src="images/planned/speed-dreams.jpg" alt="Concept art, not a game screenshot" loading="lazy" width="480" height="270"><span class="badge soon">📋 Planned · Concept art</span></div>
-        <div class="body"><h4>Speed Dreams</h4><div class="meta">Racing simulator · GPL-2.0 · Free Art</div><p>Real-looking race cars, made for AI drivers.</p>
-          <div class="acts"><a href="https://sourceforge.net/projects/speed-dreams/" rel="noopener">Get the game</a><a class="ai off" aria-disabled="true">AI coming soon</a></div></div>
       </article></div></section>
 <section id="how"><h2>How to play</h2><p>Get the game from its developer. Open ModelHub in BOT-MMORPG-AI, download the matching model and follow its instructions. Play offline or in approved bot arenas only.</p></section>
 <noscript><div class="store" id="stkStore">

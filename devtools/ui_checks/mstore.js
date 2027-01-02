@@ -18,8 +18,8 @@ const { open } = require('./bridge.js'); const S = (process.env.OUT || '/tmp/ui-
   await page.click('[data-sub="store"]');
   await page.waitForSelector('.ms-card:not(.ms-skel)', { timeout: 60000 });
   console.log('cards:', await page.$$eval('.ms-card h4', h => h.map(x => x.textContent)), '| badges:', await page.$$eval('.ms-badge', h => h.map(x => x.textContent)));
-  const myHidden = await page.evaluate(() => !document.getElementById('btnSetActiveModel').offsetParent && getComputedStyle(document.querySelector('#tab-models .hero-status')).display !== 'none');
-  console.log('My-models parts hidden, header kept:', myHidden);
+  const myHidden = await page.evaluate(() => !document.getElementById('btnSetActiveModel').offsetParent && getComputedStyle(document.querySelector('#tab-models .hero-status')).display === 'none');
+  console.log('My-models parts and their header hidden:', myHidden);
   await page.screenshot({ path: S + 'mh-1-browse.png' });
   await page.click('.ms-chip:has-text("Driving")'); await page.waitForTimeout(200);
   console.log('Driving chip:', await page.$$eval('.ms-card h4', h => h.map(x => x.textContent)));

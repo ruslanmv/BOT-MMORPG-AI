@@ -3,6 +3,11 @@
 Open **ModelHub → Download models** in the app to find free models for free games,
 download them and try them on a screenshot.
 
+New games appear here without a new app version: the app reads an online list
+([how it works](online-store-design.md)). **My games** shows what is on your PC.
+
+![The online game store](images/model-store/online-store.jpg)
+
 | Browse | Details |
 |---|---|
 | ![Browse](images/model-store/mh-1-browse.jpg) | ![Details](images/model-store/mh-2-details.jpg) |
@@ -72,6 +77,10 @@ developers, not for playing. The admin marks them **dev** on the approved list:
 Only models for good, modern free games are marked **public**. Models for commercial
 games (GTA, Genshin Impact, …) are never shared: you can train those yourself, on your
 own PC, with the same AutoTeach pipeline.
+
+**New games from 2027 on:** only good-looking (premium) games are added to the app. Simple-looking games go
+online only: do not approve them and leave the tag `bot-mmorpg-ai` off their model card. Games that are in the
+app today stay.
 
 Admin: `admin.py approve REPO --audience dev|public` (default dev), or change it later
 with `admin.py audience REPO dev|public`.

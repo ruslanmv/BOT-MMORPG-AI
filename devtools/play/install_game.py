@@ -14,7 +14,7 @@ Authorized only when ALL of these hold:
     BOTMMO_DEV=1 python devtools/play/install_game.py list
     BOTMMO_DEV=1 python devtools/play/install_game.py install miniworld [--with-player] [--dry-run]
 
-``--with-player`` also installs torch (CPU) and pillow, so the app's player code can run in that environment:
+``--with-player`` also installs torch (CPU) and pillow for players that need them:
 ``PYTHONPATH=src .dev-data/games/miniworld/venv/bin/python ...``.
 """
 
@@ -38,6 +38,10 @@ AUDIT = GAMES_DIR / "install-audit.jsonl"
 APPROVED: Dict[str, Dict[str, Any]] = {
     "carracing": {"licence": "MIT", "site": "https://gymnasium.farama.org/environments/box2d/car_racing/",
                   "pip": ["gymnasium==1.2.0", "box2d==2.3.10", "pygame==2.6.1", "numpy==2.4.6"]},
+    "crafter": {"licence": "MIT", "site": "https://github.com/danijar/crafter",
+                "pip": ["crafter==1.8.3", "numpy==1.26.4", "pygame==2.6.1", "pillow==13.0.0",
+                        "opensimplex==0.4.5.1", "imageio==2.39.0", "ruamel.yaml==0.17.40"],
+                "needs_torch": False},
     "miniworld": {"licence": "Apache-2.0", "site": "https://miniworld.farama.org/",
                   "pip": ["miniworld==2.1.0", "gymnasium==1.2.0", "pyglet==1.5.31", "numpy==2.4.6"]},
     "supertuxkart": {"licence": "GPL-3.0", "site": "https://github.com/bpiwowar/pystk2-gymnasium",
@@ -91,7 +95,7 @@ def plan(game: str, with_player: bool, games_dir: Path = GAMES_DIR) -> List[List
     if uv:
         steps = [[uv, "venv", "-q", "-p", f"{sys.version_info.major}.{sys.version_info.minor}", str(venv)],
                  [uv, "pip", "install", "-q", "--python", str(py), *g["pip"]]]  # fmt: skip
-        if with_player:
+        if with_player and g.get("needs_torch", True):
             steps.append(
                 [
                     uv,
@@ -109,7 +113,7 @@ def plan(game: str, with_player: bool, games_dir: Path = GAMES_DIR) -> List[List
     else:
         steps = [[sys.executable, "-m", "venv", str(venv)],
                  [str(py), "-m", "pip", "install", "-q", *g["pip"]]]  # fmt: skip
-        if with_player:
+        if with_player and g.get("needs_torch", True):
             steps.append(
                 [
                     str(py),
@@ -134,10 +138,18 @@ def install(game: str, with_player: bool = False, dry_run: bool = False, runner=
     except Refused as e:
         audit({"game": game, "result": "refused", "reason": str(e)}, log)
         raise
+    if (
+        game == "crafter"
+        and not dry_run
+        and not (3, 11) <= sys.version_info[:2] <= (3, 12)
+    ):
+        reason = "Use Python 3.11 or 3.12 for the separate Crafter environment"
+        audit({"game": game, "result": "refused", "reason": reason}, log)
+        raise Refused(reason)
     steps = plan(game, with_player, games_dir)
     out: Dict[str, Any] = {"game": game, "licence": g["licence"], "site": g["site"],
                            "venv": str(games_dir / game / "venv") if steps else None,
-                           "packages": g.get("pip", []) + (PLAYER if with_player and steps else []),
+                           "packages": g.get("pip", []) + (PLAYER if with_player and steps and g.get("needs_torch", True) else []),
                            "steps": [" ".join(s) for s in steps]}  # fmt: skip
     if not steps:
         out.update(result="manual", how=g["system"])

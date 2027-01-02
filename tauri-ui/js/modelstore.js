@@ -1,9 +1,10 @@
-/* ModelHub -> "Download models" sub-tab.
+/* ModelHub -> "Download models" and the local challenge in "My models".
  *
- * Lists compatible models from Hugging Face (repo name starts with "autoteach-",
- * tagged bot-mmorpg-ai). "Official" models are on the admin's approved list and
- * match its file fingerprint; everything else is "Community": still installable,
- * but only after the player confirms it is not approved by BOT-MMORPG-AI.
+ * The store shows the online game list (docs/online-store-design.md): new games appear
+ * without a new app version. The sidecar keeps a copy for offline use, and hands over
+ * covers it has checked. If the list can't be reached and there is no copy, the page
+ * falls back to a live search on Hugging Face. "Community" is always that live search:
+ * models of other players, installable only after the player confirms.
  * Downloads are checked by the sidecar and added to My models as "testing";
  * nothing is switched on by itself. "Try it" runs a model on a screenshot on this
  * PC. Only premium_api is used; DOM built with textContent only.
@@ -12,9 +13,10 @@
   "use strict";
   const $ = (id) => document.getElementById(id);
   const ICON = { driving: "🚗", racing: "🏎️", rpg: "⚔️", mmorpg: "⚔️", shooter: "🎯", strategy: "♟️", sports: "⚽", puzzle: "🧩", other: "🎮" };
-  const CHIPS = [["all", "All"], ["official", "Official"], ["runnable", "🎮 Runnable"], ["strategy", "♟️ Strategy"], ["driving", "Driving"], ["racing", "Racing"], ["puzzle", "🧩 Board & puzzle"], ["rpg", "RPG / MMORPG"], ["installed", "Installed"], ["dev", "🧪 Test worlds"]];
+  const GENRES = { driving: "🚗 Driving", racing: "🏎️ Racing", flying: "✈️ Flying", rpg: "⚔️ RPG", mmorpg: "⚔️ MMORPG", shooter: "🎯 Shooter", strategy: "♟️ Strategy", sports: "⚽ Sports", puzzle: "🧩 Puzzle", survival: "🏕️ Survival", platformer: "🍄 Jump and run", action: "💥 Action", other: "🎮 Other" };
+  const CHIPS = [["all", "All"], ["runnable", "🎮 Runnable"]], MORE = [["dev", "🧪 Test worlds"], ["community", "👥 Community"]];
   const st = {
-    view: "browse", loaded: false, loading: false, error: "", models: [], installed: new Set(), chip: "all", query: "",
+    view: "browse", mine: false, online: null, loadedAt: 0, hub: [], hubLoading: false, hubError: "", loaded: false, loading: false, error: "", models: [], installed: new Set(), chip: "all", query: "",
     busy: new Set(), msg: "", bad: false, detail: null, detailRepo: "", confirm: null, accept: false,
     tryRepo: "", tryImg: "", tryOut: null, tryBusy: false, tryErr: "",
     play: new Map(), playStatus: null, playTimer: null, needGame: null,  // ▶ Play: downloaded runnable packages by repo_id
@@ -55,21 +57,142 @@
       const on = b.dataset.sub === which;
       b.classList.toggle("active", on); b.setAttribute("aria-selected", on ? "true" : "false"); b.tabIndex = on ? 0 : -1;
     });
-    if (store && !st.loaded && !st.loading) search("");
+    if (store && !st.loading && (!st.loaded || Date.now() - st.loadedAt > 3600e3)) search(st.query);
+    else if (store && st.loaded) render();
   }
 
   // ------------------------------------------------------------ data
-  async function search(q) {
+  async function search(q, refresh) {
     st.loading = true; st.error = ""; st.query = q || ""; render();
     try {
-      const [res, inst] = await Promise.all([api("POST", "/premium/store/search", { query: st.query, include_dev: true }), api("GET", "/premium/store/installed")]);
-      st.models = res.models || [];
+      const inst = await api("GET", "/premium/store/installed");
       st.installed = new Set((inst.models || []).map((m) => m.repo_id));
-      st.loaded = true;
+      try {
+        st.online = await api("POST", "/premium/store/list", { refresh: !!refresh });
+        st.models = st.online.games.map((g) => ({ ...g, summary: g.line, title: g.title || g.game }));
+      } catch (_) {  // no list and no copy on this PC: ask Hugging Face directly, as before
+        st.online = null;
+        st.models = (await api("POST", "/premium/store/search", { query: "", include_dev: true })).models || [];
+      }
+      // also show what this player added from the community
+      const known = new Set(st.models.map((m) => m.repo_id));
+      st.others = (inst.models || []).filter((m) => m.repo_id && !known.has(m.repo_id)).map((m) => ({
+        repo_id: m.repo_id, title: m.repo_id.split("/")[1].replace(/^autoteach-/, "").replace(/-/g, " "), game: "", genre: "other", license: m.license || "",
+        approved: !!m.approved, kind: m.kind, package: m.package || "model", audience: "community", page: m.page, summary: "", score: "",
+      }));
+      st.loaded = true; st.loadedAt = Date.now();
       await loadPlay();
     } catch (e) { st.error = errInfo(e).text; }
     st.loading = false; render();
     if (playing()) pollPlay();  // a game was already running when this page opened
+  }
+
+  // other players' models: a live search, only when somebody opens "Community"
+  async function searchHub() {
+    st.hubLoading = true; st.hubError = ""; renderList();
+    try { st.hub = ((await api("POST", "/premium/store/search", { query: st.query })).models || []).filter((m) => !m.approved); }
+    catch (e) { st.hubError = errInfo(e).text; }
+    st.hubLoading = false; renderList();
+  }
+
+  // covers come from the sidecar, one by one, when their card gets near the screen
+  const covers = new Map();
+  let watcher = null;
+  async function loadCover(img) {
+    const sha = img.dataset.cover;
+    if (!covers.has(sha)) covers.set(sha, api("POST", "/premium/store/cover", { sha }).then((r) => "data:image/jpeg;base64," + r.image_b64));
+    try { img.src = await covers.get(sha); img.hidden = false; } catch (_) { covers.delete(sha); }  // no picture: the game's icon stays
+  }
+  function coverImg(m, cls, alt) {
+    const img = h("img", { class: cls, alt: alt || "", "data-cover": m.cover, hidden: true });
+    if (!watcher && "IntersectionObserver" in window) {
+      watcher = new IntersectionObserver((seen) => seen.forEach((e) => { if (e.isIntersecting) { watcher.unobserve(e.target); loadCover(e.target.querySelector("img")); } }), { rootMargin: "300px" });
+    }
+    const box = h("div", { class: "ms-coverbox" }, h("span", { "aria-hidden": "true" }, ICON[m.genre] || "🎮"), img);
+    if (watcher) watcher.observe(box); else loadCover(img);
+    return box;
+  }
+
+  // The local sidecar checks the model and practice report. The app supplies
+  // all labels, policy IDs and demo worlds. No store or active-model changes.
+  const PREVIEWS = [
+    { id: "mine:crafter-neural", game: "crafter", seed: 19581, name: "Crafter · Neural network", worlds: 24 },
+    { id: "mine:minigrid-neural", game: "minigrid", seed: 881, name: "MiniGrid · Neural network", worlds: 40 },
+    { id: "mine:crafter-student", game: "crafter", seed: 18501, name: "Crafter · Original student", worlds: 24 },
+  ];
+  let available = [], localBusy = false, localError = "", pollId = 0, localRequest = 0;
+  function showLocal() {
+    const card = $("mh-local-player");
+    if (!card || card.hidden) return;
+    const s = st.playStatus || {}, game = s.game || {}, picker = $("mh-local-choice");
+    const active = playing() && available.find(p => p.id === s.policy_id);
+    const choice = active || available.find(p => p.id === picker.value);
+    if (!choice) return;
+    picker.value = choice.id;
+    picker.disabled = localBusy || playing() || !st.playStatus;
+    const grid = choice.game === "minigrid";
+    if (card.dataset.policy !== choice.id) {
+      card.dataset.policy = choice.id;
+      card.querySelector("img").hidden = grid;
+      const label = picker.hidden ? choice.name : "On this PC";
+      card.querySelector(".mh-local-label").textContent = label + " · Learned from " + choice.worlds + " practice worlds";
+      $("mh-local-title").textContent = grid ? "MiniGrid · Unlock the door" : "Crafter · Make a wooden pickaxe";
+      card.querySelector("p").textContent = grid
+        ? "Watch the AI use the map to find the key, unlock the door and reach the green square."
+        : "Watch the AI gather three pieces of wood, place a table and craft a pickaxe.";
+    }
+    const mine = s.policy_id === choice.id, running = mine && playing();
+    const btn = $("mh-local-toggle"), status = $("mh-local-status");
+    btn.disabled = localBusy || !st.playStatus || (playing() && !mine) || s.state === "stopping";
+    btn.textContent = running ? "■ Stop" : "▶ Play";
+    btn.className = "ms-btn " + (running ? "ms-btn--stop" : "ms-btn--play");
+    status.classList.toggle("bad", !!localError || (mine && s.state === "error"));
+    if (localError) status.textContent = localError;
+    else if (localBusy || (mine && s.state === "stopping")) status.textContent = running ? "Stopping…" : "Opening the game…";
+    else if (running) status.textContent = "Playing in a separate window. Stop any time.";
+    else if (playing()) status.textContent = "Finish your other game first.";
+    else if (mine && s.state === "finished" && game.success) {
+      status.textContent = (grid ? "Green square reached!" : "Pickaxe made!") + (s.steps ? ` The AI took ${s.steps} moves.` : "");
+    } else if (mine && s.state !== "idle") status.textContent = playResult(s);
+    else status.textContent = "";
+  }
+  async function loadLocal() {
+    const card = $("mh-local-player");
+    if (!card) return;
+    const request = ++localRequest;
+    let matches = [];
+    try {
+      const { policies } = await api("GET", "/premium/play/policies");
+      matches = PREVIEWS.filter(choice => policies.some(p => p.policy_id === choice.id && p.game_id === choice.game && p.source === "policy"));
+    } catch (_) { /* Older versions have no local players. */ }
+    if (request !== localRequest || localBusy) return;
+    // Keep Stop available if the sidecar temporarily fails during a run.
+    if (playing() && available.some(p => p.id === st.playStatus.policy_id) && !matches.some(p => p.id === st.playStatus.policy_id)) return;
+    available = matches;
+    card.hidden = !available.length;
+    if (card.hidden) return;
+    const picker = $("mh-local-choice"), previous = picker.value;
+    picker.hidden = available.length === 1;
+    picker.replaceChildren(...available.map(p => h("option", { value: p.id }, p.name)));
+    if (available.some(p => p.id === previous)) picker.value = previous;
+    delete card.dataset.policy;
+    showLocal();
+    if (!playing()) $("mh-local-toggle").disabled = true;
+    pollPlay(true);
+  }
+  async function toggleLocal() {
+    const choice = available.find(p => p.id === $("mh-local-choice").value);
+    if (!choice || localBusy || $("mh-local-player").hidden || !st.playStatus) return;
+    const stop = playing();
+    if (stop && st.playStatus.policy_id !== choice.id) return;
+    localBusy = true; localError = ""; ++localRequest;
+    clearTimeout(st.playTimer); ++pollId; showLocal();
+    try {
+      st.playStatus = stop ? await api("POST", "/premium/play/stop")
+        : await api("POST", "/premium/play/start", { policy_id: choice.id, seed: choice.seed });
+    } catch (e) { localError = errInfo(e).text; }
+    localBusy = false; showLocal();
+    pollPlay(true);
   }
 
   // ▶ Play (docs/play-runtime-design.md): only downloaded runnable packages the sidecar says are playable here.
@@ -89,11 +212,29 @@
     if (typeof g.progress === "number") return `Finished: the AI covered ${Math.round(g.progress * 100)}% of the track` + (typeof g.grass_share === "number" ? `, on grass ${Math.round(g.grass_share * 100)}% of the time.` : ".");
     return "Finished.";
   }
-  async function pollPlay() {
+  async function pollPlay(quiet = false) {
     clearTimeout(st.playTimer);
-    try { st.playStatus = await api("GET", "/premium/play/status"); } catch (e) { say(errInfo(e).text, true); return; }
-    if (playing()) { st.playTimer = setTimeout(pollPlay, st.playStatus.live ? 700 : 2000); if (st.playStatus.live && $("ms-map")) $("ms-map").replaceWith(liveMap()); else render(); return; }
-    say(playResult(st.playStatus), st.playStatus.state === "error"); render();
+    const id = ++pollId;
+    try {
+      const result = await api("GET", "/premium/play/status");
+      if (id !== pollId) return;
+      st.playStatus = result;
+    } catch (e) {
+      if (id !== pollId) return;
+      if (!quiet) say(errInfo(e).text, true);
+      $("mh-local-status").textContent = "Can't reach the game. Checking again…";
+      if (playing() || $("tab-models").classList.contains("active")) st.playTimer = setTimeout(() => pollPlay(quiet), 2000);
+      return;
+    }
+    showLocal();
+    if (playing()) {
+      st.playTimer = setTimeout(() => pollPlay(quiet), st.playStatus.live ? 700 : 2000);
+      if (st.playStatus.live && $("ms-map")) $("ms-map").replaceWith(liveMap());
+      else if (!quiet) render();
+      return;
+    }
+    if (!quiet) say(playResult(st.playStatus), st.playStatus.state === "error");
+    if (st.loaded && (!quiet || $("tab-models").classList.contains("mh-store-on"))) render();
   }
   async function startPlay(m) {
     const p = st.play.get(m.repo_id); if (!p || !p.playable) return;
@@ -130,45 +271,48 @@
       svg);
   }
 
-  // offline covers + short honest score lines, generated from the website catalog (devtools/games/app_store_meta.py)
-  const META = window.STORE_META || {};
-  const meta = (m) => META[m.repo_id] || {};
-  const rank = (m) => (m.kind === "runnable" ? 0 : 1) + (m.audience === "dev" ? 2 : 0);
-  function visible() { return pick().map((m, i) => [m, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map((x) => x[0]); }
-  function pick() {
+  const rank = (m) => (m.featured || 99) + (m.kind === "runnable" ? 0 : 100) + (m.audience === "dev" ? 200 : 0);
+  const byRank = (list) => list.map((m, i) => [m, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map((x) => x[0]);
+  const isNew = (m) => !!m.added && Date.now() - Date.parse(m.added) < 7 * 864e5;
+  const words = (m) => [m.title, m.game, m.genre, GENRES[m.genre], m.summary, ...(m.tags || [])].join(" ").toLowerCase();
+  const found = (m) => st.query.toLowerCase().split(/\s+/).every((w) => words(m).includes(w));
+  function mine() { return st.models.filter((m) => st.installed.has(m.repo_id)).concat(st.others || []); }
+  function visible() {
+    if (st.mine) return byRank(mine().filter(found));
+    const live = st.models.filter((m) => !m.state || m.state === "live");
+    // somebody who looks for a game by name finds it, test world or not
+    if (st.query && st.chip === "all") return byRank(live.filter(found));
     // test worlds are visible under their own filter, never among the recommended ones
-    if (st.chip === "dev") return st.models.filter((m) => m.audience === "dev");
-    if (st.chip === "runnable") return st.models.filter((m) => m.kind === "runnable");
-    return st.models.filter((m) => st.chip !== "installed" && m.audience === "dev" ? false
-      : st.chip === "all" ? true
-      : st.chip === "official" ? m.approved
-      : st.chip === "installed" ? st.installed.has(m.repo_id)
-      : st.chip === "rpg" ? (m.genre === "rpg" || m.genre === "mmorpg") : m.genre === st.chip);
+    if (st.chip === "dev") return byRank(live.filter((m) => m.audience === "dev" && found(m)));
+    return byRank(live.filter((m) => (m.audience === "dev" ? false : st.chip === "all" ? true : st.chip === "runnable" ? m.kind === "runnable" : m.genre === st.chip) && found(m)));
   }
 
+  // a trained model keeps its older copy; a bot is replaced
+  const upToDate = (m) => `✓ ${m.title} is up to date.${m.package === "bot" ? "" : " Your older model stays in My models."}`;
   async function download(m, accepted) {
     if (!m.approved && !accepted) { st.confirm = m; st.accept = false; render(); return; }
+    const updated = m.update;
     st.confirm = null; st.busy.add(m.repo_id); say(`Downloading and checking ${m.title}…`); render();
     try {
       const out = await api("POST", "/premium/store/download", { repo_id: m.repo_id, accept_community: !!accepted });
-      st.installed.add(m.repo_id);
-      say(out.already_installed ? `${m.title} is already in My models.` : `✓ ${m.title} added to My models as testing. Your active model did not change.`);
+      st.installed.add(m.repo_id); m.installed = true; m.update = false;
+      say(updated ? upToDate(m) : out.already_installed ? `${m.title} is already in My models.` : `✓ ${m.title} added to My models as testing. Your active model did not change.`);
     } catch (e) {
       const info = errInfo(e);
       if (info.code === "community_ok_needed") { st.confirm = m; st.accept = false; }
       say(info.code === "community_ok_needed" ? "" : "Download refused: " + info.text, info.code !== "community_ok_needed");
     }
     st.busy.delete(m.repo_id); render();
-    if (m.kind === "runnable" && st.installed.has(m.repo_id)) await afterRunnableDownload(m);
+    if (m.kind === "runnable" && st.installed.has(m.repo_id)) await afterRunnableDownload(m, updated);
   }
 
   // after Download of a runnable model: get the Play state right away and say the next step
-  async function afterRunnableDownload(m) {
+  async function afterRunnableDownload(m, updated) {
     await loadPlay(); render();
-    const p = st.play.get(m.repo_id);
-    if (p && p.playable) say("✓ AI downloaded. Press ▶ Play to watch it play.");
-    else if (p && p.install) say("✓ AI downloaded. Press ▶ Play.");
-    else if (p) say("✓ AI downloaded. " + p.reason);
+    const p = st.play.get(m.repo_id), done = updated ? upToDate(m) : "✓ AI downloaded.";
+    if (p && p.playable) say(done + " Press ▶ Play to watch it play.");
+    else if (p && p.install) say(done + " Press ▶ Play.");
+    else if (p) say(done + " " + p.reason);
   }
 
   async function openDetails(m) {
@@ -185,29 +329,29 @@
     const r = $("mh-store-view"); if (!r) return;
     r.replaceChildren();
     if (st.view === "try") { r.appendChild(renderTry()); return; }
-    const q = h("input", { type: "search", id: "ms-q", class: "ms-search", placeholder: "Search games or models…", value: st.query, "aria-label": "Search games or models",
-      onkeydown: (e) => { if (e.key === "Enter") search(e.target.value); } });
-    r.appendChild(h("div", { class: "ms-searchrow" }, q, h("button", { type: "button", class: "ms-btn ms-btn--primary", onclick: () => search($("ms-q").value) }, "Search")));
-    const chips = h("div", { class: "ms-chips", role: "group", "aria-label": "Filter" },
-      CHIPS.map(([k, label]) => h("button", { type: "button", class: "ms-chip" + (st.chip === k ? " on" : ""), "aria-pressed": st.chip === k ? "true" : "false", onclick: () => { st.chip = k; render(); } }, label)));
-    const list = visible();
-    r.appendChild(h("div", { class: "ms-toolbar" }, chips, st.loaded ? h("span", { class: "ms-dim" }, `${list.length} model${list.length === 1 ? "" : "s"} · tap a card for details`) : null));
-    r.appendChild(h("div", { id: "ms-live", class: "ms-msg" + (st.bad ? " bad" : ""), role: "status", "aria-live": "polite" }, st.msg));
-    if (playing() && st.playStatus.live) r.appendChild(liveMap());
-    if (st.loading) {
-      r.appendChild(h("div", { class: "ms-grid", "aria-busy": "true" }, [0, 1, 2].map(() => h("div", { class: "ms-card ms-skel" }, h("div", { class: "ms-skel-icon" }), h("div", { class: "ms-skel-line" }), h("div", { class: "ms-skel-line short" })))));
-    } else if (st.error) {
-      r.appendChild(h("div", { class: "ms-state bad" }, h("strong", {}, "📡 Couldn't reach Hugging Face"), h("p", {}, st.error), h("p", { class: "ms-dim" }, "Your own models in My models still work."),
-        h("button", { type: "button", class: "ms-btn ms-btn--primary", onclick: () => search(st.query) }, "Try again")));
-    } else if (st.loaded && !list.length) {
-      r.appendChild(h("div", { class: "ms-state" }, h("strong", {}, "🔍 Nothing found"), h("p", { class: "ms-dim" }, st.query ? `No model for “${st.query}”. Try another word or show all.` : (st.chip === "all" ? "Models for great free games are on the way. Developers: see 🧪 Test worlds." : "No models in this group yet.")),
-        h("button", { type: "button", class: "ms-btn ms-btn--primary", onclick: () => { st.chip = "all"; search(""); } }, "Show all")));
-    } else {
-      r.appendChild(h("div", { class: "ms-grid" }, list.map(card)));
+    const pill = (on, label, go) => h("button", { type: "button", class: "ms-view" + (on ? " on" : ""), "aria-pressed": on ? "true" : "false", onclick: go }, label);
+    const q = h("input", { type: "search", id: "ms-q", class: "ms-search", placeholder: st.mine ? "Search my games…" : "Search games…", value: st.query, "aria-label": "Search games",
+      oninput: (e) => { st.query = e.target.value.trim(); renderList(); },
+      onkeydown: (e) => { if (e.key === "Enter" && st.chip === "community" && !st.mine) searchHub(); } });
+    r.appendChild(h("div", { class: "ms-searchrow" },
+      h("div", { class: "ms-views", role: "group", "aria-label": "What to show" },
+        pill(!st.mine, "🛒 Store", () => { st.mine = false; st.query = ""; render(); }),
+        pill(st.mine, `🎮 My games${st.loaded ? " (" + mine().length + ")" : ""}`, () => { st.mine = true; st.query = ""; render(); })),
+      q, h("button", { type: "button", class: "ms-btn", title: "Look for new games now", "aria-label": "Look for new games now", disabled: st.loading, onclick: () => search(st.query, true) }, "↻")));
+    if (st.loaded && !st.mine) {
+      const here = new Set(st.models.filter((m) => m.audience !== "dev" && (!m.state || m.state === "live")).map((m) => m.genre));
+      const chips = [...CHIPS, ...Object.entries(GENRES).filter(([k]) => here.has(k)), ...MORE];
+      r.appendChild(h("div", { class: "ms-toolbar" }, h("div", { class: "ms-chips", role: "group", "aria-label": "Filter" },
+        chips.map(([k, label]) => h("button", { type: "button", class: "ms-chip" + (st.chip === k ? " on" : ""), "aria-pressed": st.chip === k ? "true" : "false", onclick: () => { st.chip = k; render(); if (k === "community") searchHub(); } }, label)))));
     }
-    if (st.chip === "runnable") r.appendChild(h("p", { class: "ms-dim ms-devnote" }, "🎮 These AIs really play! Download one, then press ▶ Play. ■ Stop works any time."));
-    if (st.chip === "dev") r.appendChild(h("p", { class: "ms-dim ms-devnote" }, "🧪 Test worlds are simple free games we use to tune and test the AI. They work, but they are made for developers, not for playing."));
-    r.appendChild(h("div", { class: "ms-note" },
+    r.appendChild(h("div", { id: "ms-live", class: "ms-msg" + (st.bad ? " bad" : ""), role: "status", "aria-live": "polite" }, st.msg));
+    if (st.online && st.online.offline) r.appendChild(h("p", { class: "ms-offline" }, `📡 Can't reach the store right now. You see the list from ${st.online.updated.slice(0, 10)}.`));
+    if (playing() && st.playStatus.live?.map) r.appendChild(liveMap());
+    r.appendChild(h("div", { id: "ms-list" }));
+    renderList();
+    if (st.chip === "runnable" && !st.mine) r.appendChild(h("p", { class: "ms-dim ms-devnote" }, "🎮 These AIs really play! Download one, then press ▶ Play. ■ Stop works any time."));
+    if (st.chip === "dev" && !st.mine) r.appendChild(h("p", { class: "ms-dim ms-devnote" }, "🧪 Test worlds are simple free games we use to tune and test the AI. They work, but they are made for developers, not for playing."));
+    if (st.chip === "community" && !st.mine) r.appendChild(h("div", { class: "ms-note" },
       h("strong", {}, "🎮 Share your own models"),
       h("p", { class: "ms-dim" }, "Models made with BOT-MMORPG-AI and uploaded to Hugging Face with a name starting with “autoteach-” show up here. ✓ Official ones are approved by the BOT-MMORPG-AI team. Community ones are shared by players and are not our responsibility."),
       h("p", { class: "ms-dim" }, "Every download is checked, then added to My models as “testing”. Nothing is switched on by itself.")));
@@ -216,15 +360,50 @@
     if (st.needGame) r.appendChild(renderNeedGame());
   }
 
+  // only the cards: typing in the search box must not rebuild (and so leave) the box itself
+  function renderList() {
+    const box = $("ms-list"); if (!box) return;
+    box.replaceChildren();
+    const state = (title, text, label, go) => h("div", { class: "ms-state" }, h("strong", {}, title), text ? h("p", { class: "ms-dim" }, text) : null,
+      label ? h("button", { type: "button", class: "ms-btn ms-btn--primary", onclick: go }, label) : null);
+    const hub = st.chip === "community" && !st.mine;
+    if (st.loading || (hub && st.hubLoading)) {
+      box.appendChild(h("div", { class: "ms-grid", "aria-busy": "true" }, [0, 1, 2].map(() => h("div", { class: "ms-card ms-skel" }, h("div", { class: "ms-skel-icon" }), h("div", { class: "ms-skel-line" }), h("div", { class: "ms-skel-line short" })))));
+      return;
+    }
+    if (st.error || (hub && st.hubError)) {
+      box.appendChild(h("div", { class: "ms-state bad" }, h("strong", {}, "📡 Couldn't reach the store"), h("p", {}, st.error || st.hubError), h("p", { class: "ms-dim" }, "Your own models in My models still work."),
+        h("button", { type: "button", class: "ms-btn ms-btn--primary", onclick: () => (hub ? searchHub() : search(st.query, true)) }, "Try again")));
+      return;
+    }
+    if (!st.loaded) return;
+    const list = hub ? st.hub : visible();
+    if (!list.length) {
+      const all = () => { st.mine = false; st.chip = "all"; st.query = ""; render(); };
+      box.appendChild(st.mine && !st.query ? state("🎮 No games yet", "Every AI you download shows up here.", "Find your first AI", all)
+        : hub ? state("👥 Nothing here yet", "No player has shared a model that fits.")
+        : state("🔍 Nothing found", st.query ? `No game for “${st.query}”. Try another word.` : "", "Show all games", all));
+      return;
+    }
+    const top = !st.mine && st.chip === "all" && !st.query ? list.filter((m) => m.featured).slice(0, 3) : [];
+    if (top.length) {
+      box.appendChild(h("h3", { class: "ms-h" }, "⭐ Featured"));
+      box.appendChild(h("div", { class: "ms-grid ms-featured" }, top.map(card)));
+      box.appendChild(h("h3", { class: "ms-h" }, "All games"));
+    }
+    box.appendChild(h("div", { class: "ms-grid" }, list.filter((m) => !top.includes(m)).map(card)));
+  }
+
   function badge(m) {
     if (m.audience === "dev") return h("span", { class: "ms-badge dev", title: "A test world we use to tune and test the AI (for developers)" }, "🧪 Test world");
     return m.approved ? h("span", { class: "ms-badge official", title: "Approved by the BOT-MMORPG-AI team" }, "✓ Official")
       : h("span", { class: "ms-badge community", title: "Shared by a player; not approved by BOT-MMORPG-AI" }, "Community");
   }
-  function badges(m) {
+  // in the online store every game is official: its cards need no label for that (the game page says it)
+  function badges(m, short) {
     return m.kind === "runnable"
-      ? h("div", { class: "ms-badges" }, h("span", { class: "ms-badge run", title: "The AI really plays this game (it passed a playing test)" }, "🎮 Runnable"), badge(m))
-      : badge(m);
+      ? h("div", { class: "ms-badges" }, isNew(m) ? h("span", { class: "ms-badge new" }, "✨ New") : null, h("span", { class: "ms-badge run", title: "The AI really plays this game (it passed a playing test)" }, "🎮 Runnable"), short ? null : badge(m))
+      : h("div", { class: "ms-badges" }, isNew(m) ? h("span", { class: "ms-badge new" }, "✨ New") : null, short ? null : badge(m));
   }
   // honest label: a trained network that looks at the picture, or a hand-written bot (rules and search)
   function aiKind(m) {
@@ -246,22 +425,24 @@
 
   function card(m) {
     const have = st.installed.has(m.repo_id), busy = st.busy.has(m.repo_id);
-    const actions = busy ? h("div", { class: "ms-progress", role: "progressbar", "aria-label": "Downloading and checking" }, h("span", {}), "Downloading & checking…")
+    const update = m.update ? h("button", { type: "button", class: "ms-btn ms-btn--primary", title: "A better version is ready", onclick: (e) => { e.stopPropagation(); download(m, false); } }, "⬆ Update") : null;
+    const actions = m.needs_update && !have ? h("div", { class: "ms-actions" }, h("button", { type: "button", class: "ms-btn ms-wide", disabled: true }, "Update the app to get this AI"))
+      : busy ? h("div", { class: "ms-progress", role: "progressbar", "aria-label": "Downloading and checking" }, h("span", {}), "Downloading & checking…")
       : have ? h("div", { class: "ms-actions" },
-        h("button", { type: "button", class: "ms-btn", disabled: true }, "✓ Installed"),
+        update || h("button", { type: "button", class: "ms-btn", disabled: true }, "✓ Installed"),
         playButtons(m) || h("button", { type: "button", class: "ms-btn ms-btn--primary", onclick: (e) => { e.stopPropagation(); startTry(m); } }, "Try it"))
       : h("div", { class: "ms-actions" }, h("button", { type: "button", class: "ms-btn ms-btn--primary ms-wide", onclick: (e) => { e.stopPropagation(); download(m, false); } }, "Download"));
     return h("article", { class: "ms-card", tabindex: "0", role: "button", "data-repo": m.repo_id, "aria-label": `${m.title}, ${m.approved ? "official" : "community"} model for ${m.game || "a game"}. Open details.`,
       onclick: () => openDetails(m), onkeydown: (e) => { if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) { e.preventDefault(); openDetails(m); } } },
-      meta(m).cover ? h("div", { class: "ms-cover" }, h("img", { src: meta(m).cover, alt: "", loading: "lazy" }), h("div", { class: "ms-cover-badges" }, badges(m))) : null,
-      h("div", { class: "ms-card-top" + (meta(m).cover ? " has-cover" : "") },
-        meta(m).cover ? null : h("div", { class: "ms-icon", "aria-hidden": "true" }, ICON[m.genre] || "🎮"),
+      m.cover ? h("div", { class: "ms-cover" }, coverImg(m), h("div", { class: "ms-cover-badges" }, badges(m, !!st.online && m.approved && m.audience !== "dev"))) : null,
+      h("div", { class: "ms-card-top" + (m.cover ? " has-cover" : "") },
+        m.cover ? null : h("div", { class: "ms-icon", "aria-hidden": "true" }, ICON[m.genre] || "🎮"),
         h("div", { class: "ms-head" }, h("h4", { title: m.title }, m.game || m.title), h("p", { class: "ms-dim" }, aiKind(m), m.license ? " · " + m.license : "")),
-        meta(m).cover ? null : badges(m)),
+        m.cover ? null : badges(m)),
       m.kind === "runnable" && st.installed.has(m.repo_id) && st.play.get(m.repo_id) && !st.play.get(m.repo_id).playable && !st.play.get(m.repo_id).install
         ? h("p", { class: "ms-dim ms-playwhy" }, st.play.get(m.repo_id).reason) : null,
-      h("p", { class: "ms-sum" }, meta(m).line || m.summary || "No description yet."),
-      h("div", { class: "ms-meta" }, (meta(m).score || m.score) ? h("span", { class: "ms-score", title: m.score }, "🏆 " + (meta(m).score || m.score)) : null, !m.approved ? h("span", { class: "ms-dim" }, "by " + owner(m)) : null),
+      h("p", { class: "ms-sum" }, m.summary || "No description yet."),
+      h("div", { class: "ms-meta" }, m.score ? h("span", { class: "ms-score", title: m.score }, "🏆 " + m.score) : null, !m.approved ? h("span", { class: "ms-dim" }, "by " + owner(m)) : null),
       actions);
   }
 
@@ -272,9 +453,10 @@
     panel.appendChild(h("div", { class: "ms-drawer-head" },
       h("div", {}, h("h3", {}, (ICON[m.genre] || "🎮") + " " + (m.game || m.title)), h("p", { class: "ms-drawer-title" }, m.title), h("p", { class: "ms-dim" }, [m.game, m.license, "by " + owner(m)].filter(Boolean).join(" · "))),
       h("button", { type: "button", class: "ms-close", "aria-label": "Close", onclick: closeDetails }, "✕")));
-    if (meta(m).cover) panel.appendChild(h("img", { class: "ms-drawer-cover", src: meta(m).cover, alt: (m.game || m.title) + " screenshot" }));
+    if (m.cover) panel.appendChild(coverImg(m, "ms-drawer-cover", (m.game || m.title) + " screenshot"));
+    if (m.summary) panel.appendChild(h("p", { class: "ms-sum" }, m.summary));
     panel.appendChild(h("div", { class: "ms-badges" }, badges(m), aiKind(m)));
-    if (meta(m).score) panel.appendChild(h("p", { class: "ms-score-line" }, "🏆 Final test on new games: " + meta(m).score));
+    if (m.score) panel.appendChild(h("p", { class: "ms-score-line" }, "🏆 Final test on new games: " + m.score));
     if (!m.approved) panel.appendChild(h("p", { class: "ms-warn" }, "Community model: shared by a player, not approved or signed by BOT-MMORPG-AI. You use it at your own risk."));
     if (d.loading) panel.appendChild(h("p", { class: "ms-dim" }, "Loading details…"));
     if (d.error) panel.appendChild(h("p", { class: "ms-msg bad" }, d.error));
@@ -295,7 +477,10 @@
         // macro-F1 is a 0-1 score, not a percentage or "accuracy"; success rate is a share of runs
         const f1 = t.metric !== "success_rate";
         panel.appendChild(bar(f1 ? "Held-out pictures (macro-F1)" : "Success on test runs", t.candidate, "new", f1));
-        if (typeof t.baseline === "number") panel.appendChild(bar("Guessing", t.baseline, "base", f1));
+        if (typeof t.baseline === "number") {
+          panel.appendChild(f1 ? bar("Guessing", t.baseline, "base", f1)
+            : bar(t.baseline_label || "Guessing", t.baseline, "base", f1));
+        }
         panel.appendChild(h("p", { class: "ms-dim" }, (t.samples ? (f1 ? `Training check: ${t.samples} held-out pictures not used for training (0 to 1, higher is better). ` : `Tested on ${t.samples} runs it never saw. `) : "") + (m.score ? `The honest test on new levels (model page): ${m.score}.` : "")));
       }
       if (!i.compatible) panel.appendChild(h("p", { class: "ms-msg bad" }, "This model was made for a different version of the app."));
@@ -304,7 +489,10 @@
     const have = st.installed.has(m.repo_id);
     panel.appendChild(h("div", { class: "ms-actions" },
       have ? (m.package === "bot" ? null : h("button", { type: "button", class: "ms-btn ms-btn--primary", onclick: () => { st.detail = null; startTry(m); } }, "Try it"))
-        : h("button", { type: "button", class: "ms-btn ms-btn--primary", disabled: st.busy.has(m.repo_id) || (i && !i.compatible), onclick: () => download(m, false) }, "Download"),
+        : h("button", { type: "button", class: "ms-btn ms-btn--primary", disabled: st.busy.has(m.repo_id) || m.needs_update || (i && !i.compatible), onclick: () => download(m, false) }, "Download"),
+      have && m.update ? h("button", { type: "button", class: "ms-btn", disabled: st.busy.has(m.repo_id), onclick: () => download(m, false) }, "⬆ Update") : null,
+      m.video ? h("button", { type: "button", class: "ms-btn", onclick: () => openExternal(m.video) }, "🎬 Watch the video ↗") : null,
+      m.site ? h("button", { type: "button", class: "ms-btn", onclick: () => openExternal(m.site) }, "🌐 Game website ↗") : null,
       h("button", { type: "button", class: "ms-btn", onclick: () => openExternal(m.page) }, "Model page ↗")));
     return h("div", { class: "ms-overlay", onclick: (e) => { if (e.target === e.currentTarget) closeDetails(); } }, panel);
   }
@@ -393,6 +581,19 @@
   // ------------------------------------------------------------ init
   function init() {
     const bar = $("mh-subtabs"); if (!bar) return;
+    const picker = h("select", { id: "mh-local-choice", class: "form-select", hidden: true,
+      "aria-label": "Choose a local AI player", onchange: () => { localError = ""; showLocal(); } });
+    $("mh-local-status").after(picker);
+    $("mh-local-toggle").addEventListener("click", toggleLocal);
+    const tab = $("tab-models");
+    function refreshLocal() {
+      if (tab.classList.contains("active") && !tab.classList.contains("mh-store-on")) {
+        localError = ""; loadLocal();
+      }
+    }
+    new MutationObserver(refreshLocal).observe(tab, { attributes: true, attributeFilter: ["class"] });
+    $("mh-refresh").addEventListener("click", refreshLocal);
+    refreshLocal();
     bar.addEventListener("click", (e) => { const b = e.target.closest(".mh-subtab"); if (b) setSub(b.dataset.sub); });
     bar.addEventListener("keydown", (e) => {
       if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;

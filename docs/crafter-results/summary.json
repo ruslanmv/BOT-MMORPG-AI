@@ -1,0 +1,76 @@
+{
+ "hashes": {
+  "controller": "ab378d144eb2aa980711132af7c979c5b914785cbad95b31cd3295cf9af4db4a",
+  "crafter": "1.8.3",
+  "evaluator": "aae4e9387cbc7b79c109e0462b1a5db775e4945b42b625b1ff015254638d660b",
+  "numpy": "1.26.4",
+  "opensimplex": "0.4.5.1",
+  "pillow": "13.0.0",
+  "trainer": "df936ce6a0525478be472c0f513d9b6849aa3749e16cc325ba0526a3fe53d0ab",
+  "weights": "10a8a2b34b7fc31d33c45287df28081e3c601fb431d57f287599119a3bc101f8"
+ },
+ "scores": {
+  "blind": {
+   "deaths": 18,
+   "mean_capped_steps": 190.3,
+   "median_success_steps": 114.0,
+   "successes": 22
+  },
+  "hybrid": {
+   "deaths": 0,
+   "mean_capped_steps": 25.575,
+   "median_success_steps": 16.0,
+   "successes": 40
+  },
+  "random": {
+   "deaths": 39,
+   "mean_capped_steps": 300.0,
+   "median_success_steps": null,
+   "successes": 0
+  }
+ },
+ "seeds": [
+  14501,
+  14502,
+  14503,
+  14504,
+  14505,
+  14506,
+  14507,
+  14508,
+  14509,
+  14510,
+  14511,
+  14512,
+  14513,
+  14514,
+  14515,
+  14516,
+  14517,
+  14518,
+  14519,
+  14520,
+  14521,
+  14522,
+  14523,
+  14524,
+  14525,
+  14526,
+  14527,
+  14528,
+  14529,
+  14530,
+  14531,
+  14532,
+  14533,
+  14534,
+  14535,
+  14536,
+  14537,
+  14538,
+  14539,
+  14540
+ ],
+ "stage": "final",
+ "verdict": "PASS"
+}

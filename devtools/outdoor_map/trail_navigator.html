@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trail navigator · Local preview</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef3f6;color:#102637;font-family:'Segoe UI',system-ui,sans-serif}
+main{max-width:1510px;min-height:100dvh;margin:auto;display:grid;grid-template-columns:355px 1fr}
+aside{padding:28px 24px 20px;background:white;z-index:2;box-shadow:4px 0 20px #0001}
+header{display:flex;align-items:center;gap:10px;font-weight:700;font-size:21px;letter-spacing:-.7px}
+.logo{background:#087567;border-radius:12px;width:40px;height:40px;display:grid;place-items:center}
+small,.label{font-size:11px;letter-spacing:1.35px;font-weight:700;text-transform:uppercase}
+.label{color:#536b7d;display:block;margin:26px 0 10px}
+p{font-size:14px;line-height:1.5;color:#51677a;margin:12px 0}
+#cue{display:flex;align-items:center;gap:15px;background:#075d52;color:white;padding:18px;border-radius:18px;margin-top:24px}
+#cue strong{display:block;font-size:23px;margin:2px 0;letter-spacing:-.7px}
+#cue span{font-size:13px;color:#dcfff8}
+#arrow{width:42px;flex-shrink:0;transform-origin:center}
+button{color:inherit;cursor:pointer;background:white;font:inherit;border:0}
+button:focus-visible,input:focus-visible{outline:3px solid #e3a931;outline-offset:3px}
+#routes button{display:flex;width:100%;text-align:left;align-items:center;gap:12px;padding:14px 12px;border:1.5px solid #d5e0e7;border-radius:14px;margin:9px 0}
+#routes button[aria-pressed=true]{border-color:#196ed8;background:#ecf5ff;box-shadow:inset 0 0 0 1px #196ed8}
+#routes b{border-radius:50%;background:#52637c;color:white;width:30px;height:30px;display:grid;place-items:center}
+#routes button[aria-pressed=true] b{background:#1261c5}
+#routes span{font-size:16px;font-weight:650}#routes em{display:block;font-size:13px;font-weight:400;font-style:normal;color:#4b6176;margin-top:3px}
+#routes button:hover{border-color:#176ad2}
+#progress{width:100%;accent-color:#196ed8}
+#readout{display:flex;justify-content:space-between;font-size:13px;margin:5px 0 12px;font-variant-numeric:tabular-nums}
+.controls{display:flex;gap:8px}.controls button{padding:11px 15px;border-radius:22px;background:#edf2f5;font-weight:600;font-size:14px}
+#play{background:#145fc2;color:white;flex:1}
+#map{position:relative;overflow:hidden;background:#3e5646;isolation:isolate;min-height:540px}
+#world{position:absolute;width:100%;height:100%;inset:0}
+.pill{background:white;box-shadow:0 3px 16px #0e233a30;padding:10px 14px;border-radius:20px;font-size:13px;font-weight:600}
+#badge{position:absolute;left:22px;top:22px}#badge:before{content:'';display:inline-block;border-radius:50%;background:#087567;width:9px;height:9px;margin-right:8px}
+#inset{position:absolute;right:22px;top:22px;text-align:center;display:flex;align-items:center;flex-direction:column;gap:8px}
+#mini{width:156px;height:156px;border:4px solid white;box-shadow:0 3px 24px #0005;border-radius:50%}
+#inset span{font-size:11px;padding:6px 12px}
+#legend{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);white-space:nowrap;display:flex;gap:15px;align-items:center;font-size:12px}
+#line,#alt{width:17px;border-top:4px solid #1261eb;display:inline-block;margin-right:5px;vertical-align:middle}#alt{border-color:#8795ac}
+#details{padding-top:16px;margin-top:20px;border-top:1px solid #dce5eb;font-size:13px}
+#zoom{position:absolute;right:20px;bottom:20px;display:flex;flex-direction:column;overflow:hidden;border-radius:18px;box-shadow:0 2px 10px #0002}
+#zoom button{font-size:23px;width:42px;height:42px}
+@media(max-width:850px){main{display:flex;flex-direction:column-reverse}aside{padding:20px}#map{min-height:53dvh}#mini{width:95px;height:95px}#badge{top:12px;left:12px;font-size:11px}#inset{top:12px;right:12px}#zoom{right:10px;bottom:10px}#legend{left:10px;transform:none;bottom:10px}#cue{margin-top:14px}}
+</style></head>
+<body><main>
+<aside>
+<header><div class="logo"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M4 20 12 3 20 20 12 16Z" fill="white"/></svg></div>Trail navigator</header>
+<div id="cue"><svg id="arrow" viewBox="0 0 48 48"><path d="M24 2 44 43 24 35 4 43Z" fill="white"/></svg><div><small id="phase">Next direction</small><strong id="head"></strong><span id="remain"></span></div></div>
+<span class="label">Reachable destinations</span><div id="routes"></div>
+<span class="label">Simulate the walk</span>
+<input id="progress" type="range" min="0" max="1000" value="0" aria-label="Route progress">
+<div id="readout"><span id="distance"></span><span id="percent"></span></div>
+<div class="controls"><button id="play">Preview route</button><button id="reset">Reset</button></div>
+<p id="details"></p>
+<p>Blue follows saved trails. Road share measures how much of a trail matches the road color. Distances use minimap pixels.</p>
+</aside>
+<section id="map" aria-label="North-up map preview"><canvas id="world"></canvas>
+<div id="badge" class="pill">Offline preview · North up</div>
+<div id="inset"><canvas id="mini" width="384" height="384"></canvas><span class="pill">Starting minimap</span></div>
+<div class="pill" id="legend"><span><i id="line"></i>Selected</span><span><i id="alt"></i>Other trails</span></div>
+<div id="zoom"><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button></div>
+</section>
+</main><script>
+const data=__PAYLOAD__;
+const $=id=>document.getElementById(id), map=new Image(), mini=new Image();
+const labels='ABC', dirs=['north','northeast','east','southeast','south','southwest','west','northwest'];
+let selected=0,zoom=1,playing=false,progress=0,then=0;
+function delta(a,b){return [a[0]-b[0],a[1]-b[1]]}
+function compass([x,y]){return (Math.atan2(x,-y)*180/Math.PI+360)%360}
+function dir(v){return dirs[Math.round(compass(v)/45)%8]}
+function world(p){return p.map((c,i)=>data.world[i]+(c-data.player[i])*data.scale)}
+const routes=data.routes.map((r,index)=>{
+ const path=[data.player,...r.points],d=[0];
+ for(let i=1;i<path.length;i++)d.push(d[i-1]+Math.hypot(...delta(path[i],path[i-1])));
+ const button=document.createElement('button'),v=delta(path.at(-1),path[0]);
+ const shortest=Math.min(...data.routes.map(t=>t.length)),mostRoad=Math.max(...data.routes.map(t=>t.road));
+ const label=data.routes.length===1?'Selected trail':r.length===shortest?'Short trail':r.road===mostRoad?'Road route':'Mixed terrain';
+ const heading=['N','NE','E','SE','S','SW','W','NW'][Math.round(compass(v)/45)%8];
+ button.innerHTML='<b>'+labels[index]+'</b><span>'+label+' · '+heading+'<em>'+Math.round(d.at(-1))+' px · '+r.road+'% on road</em></span>';
+ $('routes').appendChild(button);button.onclick=()=>{selected=index;reset()};
+ return {path,d,button,length:d.at(-1)};
+});
+$('details').textContent=data.landmarks+' landmarks matched the world map. The starting position matched '+data.inliers+' features in a saved area.';
+function at(r,s){
+ if(s>=r.length)return r.path.at(-1);
+ const j=r.d.findIndex(x=>x>s), f=(s-r.d[j-1])/(r.d[j]-r.d[j-1]);
+ return r.path[j].map((x,i)=>r.path[j-1][i]*(1-f)+x*f);
+}
+function stroke(c,points,color,w){
+ c.beginPath();c.moveTo(...points[0]);
+ for(let j=1;j<points.length-1;j++){
+   const [x,y]=points[j],q=points[j+1];c.quadraticCurveTo(x,y,(x+q[0])/2,(y+q[1])/2);
+ }
+ c.lineTo(...points.at(-1));c.lineJoin=c.lineCap='round';c.lineWidth=w;c.strokeStyle=color;c.stroke();
+}
+function dot(c,[x,y],radius,fill,text){
+ c.beginPath();c.arc(x,y,radius,0,Math.PI*2);c.fillStyle=fill;c.fill();c.strokeStyle='white';c.lineWidth=3;c.stroke();
+ if(text){c.fillStyle='white';c.font='bold 14px Segoe UI, sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(text,x,y)}
+}
+function draw(){
+ if(!map.naturalWidth||!mini.naturalWidth)return;
+ const r=routes[selected], s=r.length*progress, here=at(r,s), next=at(r,Math.min(r.length,s+6)),vec=delta(next,here);
+ const can=$('world'),c=can.getContext('2d'),rect=can.getBoundingClientRect(),W=rect.width,H=rect.height,dpr=devicePixelRatio||1;
+ can.width=W*dpr;can.height=H*dpr;c.scale(dpr,dpr);
+ const all=routes.flatMap(t=>t.path.map(world)),X=all.map(p=>p[0]),Y=all.map(p=>p[1]);
+ const x=(Math.min(...X)+Math.max(...X))/2,y=(Math.min(...Y)+Math.max(...Y))/2;
+ const k=zoom*Math.max(W/map.width,H/map.height,Math.min(W/(Math.max(...X)-Math.min(...X)+240),H/(Math.max(...Y)-Math.min(...Y)+190)));
+ const center=world(here), f=zoom>1?.75:0;
+ const ox=Math.min(0,Math.max(W-map.width*k,W*.46-k*(x*(1-f)+f*center[0]))),oy=Math.min(0,Math.max(H-map.height*k,H*.52-k*(y*(1-f)+f*center[1])));
+ const pt=p=>[ox+world(p)[0]*k,oy+world(p)[1]*k];
+ c.drawImage(map,ox,oy,map.width*k,map.height*k);
+ const order=routes.map((_,i)=>i).filter(i=>i!==selected).concat(selected);
+ order.forEach(i=>{
+  const rr=routes[i],sel=i===selected,points=rr.path.map(pt);
+  rr.button.setAttribute('aria-pressed',String(sel));
+  stroke(c,points,'#122634aa',sel?12:9);stroke(c,points,sel?'#ffffff':'#eaf1fa',sel?10:7);
+  stroke(c,points,sel?'#146bec':'#8996ae',sel?6:4);
+ });
+ if(progress>0)stroke(c,r.path.filter((p,i)=>r.d[i]<=s).concat([here]).map(pt),'#7a9ac5',6);
+ order.forEach(i=>dot(c,pt(routes[i].path.at(-1)),16,i===selected?'#114ea9':'#43536b',labels[i]));
+ dot(c,pt(here),11,'#1267e4');
+ const ctx=$('mini').getContext('2d');ctx.setTransform(2,0,0,2,0,0);ctx.drawImage(mini,0,0);
+ const line=r.path.map(p=>p.map((x,i)=>x-data.player[i]+96));
+ stroke(ctx,line,'white',6);stroke(ctx,line,'#1168ee',3.5);dot(ctx,line.at(-1),5,'#115cda');
+ $('phase').textContent=progress===0?'First direction':'Route '+labels[selected]+' · Simulation';
+ const vector=progress===0&&data.routes[selected].next.target?delta(data.routes[selected].next.target,here):vec;
+ $('arrow').style.transform='rotate('+compass(vector)+'deg)';
+ $('head').textContent=progress===1?'Arrived':'Head '+dir(vector);
+ const later=delta(at(r,s+16),at(r,s+7)),turn=(compass(later)-compass(vector)+540)%360-180;
+ const cue=r.length-s>14&&Math.abs(turn)>35?'Then bear '+(turn>0?'right':'left')+' · ':'';
+ $('remain').textContent=cue+Math.round(r.length-s)+' px left';
+ $('distance').textContent=Math.round(s)+' of '+Math.round(r.length)+' px';
+ $('percent').textContent=Math.round(progress*100)+'%';$('progress').value=progress*1000;
+}
+function stop(){playing=false;$('play').textContent=progress>=1?'Replay route':'Preview route'}
+function reset(){progress=0;stop();draw()}
+function tick(t){if(!playing)return;progress=Math.min(1,progress+(t-then)/13500);then=t;draw();if(progress>=1)stop();else requestAnimationFrame(tick)}
+$('play').onclick=()=>{if(playing)return stop();if(progress>=1)progress=0;playing=true;then=performance.now();$('play').textContent='Pause';requestAnimationFrame(tick)};
+$('progress').oninput=e=>{progress=e.target.value/1000;stop();draw()};
+$('reset').onclick=reset;$('plus').onclick=()=>{zoom=Math.min(3,zoom*1.35);draw()};$('minus').onclick=()=>{zoom=Math.max(.55,zoom/1.35);draw()};
+map.onload=mini.onload=draw;map.src='data:image/jpeg;base64,'+data.map;mini.src='data:image/jpeg;base64,'+data.mini;
+window.addEventListener('resize',draw);
+</script></body></html>

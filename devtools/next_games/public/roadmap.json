@@ -146,6 +146,17 @@
    "store": null
   },
   {
+   "id": "crafter",
+   "title": "Crafter",
+   "genre": "survival",
+   "section": "available",
+   "where": "PC (Linux & Windows)",
+   "headline": "40 of 40 new worlds Median of 16 actions to craft a wooden pickaxe.",
+   "badge": null,
+   "image": "img/crafter.jpg",
+   "store": "crafter-play"
+  },
+  {
    "id": "cube-2-sauerbraten",
    "title": "Cube 2 Sauerbraten",
    "genre": "arena shooter",
@@ -512,12 +523,12 @@
    "id": "speed-dreams",
    "title": "Speed Dreams",
    "genre": "racing",
-   "section": "planned",
+   "section": "available",
    "where": "PC (Linux & Windows)",
-   "headline": null,
+   "headline": "26 / 26 tracks finished every new track; faster than at least 2 of the game's 3 drivers on 25, and than all three on 19",
    "badge": null,
    "image": null,
-   "store": null
+   "store": "speed-dreams-driver"
   },
   {
    "id": "stunt-rally-3",
@@ -694,17 +705,6 @@
    "badge": "Test world",
    "image": "img/carracing.jpg",
    "store": "carracing-road"
-  },
-  {
-   "id": "crafter",
-   "title": "Crafter",
-   "genre": "survival",
-   "section": "available",
-   "where": "PC (Linux & Windows)",
-   "headline": "3601/3610 in new worlds",
-   "badge": "Test world",
-   "image": "img/crafter.jpg",
-   "store": "crafter-facing"
   },
   {
    "id": "endless-sky",
