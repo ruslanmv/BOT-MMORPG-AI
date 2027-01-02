@@ -273,7 +273,7 @@ static void put_back() {
 }
 struct Still {        // the same idea as Lost in devtools/tuxracer/eyes.py: nearly standing for 3 seconds
 	double ok = 0;
-	bool step(double speed, double t) { if (t < 4 || speed > 2.5) ok = t; if (t - ok > 3) { ok = t + 2; return true; } return false; }
+	bool step(double speed, double t) { if (t < 4 || speed > 3.5) ok = t; if (t - ok > 3) { ok = t + 2; return true; } return false; }
 };
 
 static void restart(double shift, double from = 0) {

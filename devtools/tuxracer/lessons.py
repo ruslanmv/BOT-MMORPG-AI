@@ -70,13 +70,13 @@ class World:
             data += part
         return data
 
-    def drive(self, course, mirror, shift, driver, limit=200, start=0.0, patience=25):
+    def drive(self, course, mirror, shift, driver, limit=200, start=0.0, patience=25, late=1):
         """driver(picture, teacher's choice, race time) -> (turn, paddle, brake); gives what was seen and what the teacher said."""
         length = float(self.ask(f"load {course[0]} {course[1]} 0 {mirror}", "loaded 1").split()[-1])
         self.say(f"see {shift} {patience} {limit} {start * length:.1f}")
         if self.eyes is None:
             self.eyes = open(self.fifo, "rb")
-        seen, said = [], []
+        seen, said, waiting = [], [], [(0.0, 0, 0)] * late  # keys arrive a picture or two later, as in the real game
         while True:
             head = np.frombuffer(self.read(40), np.float32)
             img = np.frombuffer(self.read(SIZE), np.uint8).reshape(360, 640, 3)[::-1]
@@ -87,7 +87,8 @@ class World:
             if len(said) % 2 == 0:  # keeps ten of the twenty pictures a second
                 seen.append(small)
             said.append((*act, head[2], head[5], turn))
-            self.say(f"{turn:.3f} {int(paddle)} {int(brake)}")
+            waiting.append((turn, int(paddle), int(brake)))
+            self.say("{:.3f} {} {}".format(*waiting.pop(0)))
         return np.array(seen, np.uint8), np.array(said, np.float32)[::2], json.loads(self.until("{"))
 
 
@@ -138,7 +139,7 @@ def main() -> None:
         for course, mirror, shift, seed, k, start in jobs[s :: a.procs]:
             r = np.random.default_rng(seed)
             t0 = time.time()
-            seen, said, end = w.drive(course, mirror, shift, Student(a.student, r, a.share) if a.student else Teacher(r), a.limit, start)  # fmt: skip
+            seen, said, end = w.drive(course, mirror, shift, Student(a.student, r, a.share) if a.student else Teacher(r), a.limit, start, late=int(r.choice([1, 1, 2])))  # fmt: skip
             np.save(out / f"{a.tag}-{course[1]}-{k}.seen.npy", seen)
             np.save(out / f"{a.tag}-{course[1]}-{k}.said.npy", said)
             print(json.dumps({"course": course[1], "mirror": mirror, "pictures": len(seen), "s": round(time.time() - t0), **end}), flush=True)  # fmt: skip
