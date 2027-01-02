@@ -110,7 +110,7 @@ game **0 of 6**, 92 fish, put back 35 times. The network gave the teacher's scor
 way is good. The likely reason is the teacher, see below.
 
 **State, morning of 2027-01-02:** best are n2 and n4 with 2 of 6. The bar for the final is 5 of 6, so **no final was spent** and there is no result to publish.
-All versions get caught at the same places: frozen_lakes stops near 1075 m, and wild_mountains has never been finished in the real game.
+In the lesson world n2, n4 and n5 all stop on frozen_lakes near 1075 m (n4 finished it once in the real game), and wild_mountains has never been finished in the real game.
 
 Next, cheapest first:
 1. **Calm the teacher first.** Measured on all 174 lessons (58,797 moments): its best way is spread evenly over all nine, straight on only 10 % of the time even above
