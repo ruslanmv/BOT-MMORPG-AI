@@ -46,7 +46,9 @@
       show();
       if (running()) {
         // Count frame transfer time in the live match interval. No overlapping polls.
-        const match = own() && ["factory-blobby_volley", "factory-blobby_volley_v2"].includes(state.policy_id);
+        const match = own() && [
+          "factory-blobby_volley", "factory-blobby_volley_v2", "factory-blobby_volley_v3",
+        ].includes(state.policy_id);
         const delay = match ? Math.max(10, 100 - (performance.now() - started)) : own() ? 90 : 1000;
         timer = setTimeout(poll, delay);
       }

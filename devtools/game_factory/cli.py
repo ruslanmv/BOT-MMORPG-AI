@@ -52,6 +52,11 @@ PLAY_SOURCES["blobby_volley_v2"] = PLAY_SOURCES["blobby_volley"] + (
     "src/bot_mmorpg/plugins/gameplay/volley_second.py",
     "src/bot_mmorpg/plugins/gameplay/volley_attack.py",
 )
+PLAY_SOURCES["blobby_volley_v3"] = PLAY_SOURCES["blobby_volley"] + (
+    "src/bot_mmorpg/plugins/gameplay/volley_second.py",
+    "src/bot_mmorpg/plugins/gameplay/volley_third.py",
+    "src/bot_mmorpg/plugins/gameplay/volley_return.py",
+)
 RALLY = "trigger_rally"
 RALLY_REPORT = "82e30d759b225c2277fb52934c7546b78e3020ebe40a4251c1537d723f5b6db8"
 STAGES = (
@@ -484,7 +489,14 @@ def main():
     parser.add_argument(
         "game",
         choices=sorted(
-            (*GAMES, RALLY, "dust_racing", "blobby_volley", "blobby_volley_v2")
+            (
+                *GAMES,
+                RALLY,
+                "dust_racing",
+                "blobby_volley",
+                "blobby_volley_v2",
+                "blobby_volley_v3",
+            )
         ),
     )
     parser.add_argument(
@@ -510,7 +522,12 @@ def main():
             if a.stage not in STAGES:
                 parser.error(f"{a.stage} is only for trigger_rally")
             work = a.work or ROOT / ".dev-data" / "factory"
-            if a.game == "blobby_volley_v2":
+            if a.game == "blobby_volley_v3":
+                from devtools.blobby_volley import third
+                from devtools.blobby_volley.stages import VolleyFactory
+
+                factory = VolleyFactory(third, work, a.app_root)
+            elif a.game == "blobby_volley_v2":
                 from devtools.blobby_volley import second
                 from devtools.blobby_volley.stages import VolleyFactory
 

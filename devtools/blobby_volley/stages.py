@@ -52,7 +52,15 @@ class VolleyFactory(Factory):
         super().__init__(game, work, app)
         # Match policies, datasets and approval records are bound to a fixed
         # challenge in code. Never select modules from downloaded data.
-        if game.ID == "blobby_volley_v2":
+        if game.ID == "blobby_volley_v3":
+            from . import returns
+            from bot_mmorpg.plugins.gameplay import volley_return
+
+            self.matches = returns
+            self.driver = volley_return
+            self.book = BOOK.with_name("review-v3.json")
+            self.fit = returns.fit
+        elif game.ID == "blobby_volley_v2":
             from . import attacks
             from bot_mmorpg.plugins.gameplay import volley_attack
 
@@ -80,11 +88,30 @@ class VolleyFactory(Factory):
     def source(self):
         if sha(ROOT / self.game.PLAN) != self.game.PLAN_SHA256:
             raise ValueError("Unreviewed training plan")
-        return dict(
+        source = dict(
             sources={name: sha(ROOT / name) for name in self.game.SOURCES},
             engine_sha256=sha(self.game.engine()),
             plan_sha256=self.game.PLAN_SHA256,
         )
+        if self.game.ID == "blobby_volley_v3":
+            source.update(
+                assets_sha256=self.game.ASSETS, opponents=list(self.game.OPPONENTS)
+            )
+        return source
+
+    def qualified(self, pin):
+        """Only v3 also needs to improve on v2 in the paired practice diagnostic."""
+        development = wins(pin["check"], DEVELOPMENT)
+        if self.game.ID != "blobby_volley_v3":
+            return development >= 8
+        rows = pin["diagnostic"]
+        total = wins(rows, self.matches.DIAGNOSTIC)
+        receiving = sum(
+            r["won"]
+            for r in rows
+            if r["player"] != r["server"] and r["delay"] in (17, 8)
+        )
+        return development >= 8 and total > 21 and receiving > 4
 
     def teach(self):
         source = self.validated()["source"]
@@ -132,10 +159,14 @@ class VolleyFactory(Factory):
             untrained_sha256=sha(self.work / "untrained.json"),
             check=checks,
         )
+        if self.game.ID == "blobby_volley_v3":
+            pin["diagnostic"] = [
+                self.matches.match(c, policy) for c in self.matches.DIAGNOSTIC
+            ]
         save(self.pins, pin)
         return dict(
             wins=wins(checks, DEVELOPMENT),
-            verdict="PASS" if wins(checks, DEVELOPMENT) >= 8 else "FAIL",
+            verdict="PASS" if self.qualified(pin) else "FAIL",
             freeze_sha256=sha(self.pins),
             weights_sha256=pin["weights_sha256"],
         )
@@ -150,9 +181,9 @@ class VolleyFactory(Factory):
             or pin["teaching_sha256"] != sha(self.work / "teaching.json")
             or require(self.work / "teaching.json")["lessons_sha256"]
             != sha(self.lessons)
-            or wins(pin["check"], DEVELOPMENT) < 8
+            or not self.qualified(pin)
         ):
-            raise ValueError("Training evidence changed or development failed")
+            raise ValueError("Training evidence changed or qualification failed")
         return pin
 
     def evaluate_once(self):
@@ -199,6 +230,10 @@ class VolleyFactory(Factory):
         if (
             sha(self.result) != book.get("report_sha256")
             or sha(self.pins) != book["freeze_sha256"]
+            or (
+                self.game.ID == "blobby_volley_v3"
+                and set(book) != {"freeze_sha256", "report_sha256"}
+            )
         ):
             raise ValueError("No matching archived score")
         report = require(self.result)
@@ -207,7 +242,16 @@ class VolleyFactory(Factory):
             report["freeze_sha256"] != sha(self.pins)
             or report["weights_sha256"] != pin["weights_sha256"]
             or pin["plan_sha256"] != self.game.PLAN_SHA256
-            or wins(pin["check"], DEVELOPMENT) < 8
+            or not self.qualified(pin)
+            or (
+                self.game.ID == "blobby_volley_v3"
+                and (
+                    pin["game"] != self.game.ID
+                    or pin["assets_sha256"] != self.game.ASSETS
+                    or pin["opponents"] != list(self.game.OPPONENTS)
+                    or report["schema"] != "factory-score.v1"
+                )
+            )
             or report["game"] != self.game.ID
             or report["trials"] != len(self.matches.FINAL)
             or report["verdict"]

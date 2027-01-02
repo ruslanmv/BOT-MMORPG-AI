@@ -116,21 +116,23 @@ def _dust_racing(folder: Path, challenge: str) -> PlayPolicy:
 def _blobby_volley(folder: Path, challenge: str) -> PlayPolicy:
     from .games import blobby_volley as player
 
-    attack = challenge == "blobby_volley_v2"
+    title = {
+        "blobby_volley": "Practice match",
+        "blobby_volley_v2": "Attack practice",
+        "blobby_volley_v3": "Return practice",
+    }[challenge]
 
     def make(_adapter):
-        return player.make_policy(checked_model(folder, challenge), attack=attack)
+        return player.make_policy(checked_model(folder, challenge), challenge=challenge)
 
     make(None)  # Check the model, engine and renderer before offering Play.
     return PlayPolicy(
         policy_id=f"factory-{challenge}",
         game_id=player.VolleyAdapter.game_id,
-        title="Blobby Volley 2 · Attack practice"
-        if attack
-        else "Blobby Volley 2 · Practice match",
+        title=f"Blobby Volley 2 · {title}",
         source="policy",
         evidence=str(folder / "report.json"),
-        adapter_factory=lambda: player.VolleyAdapter(attack=attack),
+        adapter_factory=lambda: player.VolleyAdapter(challenge=challenge),
         policy_factory=make,
         max_steps=player.MAX_STEPS,
         notes="Watch the AI move and jump. First to 3, win by 2.",
@@ -146,6 +148,7 @@ def register(manager: PlayManager, root: Path) -> List[Dict[str, Any]]:
         "dust_racing": _dust_racing,
         "blobby_volley": _blobby_volley,
         "blobby_volley_v2": _blobby_volley,
+        "blobby_volley_v3": _blobby_volley,
     }
     for challenge, create_policy in previews.items():
         folder = Path(root) / FOLDER / challenge

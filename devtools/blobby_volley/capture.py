@@ -85,18 +85,24 @@ def encode(states, output, start=0, seconds=180):
 def capture(work, config, output, start=0, seconds=180):
     # Replays can include the failure of a frozen student. No public release.
     book, run, infer, load = BOOK, match, predict, load_model
-    if work.name == "blobby_volley_v2":
-        from . import attacks
-        from bot_mmorpg.plugins.gameplay import (
-            volley_attack,
-            volley_second,
-            volley_render,
-        )
+    if work.name in ("blobby_volley_v2", "blobby_volley_v3"):
+        from bot_mmorpg.plugins.gameplay import volley_render
 
-        volley_second.checked_engine()
+        if work.name == "blobby_volley_v3":
+            from .returns import match as run
+            from bot_mmorpg.plugins.gameplay import volley_return as network
+            from bot_mmorpg.plugins.gameplay import volley_third as driver
+
+            book = BOOK.with_name("review-v3.json")
+        else:
+            from .attacks import match as run
+            from bot_mmorpg.plugins.gameplay import volley_attack as network
+            from bot_mmorpg.plugins.gameplay import volley_second as driver
+
+            book = BOOK.with_name("review-v2.json")
+        driver.checked_engine()
         volley_render.ready()
-        book, run = BOOK.with_name("review-v2.json"), attacks.match
-        infer, load = volley_attack.predict, volley_attack.load_model
+        infer, load = network.predict, network.load_model
     else:
         ready()
     student = work / "student.json"

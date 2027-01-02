@@ -8,7 +8,8 @@ from pathlib import Path
 
 POLICY = "factory-blobby_volley"
 POLICY_V2 = "factory-blobby_volley_v2"
-PRACTICE_V2 = {17: "axji-0-2", 18: "reduced"}
+POLICY_V3 = "factory-blobby_volley_v3"
+PRACTICE = {17: "axji-0-2", 18: "reduced"}
 PLAY = "/premium/play/"
 
 
@@ -18,6 +19,10 @@ def verify_play(data_root: Path) -> dict:
 
 def verify_play_v2(data_root: Path) -> dict:
     return _verify_play(data_root, POLICY_V2)
+
+
+def verify_play_v3(data_root: Path) -> dict:
+    return _verify_play(data_root, POLICY_V3)
 
 
 def _verify_play(data_root: Path, policy_id: str) -> dict:
@@ -65,7 +70,10 @@ def _verify_play(data_root: Path, policy_id: str) -> dict:
                 and live.get("progress_label")
                 and live.get("image", "").startswith("data:image/jpeg;base64,")
             ):
-                if policy_id == POLICY_V2 and live.get("opponent") != PRACTICE_V2[seed]:
+                if (
+                    policy_id in (POLICY_V2, POLICY_V3)
+                    and live.get("opponent") != PRACTICE[seed]
+                ):
                     raise ValueError("Unexpected practice opponent")
                 if cancel:
                     status = request("stop", {})
@@ -122,7 +130,10 @@ def _verify_play(data_root: Path, policy_id: str) -> dict:
                 or status["state"] != "finished"
                 or not result.get("live_motion")
                 or not game.get("done")
-                or (policy_id == POLICY_V2 and game.get("opponent") != PRACTICE_V2[17])
+                or (
+                    policy_id in (POLICY_V2, POLICY_V3)
+                    and game.get("opponent") != PRACTICE[17]
+                )
                 or game.get("timeout") is not False
                 or not game.get("outcome")
                 or not game.get("image", "").startswith("data:image/jpeg;base64,")

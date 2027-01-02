@@ -13,17 +13,36 @@ HZ = 75
 MAX_STEPS = HZ * 180
 
 
-def make_policy(student, *, attack=False):
-    if attack:
-        from .. import volley_attack as network
-        from .. import volley_render, volley_second
+def _runtime(challenge, attack):
+    """Keep the app's network and native session bound to the same challenge."""
+    if challenge is None:  # Older callers selected v2 with attack=True.
+        challenge = "blobby_volley_v2" if attack else "blobby_volley"
+    elif attack:
+        raise ValueError("Conflicting volleyball challenges")
+    if challenge == "blobby_volley_v3":
+        from .. import volley_return, volley_third
 
-        volley_second.checked_engine()
-        volley_render.ready()
-    else:
-        from .. import volley_driver as network
+        return volley_return, volley_third
+    if challenge == "blobby_volley_v2":
+        from .. import volley_attack, volley_second
 
+        return volley_attack, volley_second
+    if challenge == "blobby_volley":
+        from .. import volley_driver
+
+        return volley_driver, volley_driver
+    raise ValueError("Unknown volleyball challenge")
+
+
+def make_policy(student, *, attack=False, challenge=None):
+    network, driver = _runtime(challenge, attack)
+    if network is driver:
         network.ready()
+    else:
+        from .. import volley_render
+
+        driver.checked_engine()
+        volley_render.ready()
     model = network.load_model(student)
 
     def policy(obs):
@@ -36,9 +55,9 @@ def make_policy(student, *, attack=False):
 class VolleyAdapter(GameAdapter):
     game_id = "blobby_volley"
 
-    def __init__(self, *, attack=False):
+    def __init__(self, *, attack=False, challenge=None):
         super().__init__()
-        self.attack = attack
+        _, self.driver = _runtime(challenge, attack)
         self.session = self.state = None
         self.cancelled = threading.Event()
 
@@ -46,16 +65,11 @@ class VolleyAdapter(GameAdapter):
         self.cancelled.set()
 
     def reset(self, seed, challenge):
-        if self.attack:
-            from .. import volley_second as driver
-        else:
-            from .. import volley_driver as driver
-
         self.stop()
         if self.cancelled.is_set():
             raise AdapterError("Cancelled")
         try:
-            self.session = driver.Session(seed, cancel=self.cancelled.is_set)
+            self.session = self.driver.Session(seed, cancel=self.cancelled.is_set)
         except RuntimeError as exc:
             raise AdapterError(str(exc)) from exc
         self.state = dict(self.session.state)
