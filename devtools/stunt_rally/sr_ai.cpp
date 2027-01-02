@@ -142,11 +142,13 @@ void srAiInputs(App* app, CAR& car, std::vector<float>& in, double dt, bool wait
 	t += dt;
 
 	//  where on the road: near the last place, same height counts (loops and bridges)
+	//  only a short way ahead: in a hairpin the other side of the road is close too
+	static float offOld = 0;
 	int b = at;  float bd = 1e9;
-	int back = t - tReset < 1.0 ? 60 : 15, ahead = 50;
+	int back = t - tReset < 1.0 ? 60 : 15, ahead = offOld > 12.f ? 50 : 8;
 	for (int i = at - back; i <= at + ahead; ++i)
 	{	float d = path[idx(i)].p.squaredDistance(pos);  if (d < bd) { bd = d;  b = idx(i); }  }
-	at = b;
+	at = b;  offOld = sqrtf(bd);
 
 	float speed = vel.length(), sdir = vel.dotProduct(fwd);
 	//  steer to a point ahead
@@ -225,5 +227,43 @@ void srAiInputs(App* app, CAR& car, std::vector<float>& in, double dt, bool wait
 	{	over = true;
 		fprintf(out, "{\"ev\":\"end\",\"done\":%d,\"t\":%.2f,\"chk\":%d,\"of\":%d,\"resets\":%d,\"dmg\":%.0f}\n", lap >= 1, t, cm->iNumChks, nc, resets, car.dynamics.fDamage);
 		fflush(out);  }
+}
+#endif
+
+//  Film: one game step, one picture. SR_FILM=<command that reads raw RGB pictures>, SR_FPS=30
+#ifndef SR_EDITOR
+#include <dlfcn.h>
+#include <OgreWindow.h>
+bool srFilmOn() { static bool on = getenv("SR_FILM") != nullptr; return on; }
+double srFilmDt() { return 1.0 / envf("SR_FPS", 30.f); }
+
+void srFilmStep(App* app)
+{
+	if (app->bLoading || !app->pGame || app->iLoad1stFrames != -2)  return;
+	static FILE* pipe = nullptr;  static int tail = 0;  static std::vector<unsigned char> px;
+	static auto get = (void* (*)(const unsigned char*))dlsym(RTLD_DEFAULT, "glXGetProcAddressARB");
+	if (ready)
+	{	//  the picture on the screen now
+		typedef void (*ReadP)(int, int, int, int, unsigned, unsigned, void*);  typedef void (*One)(unsigned);
+		typedef void (*Two)(unsigned, unsigned);  typedef void (*GetI)(unsigned, int*);  typedef void (*Store)(unsigned, int);
+		static auto rd = (ReadP)get((const unsigned char*)"glReadPixels");
+		static auto rb = (One)get((const unsigned char*)"glReadBuffer");
+		static auto bf = (Two)get((const unsigned char*)"glBindFramebuffer");
+		static auto gi = (GetI)get((const unsigned char*)"glGetIntegerv");
+		static auto ps = (Store)get((const unsigned char*)"glPixelStorei");
+		int w = app->mWindow->getWidth(), h = app->mWindow->getHeight(), old = 0, pbo = 0;
+		px.resize(w * h * 3);
+		gi(0x8CAA, &old);  gi(0x88ED, &pbo);
+		bf(0x8CA8, 0);  rb(0x0404);  // read framebuffer 0, front
+		if (pbo)  ((Two)get((const unsigned char*)"glBindBuffer"))(0x88EB, 0);
+		ps(0x0D05, 1);
+		rd(0, 0, w, h, 0x1907, 0x1401, px.data());
+		if (pbo)  ((Two)get((const unsigned char*)"glBindBuffer"))(0x88EB, pbo);
+		bf(0x8CA8, old);
+		if (!pipe)  {  setenv("SR_SIZE", (std::to_string(w) + "x" + std::to_string(h)).c_str(), 1);  pipe = popen(getenv("SR_FILM"), "w");  }
+		if (pipe)  fwrite(px.data(), 1, px.size(), pipe);
+		if (over && ++tail > 2 * envf("SR_FPS", 30.f))  {  pclose(pipe);  _exit(0);  }
+	}
+	app->pGame->OneLoop(srFilmDt());
 }
 #endif
