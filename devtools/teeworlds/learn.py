@@ -1,7 +1,7 @@
 """One neural network learns to duel: first it copies the scripted fighter, then it practises and keeps what works.
 
     python -m devtools.teeworlds.learn copy  OUT.pt [minutes]
-    python -m devtools.teeworlds.learn play  IN.pt OUT.pt [minutes]     practice matches against the scripted fighter and older selves
+    python -m devtools.teeworlds.learn play  IN.pt OUT.pt [minutes] [mirror]     practice matches against the scripted fighter and older selves
     python -m devtools.teeworlds.learn test  NET.pt practice|check [first seed]
 """
 
@@ -20,8 +20,26 @@ from devtools.teeworlds.duel import CHECK, HOLD, PRACTICE, SCRIPT, Arena, match
 
 KINDS = [3, 2, 2, 2, 6]  # direction, jump, hook, fire, weapon (0 = keep)
 CUTS = np.cumsum(KINDS).tolist()
-WORKERS, PER, STEPS = 4, 16, 128
-GAMMA, LAM = 0.99, 0.95
+WORKERS, PER, STEPS = 4, 32, 128
+GAMMA, LAM = 0.995, 0.95
+
+
+# the same place seen in a mirror (left and right swapped): which numbers swap places, which change their sign
+RAYS = 24
+PLACE = np.arange(146)
+PLACE[28:100] = [28 + 3 * ((RAYS // 2 - j) % RAYS) + c for j in range(RAYS) for c in range(3)]
+SIGN = np.ones(146, "f4")
+SIGN[[1, 22, 25, 101, 103, 106, 116, *range(119, 136, 3), 137, 139, 142, 144]] = -1
+
+
+def mirror_view(x):
+    return x[..., PLACE] * SIGN
+
+
+def mirror_act(a):
+    b = np.array(a, "f4")
+    b[..., 0], b[..., 5] = -b[..., 0], np.arctan2(np.sin(b[..., 5]), -np.cos(b[..., 5]))
+    return b
 
 
 class Net(nn.Module):
@@ -76,7 +94,7 @@ def judge(net, x, i, angle):
 class Crowd:
     """Many arenas at once. Side `me` learns; the other is the scripted fighter or an older self."""
 
-    def __init__(self, k: int, old_share: float):
+    def __init__(self, k: int, old_share: float, flips: bool = False):
         self.rng = np.random.default_rng(1000 + k + int(time.time()) % 100000)
         self.g = [Arena(PRACTICE[j % 8], int(self.rng.integers(1, 1 << 30))) for j in range(PER)]
         self.me = np.array([(j // 8 + k) % 2 for j in range(PER)])
@@ -85,13 +103,20 @@ class Crowd:
             g.mode[1 - me] = not old
             g.step(1)
         self.age = self.rng.integers(0, 3000, PER)
+        self.flips = flips
+        self.flip = self.rng.random(PER) < (0.5 if flips else 0)
         self.tally = np.zeros(4)  # points for and against the script, seconds, falls
 
     def see(self, mine=True):
-        return torch.from_numpy(np.stack([g.obs[m if mine else 1 - m] for g, m in zip(self.g, self.me)]))
+        x = np.stack([g.obs[m if mine else 1 - m] for g, m in zip(self.g, self.me)])
+        x[self.flip] = mirror_view(x[self.flip])
+        return torch.from_numpy(x)
 
     def step(self, act, other=None):
         gain, over = np.zeros(PER, "f4"), np.zeros(PER, "f4")
+        if self.flip.any():
+            act = np.where(self.flip[:, None], mirror_act(act), act)
+            other = None if other is None else np.where(self.flip[:, None], mirror_act(other), other)
         for j, g in enumerate(self.g):
             m, was = self.me[j], g.told.copy()
             g.act[m] = act[j]
@@ -111,18 +136,20 @@ class Crowd:
             self.age[j] += 1
             if self.age[j] >= 3000:
                 self.age[j], over[j] = 0, 1
+                self.flip[j] = self.flips and self.rng.random() < 0.5
                 g.reset()
         return gain, over
 
 
-def worker(k, pipe, size, old_share):
+def worker(k, pipe, size, old_share, flips):
     torch.set_num_threads(1)
     torch.manual_seed(k + int(time.time()))
     net, old = Net(size), Net(size)
-    c = Crowd(k, old_share)
+    c = Crowd(k, old_share, flips)
     while True:
-        msg = pipe.recv()
-        if msg is None:
+        try:
+            msg = pipe.recv()
+        except EOFError:  # the main program is done
             return
         net.load_state_dict(msg[0])
         old.load_state_dict(msg[1])
@@ -153,7 +180,7 @@ def save(net, path):
     Path(str(path) + ".new").replace(path)
 
 
-def play(src, dst, minutes, old_share=0.3, lr=3e-4):
+def play(src, dst, minutes, flips=False, old_share=0.3, lr=3e-4):
     size = Arena(PRACTICE[0], 1).obs.shape[1]
     net = Net(size)
     net.load_state_dict(torch.load(src, weights_only=True))
@@ -161,14 +188,15 @@ def play(src, dst, minutes, old_share=0.3, lr=3e-4):
     ctx, pipes = mp.get_context("spawn"), []
     for k in range(WORKERS):
         a, b = ctx.Pipe()
-        ctx.Process(target=worker, args=(k, b, size, old_share), daemon=True).start()
+        ctx.Process(target=worker, args=(k, b, size, old_share, flips), daemon=True).start()
         pipes.append(a)
     past = [{k: v.clone() for k, v in net.state_dict().items()}]
-    t0, n, tally = time.time(), 0, np.zeros(4)
+    t0, n, tally, learn = time.time(), 0, np.zeros(4), 0.0
     while time.time() - t0 < minutes * 60:
         for p in pipes:
             p.send((net.state_dict(), past[np.random.randint(len(past))]))
         got = [p.recv() for p in pipes]
+        t1 = time.time()
         tally = tally + sum(g[1] for g in got)
         X, I, A, P, G, T = (torch.from_numpy(np.concatenate([g[0][q] for g in got])) for q in range(6))
         G = (G - G.mean()) / (G.std() + 1e-6)
@@ -177,7 +205,7 @@ def play(src, dst, minutes, old_share=0.3, lr=3e-4):
         for q in opt.param_groups:
             q["lr"] = lr * max(0.1, now)
         kl = 0.0
-        for _ in range(4):
+        for _ in range(2):
             for j in torch.randperm(len(X)).split(1024):
                 lp, ent, v = judge(net, X[j], I[j], A[j])
                 up = (lp - P[j]).exp()
@@ -189,12 +217,12 @@ def play(src, dst, minutes, old_share=0.3, lr=3e-4):
             kl = float((P[j] - lp).mean())
             if kl > 0.03:
                 break
-        n += 1
-        if n % 40 == 0:
+        n, learn = n + 1, learn + time.time() - t1
+        if n % 20 == 0:
             f, a, s, falls = tally
             print(json.dumps({"min": round((time.time() - t0) / 60, 1), "moments": n * len(X), "for": round(f / s * 60, 2), "against": round(a / s * 60, 2),
-                              "falls": round(falls / s * 60, 2), "kl": round(kl, 4), "noise": round(float(net(X[:2000])[2].exp().mean()), 3)}), flush=True)  # fmt: skip
-            tally[:] = 0
+                              "falls": round(falls / s * 60, 2), "kl": round(kl, 4), "learn_share": round(learn / (time.time() - t0), 2), "noise": round(float(net(X[:2000])[2].exp().mean()), 3)}), flush=True)  # fmt: skip
+            tally = np.zeros(4)
             save(net, dst)
         if n % 150 == 0:
             past = (past + [{k: v.clone() for k, v in net.state_dict().items()}])[-12:]
@@ -286,6 +314,6 @@ if __name__ == "__main__":
     if what == "copy":
         copy(a[0], float(a[1]) if len(a) > 1 else 10)
     elif what == "play":
-        play(a[0], a[1], float(a[2]) if len(a) > 2 else 60)
+        play(a[0], a[1], float(a[2]) if len(a) > 2 else 60, "mirror" in a)
     else:
         test(a[0], {"practice": PRACTICE, "check": CHECK}[a[1]], int(a[2]) if len(a) > 2 else 3000)
