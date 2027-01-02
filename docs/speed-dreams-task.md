@@ -45,5 +45,23 @@ The fixed code works in the new game at once. The TORCS weights do not fit this 
 Two practice runs with the same number of races, the same tracks and the same random numbers: one from a silent network, one from
 the TORCS weights. We compare the check score after every 10 rounds.
 
+## Practice (2027-01-01, one run each)
+32 check tracks, "beats" = faster than at least 2 of the 3 game drivers:
+
+| Rounds | From a silent network | From the TORCS weights |
+|---|---|---|
+| 0 | 18 | 0 (7 not finished) |
+| 10 | 24 | 30 |
+| 20 | 27 | 32 |
+| 30 | 27 | 31 |
+| 40 | 32 | stopped (time limit) |
+| 60 | 32 | |
+
+The TORCS weights drove worst at the start and still got to 32 of 32 in half the rounds. One run each: a hint, not a proof.
+
+## Choice (practice and check tracks only)
+On 87 practice and check tracks: the silent start after round 60 beats at least 2 of 3 on 87, the TORCS start after round 20 on 84;
+both finish all. Frozen: the silent start, round 60 (`speed-dreams-results/frozen.json`). The weights are in the private backup.
+
 ## Results
-None yet.
+The final comes next.

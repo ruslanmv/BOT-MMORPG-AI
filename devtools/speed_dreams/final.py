@@ -19,7 +19,8 @@ import tracks  # noqa: E402
 
 ROOT = HERE.parents[1]
 OUT = ROOT / "docs/speed-dreams-results"
-FROZEN, RESULT, WEIGHTS = OUT / "frozen.json", OUT / "final.json", OUT / "driver-weights.txt"
+FROZEN, RESULT = OUT / "frozen.json", OUT / "final.json"
+WEIGHTS = sd.ROOT / "frozen/driver-weights.txt"  # never in git: the private backup on Hugging Face has it, by its sha256
 FILES = [WEIGHTS, sd.DRIVER, *(HERE / n for n in ("sd.py", "tracks.py", "final.py")), HERE.parent / "torcs/tracks.py", ROOT / "docs/speed-dreams-results/game-drivers.json"]
 NEW_ROADS, FIRST_SEED = 20, 9501
 
@@ -74,6 +75,7 @@ def run() -> dict:
 
 if __name__ == "__main__":
     if sys.argv[1] == "freeze":
+        WEIGHTS.parent.mkdir(exist_ok=True)
         shutil.copy(sys.argv[2], WEIGHTS)
         FROZEN.write_text(json.dumps(hashes(), indent=1) + "\n")
         print(FROZEN.read_text())
