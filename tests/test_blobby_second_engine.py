@@ -39,8 +39,8 @@ def test_second_build_is_separate(engine):
     with pytest.raises(ValueError, match="Unexpected"):
         volley_driver.Session._checked_engine()
     assert set(second.LUA) - set(second.original.LUA) == {
-        "scripts/old/com_10hB1.lua",
-        "scripts/old/gintonicV8.lua",
+        "scripts/old/com_10eB2.lua",
+        "scripts/old/gintonicV7.lua",
     }
     assert set(second.original.LUA) - set(second.LUA) == {
         "scripts/com_11.lua",
@@ -55,8 +55,8 @@ def test_second_build_is_separate(engine):
         "engine.sha256",
         "assets.sha256",
         "engine/data/rules/default.lua",
-        "engine/data/scripts/old/com_10hB1.lua",
-        "engine/data/scripts/old/gintonicV8.lua",
+        "engine/data/scripts/old/com_10eB2.lua",
+        "engine/data/scripts/old/gintonicV7.lua",
     ],
 )
 def test_changed_files_rejected(engine, name):

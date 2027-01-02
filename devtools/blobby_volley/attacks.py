@@ -4,8 +4,8 @@ from bot_mmorpg.plugins.gameplay.volley_driver import PRACTICE, situation
 from .matches import teacher as previous, paired
 from .second_engine import Session, OPPONENTS
 
-FINAL = paired(OPPONENTS, (24, 17, 8), (5101, 5102))
-EXHIBITION = dict(opponent="reduced", seed=52, player=0, server=0, points=15, delay=18)
+FINAL = paired(OPPONENTS, (24, 17, 8), (5201, 5202))
+EXHIBITION = dict(opponent="reduced", seed=53, player=0, server=0, points=15, delay=18)
 LESSONS = paired(PRACTICE, (24, 17, 8), (302,))
 
 

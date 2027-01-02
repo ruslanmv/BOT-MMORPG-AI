@@ -14,7 +14,7 @@ from .pilot import (
 __all__ = ["FEATURES", "verify_play", "engine", "validate"]
 ID = "blobby_volley_v2"
 PLAN = "docs/blobby-volley-v2-task.md"
-PLAN_SHA256 = "cb7e8ade1a1ee362e392cd9cb0ba3c6413e1840d778fae54199ec4fcb17c4f92"
+PLAN_SHA256 = "b05ee721c9ba4a76e2a6361488fbe0f934ca8ea1407d63cfdde0faa15f7fe5a7"
 SOURCES = tuple(
     f"devtools/blobby_volley/{name}"
     for name in (

@@ -36,3 +36,26 @@ elapsed ticks and timeouts. Never repeat the final. Separately report a
 first-to-15 exhibition against reduced, seed 52, left serving first, delay 18,
 two-point lead, 67,500 ticks. Test the app on a practice match and Stop on a
 second. Private review only until checks pass and publication is approved.
+
+## Replacement fixtures after a native script error
+
+The first evaluation at commit 43cf01d stopped on the **first teacher
+trial**. Stock old/com_10hB1 called an undefined Lua global, debug.
+Zero completed matches and no student scores. Keep the invalid freeze as
+freeze-v2-aborted.json. Retire both scripts, both seeds and exhibition
+seed 52. Never resume that series. Do not repair or weaken an opponent.
+
+Keep both neural networks byte-identical to the first freeze and keep
+the development results. Only the opponent allowlist and stock assets in
+the engine may change. Preflight both replacement scripts with idle
+input on a separate compatibility seed 51, target 5, server opposite
+the idle player, delay 18. No neural or coaching policy in this check.
+Require clean native output. Verify the practice lessons, development
+results and weights are identical before scoring. Commit the new freeze.
+
+The replacement one-time comparison uses **old/com_10eB2 and
+old/gintonicV7**, seeds **5201 and 5202**, exhibition seed **53**.
+Same paired design, controls, timeouts, win margins and pass thresholds
+above. Keep all available results including failures. Both opponents
+are related to the previous families. This tests additional versions
+and starts, not generalization to entirely new playing styles.

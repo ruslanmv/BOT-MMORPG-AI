@@ -6,7 +6,7 @@ python -m devtools.blobby_volley.second_engine --fetch
 
 The second command fetches only the pinned game archive for two stock scripts.
 For an offline build, omit --fetch and point --source at a v1 tree containing
-engine/data/scripts/old/{com_10hB1,gintonicV8}.lua. Use a fresh --work directory.
+engine/data/scripts/old/{com_10eB2,gintonicV7}.lua. Use a fresh --work directory.
 Set BOTMMO_BLOBBY_ENGINE to the printed path. Never overwrite the first build.
 """
 
@@ -32,8 +32,8 @@ from . import build as original
 
 DEFAULT = original.DEFAULT.with_name("blobby-volley-v2")
 RECIPE = "4d92b06de0f3b476978fbce51f229d48e2ea484fc714c94281265f13f701a82b"
-BRIDGE = "bfaa374872c9ea9876e2993ecce585d902adc0b2cc66f57d26ea44d21d3997e7"
-OPPONENTS = ("old/com_10hB1", "old/gintonicV8")
+BRIDGE = "818c113e3dccedfae6269508e7d2560bf4a5487c980eb7d174a0e36045d4a8e9"
+OPPONENTS = ("old/com_10eB2", "old/gintonicV7")
 REPLACE = dict(zip(("com_11", "gintonicV9"), OPPONENTS))
 LUA = tuple(
     f"scripts/{REPLACE[Path(name).stem]}.lua" if Path(name).stem in REPLACE else name
