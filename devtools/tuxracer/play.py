@@ -88,6 +88,7 @@ class Net:
 
     def put_back(self, t):
         self.eye.put_back()
+        self.next, self.keys = t + 1.1, ()  # the game needs a second for it; keys pressed in that time are lost
 
     def act(self, img, t):
         if t < self.next:  # twenty looks a second, as in its lessons

@@ -160,6 +160,23 @@ static double future(const Look& k, double seconds, const CControl& c0, double t
 	return wild ? 0.3 * v - far - 0.1 * c->cpos.z : v - 0.7 * c->cpos.z - 0.3 * far + 1.0 * -c->cvel.z;
 }
 static unsigned plan_rng = 1;
+static std::vector<std::pair<double, double>> plan_tried;      // (heading, value) of every future tried at the last look ahead
+static void plan_ways(const CControl* c, float* out) {         // how good are nine ways, seen from where the penguin slides now: shares that add up to 1
+	static const double WAY[9] = {-80, -50, -30, -15, 0, 15, 30, 50, 80};
+	Heading h = heading(c);
+	double yaw = std::atan2(h.fx, -h.fz), top[9], best = -1e9, sum = 0;
+	for (double& t : top) t = -1e9;
+	for (auto& q : plan_tried) {
+		double d = (q.first - yaw) * 180 / PI;
+		while (d > 180) d -= 360;
+		while (d < -180) d += 360;
+		int k = 0;
+		for (int i = 1; i < 9; i++) if (std::fabs(WAY[i] - d) < std::fabs(WAY[k] - d)) k = i;
+		top[k] = std::max(top[k], q.second); best = std::max(best, q.second);
+	}
+	for (int i = 0; i < 9; i++) { out[i] = top[i] < -1e8 ? 0.f : (float)std::exp((top[i] - best) / 5); sum += out[i]; }
+	for (int i = 0; i < 9; i++) out[i] = sum > 0 ? out[i] / sum : i == 4;
+}
 static Act plan() {
 	static Look best = {0, 0, 0, 1, 2};
 	static double at = -1;
@@ -174,6 +191,7 @@ static Act plan() {
 		for (size_t i = 0; i < items.size(); i++) items[i] = Course.NocollArr[i].collectable;
 		const double goal = Course.GetPlayDimensions().y;
 		g_practice = true;
+		plan_tried.clear();
 		auto r = [&]() { plan_rng = plan_rng * 1103515245u + 12345u; return ((plan_rng >> 16) & 32767) / 32767.0; };
 		double top = -1e9; Look pick = best;
 		bool wild = false;
@@ -188,6 +206,7 @@ static Act plan() {
 			if (g_game.herring != her0) for (size_t i = 0; i < items.size(); i++) Course.NocollArr[i].collectable = items[i];
 			*c = c0; g_game.time = time0; g_game.herring = her0; g_game.finish = fin0;
 			if (v > top) { top = v; pick = k; }
+			plan_tried.push_back({k.first, v});
 		};
 		auto deg = [](double d) { return d * PI / 180; };
 		if (now < wild_until && best.t2 > 0) return {hold(c, best.t1 > 0 ? best.first : best.second), c->cvel.Length() < 14, false, false};
@@ -195,9 +214,9 @@ static Act plan() {
 		const double A[] = {-80, -50, -30, -15, 0, 15, 30, 50, 80}, B[] = {-40, 0, 40};
 		for (double a : A) for (double b : B) attempt({deg(a + 8 * r() - 4), deg(b + 10 * r() - 5), 0, 0.5 + 0.7 * r(), 2.4}, 4, 0);
 		if (now - far_at > 6) {
-			top = -1e9; wild = true;
+			top = -1e9; wild = true; plan_tried.clear();
 			for (int i = 0; i < 160; i++) attempt({deg(360 * r() - 180), deg(300 * r() - 150), deg(140 * r() - 70), 0.5 + 4 * r(), 4.5 + 4 * r()}, 14, 0);
-			wild_until = now + pick.t2; far_at = now + pick.t2 - 3;
+			plan_tried.assign(1, {pick.first, 0}); wild_until = now + pick.t2; far_at = now + pick.t2 - 3;
 		} else if (top < -c0.cpos.z + 12) {                      // hardly any way ahead: try more
 			for (int i = 0; i < 40; i++) attempt({deg(360 * r() - 180), deg(240 * r() - 120), deg(100 * r() - 50), 0.5 + 2 * r(), 3 + 2 * r()}, 4, 0);
 		}
@@ -349,10 +368,11 @@ static Result see(double shift, FILE* eyes, double patience, double limit, doubl
 		r.why = r.finished ? "finish" : g_game.time > limit ? "slow" : end ? "stuck" : "";
 		static const std::string teacher = getenv("ETR_TEACHER") ? getenv("ETR_TEACHER") : "net";
 		Act t = choose(teacher, weights.data(), c, last, rng);
-		float head[10] = {end ? 1.f : 0.f, (float)r.finished, g_game.time, (float)g_game.herring, (float)best, (float)c->cvel.Length(), (float)t.turn, t.paddle ? 1.f : 0.f, t.brake ? 1.f : 0.f, (float)r.back};
+		float head[19] = {end ? 1.f : 0.f, (float)r.finished, g_game.time, (float)g_game.herring, (float)best, (float)c->cvel.Length(), (float)t.turn, t.paddle ? 1.f : 0.f, t.brake ? 1.f : 0.f, (float)r.back};
+		plan_ways(c, head + 10);
 		glPixelStorei(GL_PACK_ALIGNMENT, 1);
 		glReadPixels(0, 0, Winsys.resolution.width, Winsys.resolution.height, GL_RGB, GL_UNSIGNED_BYTE, buf.data());
-		fwrite(head, 4, 10, eyes); fwrite(buf.data(), 1, buf.size(), eyes); fflush(eyes);
+		fwrite(head, 4, 19, eyes); fwrite(buf.data(), 1, buf.size(), eyes); fflush(eyes);
 		if (end) break;
 		std::string line; if (!std::getline(std::cin, line)) break;
 		Act a = {0, false, false, false}; int p = 0, b = 0; std::istringstream(line) >> a.turn >> p >> b; a.paddle = p; a.brake = b;

@@ -92,3 +92,34 @@ the network chooses between five ways to steer instead of averaging them (left o
 later in the real game, and the "put me back" check already acts below about 3.5 m/s (the lesson world used 2.5). The player now also does what the hand-written
 one already did: after being put back it starts to the other side, and when it has been slow for six seconds it turns away for a moment (read from the speed gauge in
 the picture). On secret_valleys that took it from 27 m to 1166 m.
+
+**Real game, choosing courses, two runs each (2027-01-02):**
+
+| Version | Finishes | Fish | What changed |
+|---|---|---|---|
+| n2 | 0 of 6 | 71 | two lesson rounds |
+| n4 | 0 of 6 | 29 | delay in the lessons, other side after being put back |
+| n2 again | 2 of 6 | 90 | bug fixed: the game needs a second to put the penguin back, and the turn to the other side was used up in that second |
+| n4 again | 2 of 6 | 85 | the same fix |
+
+Every look at the choosing courses makes them a little less new, so these numbers are for choosing only. The final courses are still untouched.
+Next: the teacher now gives a score for nine ways at every moment instead of one key, so the network learns how good the other ways are.
+
+**n5, taught with the scores of nine ways (174 lessons, 23 minutes, started from n2): worse.** Lesson world 3 of 8 finishes (none of the 3 choosing courses), real
+game **0 of 6**, 92 fish, put back 35 times. The network gave the teacher's scored ways a share of only 0.158 (0.111 would be guessing), so it hardly learned which
+way is good. The likely reason is the teacher, see below.
+
+**State, morning of 2027-01-02:** best are n2 and n4 with 2 of 6. The bar for the final is 5 of 6, so **no final was spent** and there is no result to publish.
+In the lesson world n2, n4 and n5 all stop on frozen_lakes near 1075 m (n4 finished it once in the real game), and wild_mountains has never been finished in the real game.
+
+Next, cheapest first:
+1. **Calm the teacher first.** Measured on all 174 lessons (58,797 moments): its best way is spread evenly over all nine, straight on only 10 % of the time even above
+   16 m/s, and 80 degrees to a side just as often. It steers hard left and right, and its futures differ mostly in their later parts, so the first turn hardly changes the score.
+   It still finishes, because it looks ahead again five times a second, but a network that sees only the picture cannot guess which side comes next. That is the likely
+   reason why more lessons did not help. Idea: charge a future for every turn, so that it only leaves the straight way for a real gain; then count the nine ways again
+   BEFORE any training (straight on should be the most common).
+2. Look at the place near 1075 m on frozen_lakes, in pictures, before any new training.
+3. Only then a new round. n2.pt, n4.pt and n5.pt are kept outside the repository.
+
+To run n2 or n4 again, take `devtools/tuxracer/look.py` from commit `ed8f9aa0`: they have five steering answers, the present file expects nine ways.
+Keep the present `play.py`, it has the fix for being put back.
