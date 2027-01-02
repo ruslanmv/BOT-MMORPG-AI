@@ -421,3 +421,15 @@ def test_tampered_weights_block_export_even_with_valid_report(factory, monkeypat
     with pytest.raises(ValueError):
         factory.export()
     assert not factory.preview.exists()
+
+
+def test_replay_includes_last_tick_without_adding_a_frame():
+    from devtools.blobby_volley.capture import sampled_ticks
+
+    # 401 steps plus tick zero. The decisive point is scored at tick 401.
+    ticks = list(sampled_ticks(0, 402))
+    assert len(ticks) == 161
+    assert ticks[0] == 0 and ticks[-1] == 401
+    assert all(1 <= b - a <= 4 for a, b in zip(ticks, ticks[1:]))
+    assert list(sampled_ticks(73, 74)) == [73]
+    assert len(list(sampled_ticks(550, 625))) == 30

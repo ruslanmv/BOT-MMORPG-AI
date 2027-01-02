@@ -31,6 +31,8 @@ type of game"): update both together.
    class), say so and design a new final with new seeds.
 6. Save the script that did it (`devtools/...`) and add it to a README table.
 
+Keep timeouts in the denominator. The [Blobby Volley 2 student](blobby-volley-results.md) won 9 of 48 and timed out 35 times. The teacher timed out 38 times. Test faster point conversion before copying it again.
+
 Compare neural players with the strongest cheap rule too. The [FooBillard++ student](foobillard-factory.md) made 219/240 clean pots, far above random (64) and close to smallest cut (215). The two chose the same pocket 232 times.
 
 Isolate each decision. On [five-ball tables](foobillard-multi.md), holding the student's target and pocket fixed showed exactly what variable power added, 17 wins gained and one lost across 300 layouts.

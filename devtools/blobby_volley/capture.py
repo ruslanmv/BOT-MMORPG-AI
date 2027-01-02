@@ -19,6 +19,12 @@ from .matches import match
 from .stages import BOOK
 
 
+def sampled_ticks(first, stop):
+    """Preserve the final scoreboard even when the last tick falls between samples."""
+    for offset in range(0, (stop - first) * 30, 75):
+        yield stop - 1 if offset + 75 >= (stop - first) * 30 else first + offset // 30
+
+
 def encode(states, output, start=0, seconds=180):
     if (
         output.suffix != ".mp4"
@@ -67,8 +73,8 @@ def encode(states, output, start=0, seconds=180):
     ]
     with subprocess.Popen(cmd, stdin=subprocess.PIPE) as encoder:
         count = 0
-        while first + count * 75 // 30 < stop:
-            frame = render(states[first + count * 75 // 30])
+        for tick in sampled_ticks(first, stop):
+            frame = render(states[tick])
             encoder.stdin.write(frame.tobytes())
             count += 1
     if encoder.returncode:

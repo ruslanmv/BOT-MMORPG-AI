@@ -21,6 +21,8 @@ GENERAL_TIPS: tuple[str, ...] = (
     "Count the pictures of each answer before training. An answer with fewer than "
     "about 40 pictures was always weak; record more of it, or merge it with a "
     "similar answer.",
+    "Count unfinished games too. Our volleyball AI won 9 of 48 matches. "
+    "Leaving out its 35 timeouts would make it look much better than it was.",
     "Compare with guessing. A score only counts if it clearly beats always giving "
     "the most common answer.",
     "Start from zero. Starting from a shared base model made results worse in our "
