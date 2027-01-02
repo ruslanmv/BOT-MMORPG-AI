@@ -32,6 +32,11 @@ RULE = ("alone on the track, 3 laps, 26 tracks it never practised on (6 of the g
         "game's 3 own drivers on at least 4 of the 6 game tracks and 14 of the 20 new ones; be faster than before practice on average")  # fmt: skip
 
 
+HELLO = """extern "C" int moduleWelcome(const tModWelcomeIn *, tModWelcomeOut *out) { out->maxNbItf = 1; return 0; }
+extern "C" int moduleTerminate() { return 0; }
+"""
+
+
 def player_code() -> str:
     """The frozen driver for a normal player: it finds its numbers in its own folder and fills up for the race that was chosen."""
     text = sd.DRIVER.read_text()
@@ -42,33 +47,36 @@ def player_code() -> str:
             raise SystemExit(f"the driver changed: {old}")
         text = text.replace(old, new)
 
-    change('"drivers/bt/2/default.xml"', f'"{sd.SETUP}"')
+    change('"drivers/bt/2/default.xml"', '"drivers/botmmo/car-setup.xml"')
     change('FILE *fp = f ? fopen(f, "r") : NULL;\n', 'std::string own = std::string(GetDataDir()) + "drivers/botmmo/driver-weights.txt";\n  FILE *fp = fopen(f ? f : own.c_str(), "r");\n')
     change("static void initTrack(int, tTrack *track, void *, void **parm, tSituation *) {", "static void initTrack(int, tTrack *track, void *, void **parm, tSituation *sit) {")
     change("  if (l) laps = atoi(l);\n", "  if (l) laps = atoi(l);\n  else if (sit && sit->_totLaps > 0) laps = sit->_totLaps;\n")
+    # both games know this newer way to say hello; the old one only works in 2.3.0
+    change('extern "C" int botmmo(tModInfo *m) {\n  memset(m, 0, 10 * sizeof(tModInfo));', HELLO + 'extern "C" int moduleInitialize(tModInfo *m) {')
+    change('m[0].name = strdup("botmmo");', 'm[0].name = strdup("BOT-MMORPG-AI");')  # 2.4.2 shows this name to the player
     return "// SPDX-License-Identifier: GPL-2.0-or-later\n#define TRACE_LEVEL 3\n#include <string>\n" + text
 
 
 def files(folder: Path) -> None:
     d = folder / "driver"
-    (d / "linux-x86_64").mkdir(parents=True)
+    d.mkdir(parents=True)
     (d / "botmmo.cpp").write_text(player_code())
     (d / "botmmo.xml").write_text(sd.XML.format(car=sd.CAR))
     shutil.copy(F.WEIGHTS, d / "driver-weights.txt")
-    inc = sd.GAME / "include/speed-dreams-2"
-    subprocess.run(["g++", "-O2", "-fPIC", "-shared", "-w", "-s", "-o", str(d / "linux-x86_64/botmmo.so"), str(d / "botmmo.cpp"), f"-I{inc}", f"-I{inc}/tmath"], check=True)
+    shutil.copy(sd.SHARE / sd.SETUP, d / "car-setup.xml")  # by the game's simplix driver: other game versions do not bring it
     shutil.copy(HERE / "install.py", folder / "install.py")
     (folder / "READ-ME-FIRST.txt").write_text(STEPS)
 
 
 STEPS = """BOT-MMORPG-AI drives Speed Dreams
 
-1. Get the free game Speed Dreams 2.3.0 for Linux: https://www.speed-dreams.net
-2. Unpack this folder, open a terminal in it and type:   python3 install.py
+1. Get the free game Speed Dreams 2.4.2 for Ubuntu or Debian: https://www.speed-dreams.net (the two .deb files, not AppImage or Flatpak).
+   In the game, download the car Boxer 96 and some tracks.
+2. Unpack this folder, open a terminal in it and type:   sudo python3 install.py
 3. Start the game: Race > Quick Race > Configure. Pick the driver BOT-MMORPG-AI.
 4. Press Start and watch it drive. Take a driver of the game too, and see who is faster.
 
-Take it out again:   python3 install.py --remove
+Take it out again:   sudo python3 install.py --remove
 
 It drives alone on the track. It did not learn to overtake, so it can bump into other cars. Best on asphalt circuits, in dry weather.
 Free software, GPL-2.0 or later. The source is in driver/botmmo.cpp. The game is not included.
@@ -153,7 +161,7 @@ def main() -> int:
         observation={"state": "its own car and the shape of the road, from the game's robot interface (no pictures)"},
         action_space=[{"name": "steer", "range": [-1, 1]}, {"name": "gas", "range": [0, 1]}, {"name": "brake", "range": [0, 1]}, {"name": "gear", "values": ["automatic"]}],
         safety={"local_only": True, "online": "a single-player game on your own computer"}, rerun="python3 install.py",
-        requirements={"game": "Speed Dreams 2.3.0 on Linux (free, speed-dreams.net)"}, doc="docs/speed-dreams-task.md",
+        requirements={"game": "Speed Dreams 2.3.0 or 2.4.2 on Linux (free, speed-dreams.net) and g++"}, doc="docs/speed-dreams-task.md",
         extra_evidence={"finished": f"{v['finished']}/26", "game_tracks_won": f"{v['game_tracks_won']}/6", "new_tracks_won": f"{v['new_roads_won']}/20",
                         "faster_than_all_three": f"{best}/26", "later_drives_lombaro": "13 of 16 finished", "final_logs": "final-test/final.json"},
     )  # fmt: skip
@@ -186,12 +194,12 @@ Game: **[Speed Dreams](https://www.speed-dreams.net/)**, a free 3D racing game. 
 
 ## Try it (Linux)
 
-1. Get the free game **Speed Dreams 2.3.0**.
-2. You need it as a normal folder: nothing can be added to an AppImage or Flatpak.
-3. Unpack `bot.zip`, open a terminal there and type `python3 install.py`.
+1. Get the free game **Speed Dreams 2.4.2** for Ubuntu or Debian (the two `.deb` files: nothing can be added to the AppImage or Flatpak).
+2. In the game, download the car **Boxer 96** and some tracks.
+3. Unpack `bot.zip`, open a terminal there and type `sudo python3 install.py`.
 4. In the game: **Race → Quick Race → Configure**, pick the driver **BOT-MMORPG-AI**, press Start.
 
-`python3 install.py --remove` takes it out again. A Windows version does not exist yet.
+`sudo python3 install.py --remove` takes it out again. A Windows version does not exist yet.
 
 ## Score: the final test (run once)
 
@@ -204,7 +212,7 @@ Game: **[Speed Dreams](https://www.speed-dreams.net/)**, a free 3D racing game. 
 
 **Passed.** The rule was written before training: {RULE}.
 
-**Honest limits:** it drives alone, so it did not learn to overtake. One car (`{sd.CAR}`), asphalt, dry weather. The track Lombaro is its weak
+**Honest limits:** it drives alone, so it did not learn to overtake. One car (`{sd.CAR}`), asphalt, dry weather. The test was driven in version 2.3.0; in 2.4.2 we only checked that it drives well on two tracks. The track Lombaro is its weak
 spot: in later drives at other temperatures it finished there only 13 of 16 times, so "26 of 26" had some luck in it.
 
 Seconds for 3 laps:
@@ -215,7 +223,7 @@ Seconds for 3 laps:
 
 ## Files
 
-- `bot.zip`: driver source, its learned numbers, a ready-made Linux driver and the installer (sha256 `{sha}`).
+- `bot.zip`: driver source, its learned numbers, its car setup (from the game's simplix driver, by Wolf-Dieter Beelitz, GPL) and the installer (sha256 `{sha}`).
 - `play_manifest.json`, `final-test/final.json`: every result of the final test.
 - `evidence.mp4`: our AI driving the final-test track Inuksuk. One test drive, driven again for the film with the same result; three parts of it.
 

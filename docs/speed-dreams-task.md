@@ -112,11 +112,18 @@ Next version: practise at many temperatures (also summer ones), count a track on
 the road from the game, not a picture. The generated roads are like the ones it practised on; the six game tracks are not.
 
 ## As a download (prepared 2027-01-02, not public)
-`devtools/speed_dreams/pack.py` makes the store package (`bot.zip` with the driver's source, its learned numbers, a Linux build and
-`install.py`). It refuses without a PASS or when a frozen file changed. The player's version of the driver differs from the frozen one in two
-places only: it finds its numbers in its own folder, and it fills up for the number of laps the player chose.
-- **Tried like a player would** (`pack.py --try`: clean copy of the game, our installer, a normal race on the practice track espie): 309.33 s,
-  the frozen driver 309.29 s.
-- **Open before it goes public:** the evidence film; the owner's yes; and the game's newest version. Its website now offers 2.4.2, mostly as
-  AppImage, Flatpak and a Windows installer. Our driver was made and tested for 2.3.0, and a driver cannot be added to an AppImage or Flatpak.
-  So today only people with a normal 2.3.0 folder on Linux could use it. 2.4.2 and Windows need their own build and their own check.
+`devtools/speed_dreams/pack.py --video FILM` makes the store package: the driver's source, its learned numbers, its car setup, `install.py`, the
+card, all results and the film. It refuses without a PASS or when a frozen file changed. The installer builds the driver on the player's PC.
+
+The player's version drives like the frozen one. It differs in how it starts: it finds its numbers and car setup in its own folder, fills up for the
+number of laps the player chose, and says hello in the way both game versions understand. (In 2.4.2 the old hello cleared more memory than the
+game had reserved, and the game crashed.)
+
+| Tried like a player would, 3 laps | Seconds |
+|---|---|
+| 2.3.0, espie (practice track), our installer | 309.3 (frozen driver: 309.3) |
+| 2.4.2 (official Ubuntu files), espie with the 2.3.0 car and track | 310.0 |
+| 2.4.2, Jarama: a track it had never seen | 320.7, finished |
+
+**Open before it goes public:** the owner's yes. Not tested: Windows; the Boxer 96 from the 2.4.2 download menu; clicking through the game's menus;
+other drivers on the same track in 2.4.2. AppImage and Flatpak are locked: no driver can be added.
