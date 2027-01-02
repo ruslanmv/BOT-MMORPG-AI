@@ -434,3 +434,11 @@ def test_ai_settings_start_with_default_values():
         and html.count('onclick="saveSettings()"') == 1
     )
     assert "await teacher.save()" in provider and "save, changed:" in teacher
+
+
+def test_dashboard_chat_button_names_the_robot_not_a_provider():
+    """Owner, 2027-01-02: OllaBridge is the default, so the button no longer says Gemini/OpenAI."""
+    page = (Path(__file__).resolve().parents[1] / "tauri-ui/index.html").read_text(
+        encoding="utf-8"
+    )
+    assert "Chat with your robot" in page and "Cloud chat (Gemini" not in page

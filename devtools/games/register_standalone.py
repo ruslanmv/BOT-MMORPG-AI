@@ -131,7 +131,7 @@ def entry(game, revision, player_sha256, video_revision):
     ):
         raise SystemExit("missing passing play evidence")
     freeze = sc.REPO / "devtools" / game / "freeze.json"
-    if freeze.is_file() and json.loads(freeze.read_text())["weights"] != weights:
+    if freeze.is_file() and json.loads(freeze.read_text(encoding="utf-8"))["weights"] != weights:
         raise SystemExit("weights differ from frozen evaluation")
     manifest = json.loads(
         checked(base + "student_manifest.json", files["student_manifest.json"])

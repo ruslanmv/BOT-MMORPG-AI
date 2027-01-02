@@ -272,7 +272,7 @@
   }
 
   const runnable = new Set(Array.from(document.querySelectorAll("#runShelf article"), a => a.dataset.store));
-  let listed;
+  let listed, askedAgain = false;
 
   function watchURL(g, clip) {
     return "games.html?watch=" + encodeURIComponent(g.id) + (clip ? "&clip=" + encodeURIComponent(clip) : "");
@@ -443,7 +443,14 @@
     const shelf = document.getElementById("readyShelf");
     const genre = document.getElementById("genre");
     const search = document.getElementById("search");
-    const filter = () => window.BotPager.filter(document.querySelector(".chip[aria-pressed=true]").dataset.f);
+    const filter = () => {
+      const chip = document.querySelector(".chip[aria-pressed=true]").dataset.f;
+      window.BotPager.filter(chip);
+      // A search is about every game: nothing in this group, so look in all of them.
+      if (search.value.trim() && chip !== "all" && !shelf.querySelector("article:not([data-filtered-out])")) {
+        document.querySelector('.chip[data-f="all"]').click();
+      }
+    };
     [...new Set(listed.map(g => g.genre || "other"))].sort().forEach(x => genre.add(new Option(x.toUpperCase(), x)));
     genre.onchange = search.oninput = filter;
     shelf.replaceChildren(...listed.map(card));
@@ -452,7 +459,7 @@
     if (location.hash.startsWith("#runnable")) {
       document.querySelector('[data-f="play"]').click();
       document.getElementById("library").scrollIntoView();
-    } else if (search.value) filter();
+    } else if (!document.getElementById("library").classList.contains("howto-on")) filter();
   }
 
   function stopPlayer() {
@@ -485,9 +492,27 @@
       returnFocus?.focus({preventScroll: true});
       return;
     }
-    const game = listed.find(g => g.id === id);
+    const game = listed.find(g => g.id === id) || catalog.games.find(g => g.id === id && g.tutorial && !g.needs_review);
     if (game) { render(game, clicked, arrived); window.scrollTo(0, 0); }
-    else box.replaceChildren("Video unavailable. ", el("a", {href: "games.html", text: "Browse games"}));
+    else findAgain(id, clicked, arrived);
+  }
+
+  // Not in the list: the browser may still hold an older list, so ask the server once. An address that really does not
+  // exist opens the library. Nobody lands on an error page (owner, 2027-01-02).
+  async function findAgain(id, clicked, arrived) {
+    if (!askedAgain) {
+      askedAgain = true;
+      try {
+        const fresh = await fetch("games/catalog.json", {cache: "reload"}).then(r => r.json());
+        if (fresh.games.some(g => g.id === id && g.tutorial && !g.needs_review)) {
+          catalog = fresh;
+          return route(clicked, arrived);
+        }
+      } catch (error) { console.error(error); }
+    }
+    if (roadmap || location.search) return location.replace("games.html#library");
+    history.replaceState(null, "", "games.html#library");  // the same page: a new # alone would not load it again
+    location.reload();
   }
 
   // A full navigation can lose the user gesture needed for audible playback.
@@ -503,7 +528,7 @@
     route(true);
   }
 
-  const data = window.gameCatalogRequest || fetch("games/catalog.json").then(r => r.json());
+  const data = window.gameCatalogRequest || fetch("games/catalog.json", {cache: "no-cache"}).then(r => r.json());
   data.then(result => {
     catalog = result;
     listed = catalog.games.filter(g => g.standalone ? window.BotGallery.playerZip(g) : g.listed !== false || runnable.has(g.id) ||

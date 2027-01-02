@@ -69,7 +69,7 @@ def page(reg: dict) -> str:
 
 
 def main() -> None:
-    reg = json.loads((HERE / "registry.json").read_text())
+    reg = json.loads((HERE / "registry.json").read_text(encoding="utf-8"))
     (HERE / "mission.html").write_text(page(reg), encoding="utf-8")
     print("mission.html written")
 
