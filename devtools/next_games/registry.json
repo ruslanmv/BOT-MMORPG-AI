@@ -1,6 +1,6 @@
 {
  "schema": "game-scout.v2",
- "built": "2026-12-31T10:23Z",
+ "built": "2027-01-02T06:38Z",
  "counters": {
   "total_games": 100,
   "available_models": 24,
@@ -9,8 +9,8 @@
   "passed_evaluation": 38,
   "ready_for_recording": 1,
   "ready_for_studio": 3,
-  "published_tutorials": 7,
-  "runnable_games": 23,
+  "published_tutorials": 23,
+  "runnable_games": 24,
   "official_ai_license": 2,
   "research_only": 8,
   "restricted": 7
@@ -37,29 +37,12 @@
   "ruslanmv/autoteach-robocode-bot",
   "ruslanmv/autoteach-rps-bot",
   "ruslanmv/autoteach-screeps-bot",
+  "ruslanmv/autoteach-speed-dreams-driver",
   "ruslanmv/autoteach-starcraft2-bot",
   "ruslanmv/autoteach-supertuxkart-play"
  ],
  "active": [],
  "history": [
-  {
-   "time": "2026-12-26T10:50Z",
-   "game_id": "xonotic",
-   "event": "done",
-   "text": "Temporal prototype validated on synthetic fixtures, including teammate crossings. Training and match evaluation pending."
-  },
-  {
-   "time": "2026-12-26T16:32Z",
-   "game_id": "luanti-minetest",
-   "event": "start",
-   "text": "Add bounded recovery to the picture-only walking student and test the controls offline."
-  },
-  {
-   "time": "2026-12-26T16:35Z",
-   "game_id": "luanti-minetest",
-   "event": "done",
-   "text": "Tested visual stall recovery, backing labels and late arrivals offline. 3D practice remains unmeasured."
-  },
   {
    "time": "2026-12-27T12:14Z",
    "game_id": "naev",
@@ -221,6 +204,24 @@
    "game_id": "minigrid",
    "event": "done",
    "text": "DoorKey neural training path and preview code tested. No new game score yet."
+  },
+  {
+   "time": "2027-01-01T22:19Z",
+   "game_id": "speed-dreams",
+   "event": "start",
+   "text": "port the TORCS driver, then practice"
+  },
+  {
+   "time": "2027-01-02T00:32Z",
+   "game_id": "speed-dreams",
+   "event": "done",
+   "text": "driver v1 passed its final: 26 of 26 finished, 5 of 6 game tracks, 20 of 20 new roads"
+  },
+  {
+   "time": "2027-01-02T06:38Z",
+   "game_id": "speed-dreams",
+   "event": "done",
+   "text": "Passed its final test and published as a download, Linux only"
   }
  ],
  "games": [
@@ -1201,7 +1202,7 @@
     "verdict": "164/240 on new maps"
    },
    "media": {
-    "status": "SCREENSHOTS_READY",
+    "status": "VIDEO_COMPLETED",
     "screenshots": [
      {
       "path": "docs/images/catalog/openttd.jpg",
@@ -1300,11 +1301,11 @@
     "replays": [],
     "event_logs": [],
     "final_results": [],
-    "tutorial": false,
+    "tutorial": true,
     "in_studio_handoff": true
    },
    "release": {
-    "status": "AVAILABLE",
+    "status": "PUBLISHED",
     "estimated_date": null
    },
    "notes": "",
@@ -2399,7 +2400,7 @@
     "verdict": "104/108 in new star systems"
    },
    "media": {
-    "status": "SCREENSHOTS_READY",
+    "status": "VIDEO_COMPLETED",
     "screenshots": [
      {
       "path": "docs/images/catalog/endless-sky.jpg",
@@ -2500,11 +2501,11 @@
     "replays": [],
     "event_logs": [],
     "final_results": [],
-    "tutorial": false,
+    "tutorial": true,
     "in_studio_handoff": false
    },
    "release": {
-    "status": "AVAILABLE",
+    "status": "PUBLISHED",
     "estimated_date": null
    },
    "notes": "no official bot input",
@@ -2776,7 +2777,7 @@
     "verdict": "197/364 on new maps (wasteland is hard)"
    },
    "media": {
-    "status": "SCREENSHOTS_READY",
+    "status": "VIDEO_COMPLETED",
     "screenshots": [
      {
       "path": "docs/images/catalog/widelands.jpg",
@@ -2877,11 +2878,11 @@
     "replays": [],
     "event_logs": [],
     "final_results": [],
-    "tutorial": false,
+    "tutorial": true,
     "in_studio_handoff": false
    },
    "release": {
-    "status": "AVAILABLE",
+    "status": "PUBLISHED",
     "estimated_date": null
    },
    "notes": "screen model",
@@ -2928,7 +2929,7 @@
     "verdict": "93% right on new maps"
    },
    "media": {
-    "status": "SCREENSHOTS_READY",
+    "status": "VIDEO_COMPLETED",
     "screenshots": [
      {
       "path": "docs/images/catalog/metadrive.jpg",
@@ -3029,11 +3030,11 @@
     "replays": [],
     "event_logs": [],
     "final_results": [],
-    "tutorial": false,
+    "tutorial": true,
     "in_studio_handoff": false
    },
    "release": {
-    "status": "AVAILABLE",
+    "status": "PUBLISHED",
     "estimated_date": null
    },
    "notes": "test world",
@@ -3080,7 +3081,7 @@
     "verdict": "2880/2959 on new tracks"
    },
    "media": {
-    "status": "SCREENSHOTS_READY",
+    "status": "VIDEO_COMPLETED",
     "screenshots": [
      {
       "path": "docs/images/catalog/carracing.jpg",
@@ -3181,11 +3182,11 @@
     "replays": [],
     "event_logs": [],
     "final_results": [],
-    "tutorial": false,
+    "tutorial": true,
     "in_studio_handoff": false
    },
    "release": {
-    "status": "AVAILABLE",
+    "status": "PUBLISHED",
     "estimated_date": null
    },
    "notes": "test world",
@@ -3232,7 +3233,7 @@
     "verdict": "300/300 on new drives"
    },
    "media": {
-    "status": "SCREENSHOTS_READY",
+    "status": "VIDEO_COMPLETED",
     "screenshots": [
      {
       "path": "docs/images/catalog/highway.jpg",
@@ -3336,11 +3337,11 @@
     "replays": [],
     "event_logs": [],
     "final_results": [],
-    "tutorial": false,
+    "tutorial": true,
     "in_studio_handoff": false
    },
    "release": {
-    "status": "AVAILABLE",
+    "status": "PUBLISHED",
     "estimated_date": null
    },
    "notes": "test world",
@@ -3541,7 +3542,7 @@
     "verdict": "1564/1611 in new games"
    },
    "media": {
-    "status": "SCREENSHOTS_READY",
+    "status": "VIDEO_COMPLETED",
     "screenshots": [
      {
       "path": "docs/images/catalog/vizdoom.jpg",
@@ -3642,11 +3643,11 @@
     "replays": [],
     "event_logs": [],
     "final_results": [],
-    "tutorial": false,
+    "tutorial": true,
     "in_studio_handoff": false
    },
    "release": {
-    "status": "AVAILABLE",
+    "status": "PUBLISHED",
     "estimated_date": null
    },
    "notes": "test world",
@@ -3693,7 +3694,7 @@
     "verdict": "3384/3473 in new dungeons"
    },
    "media": {
-    "status": "SCREENSHOTS_READY",
+    "status": "VIDEO_COMPLETED",
     "screenshots": [
      {
       "path": "docs/images/catalog/nethack.jpg",
@@ -3794,11 +3795,11 @@
     "replays": [],
     "event_logs": [],
     "final_results": [],
-    "tutorial": false,
+    "tutorial": true,
     "in_studio_handoff": false
    },
    "release": {
-    "status": "AVAILABLE",
+    "status": "PUBLISHED",
     "estimated_date": null
    },
    "notes": "test world",
@@ -3845,7 +3846,7 @@
     "verdict": "1345/1346 in new rooms"
    },
    "media": {
-    "status": "SCREENSHOTS_READY",
+    "status": "VIDEO_COMPLETED",
     "screenshots": [
      {
       "path": "docs/images/catalog/miniworld.jpg",
@@ -3946,11 +3947,11 @@
     "replays": [],
     "event_logs": [],
     "final_results": [],
-    "tutorial": false,
+    "tutorial": true,
     "in_studio_handoff": false
    },
    "release": {
-    "status": "AVAILABLE",
+    "status": "PUBLISHED",
     "estimated_date": null
    },
    "notes": "test world",
@@ -3997,7 +3998,7 @@
     "verdict": "1674/1687 in new games"
    },
    "media": {
-    "status": "SCREENSHOTS_READY",
+    "status": "VIDEO_COMPLETED",
     "screenshots": [
      {
       "path": "docs/images/catalog/kaz.jpg",
@@ -4098,11 +4099,11 @@
     "replays": [],
     "event_logs": [],
     "final_results": [],
-    "tutorial": false,
+    "tutorial": true,
     "in_studio_handoff": false
    },
    "release": {
-    "status": "AVAILABLE",
+    "status": "PUBLISHED",
     "estimated_date": null
    },
    "notes": "test world",
@@ -4149,7 +4150,7 @@
     "verdict": "1704/1705 on new flights"
    },
    "media": {
-    "status": "SCREENSHOTS_READY",
+    "status": "VIDEO_COMPLETED",
     "screenshots": [
      {
       "path": "docs/images/catalog/lunar.jpg",
@@ -4250,11 +4251,11 @@
     "replays": [],
     "event_logs": [],
     "final_results": [],
-    "tutorial": false,
+    "tutorial": true,
     "in_studio_handoff": false
    },
    "release": {
-    "status": "AVAILABLE",
+    "status": "PUBLISHED",
     "estimated_date": null
    },
    "notes": "control failed; screen model ok",
@@ -4301,7 +4302,7 @@
     "verdict": "90/90 on a new play session"
    },
    "media": {
-    "status": "SCREENSHOTS_READY",
+    "status": "VIDEO_COMPLETED",
     "screenshots": [
      {
       "path": "docs/images/catalog/flare.jpg",
@@ -4402,11 +4403,11 @@
     "replays": [],
     "event_logs": [],
     "final_results": [],
-    "tutorial": false,
+    "tutorial": true,
     "in_studio_handoff": false
    },
    "release": {
-    "status": "AVAILABLE",
+    "status": "PUBLISHED",
     "estimated_date": null
    },
    "notes": "test world",
@@ -4453,7 +4454,7 @@
     "verdict": "130/130 ice & forest on new levels (night: weak)"
    },
    "media": {
-    "status": "SCREENSHOTS_READY",
+    "status": "VIDEO_COMPLETED",
     "screenshots": [
      {
       "path": "docs/images/catalog/supertux.jpg",
@@ -4552,11 +4553,11 @@
     "replays": [],
     "event_logs": [],
     "final_results": [],
-    "tutorial": false,
+    "tutorial": true,
     "in_studio_handoff": false
    },
    "release": {
-    "status": "AVAILABLE",
+    "status": "PUBLISHED",
     "estimated_date": null
    },
    "notes": "test world",
@@ -4848,7 +4849,7 @@
     "verdict": "91% right on 15 new falls (1,022 of 1,125 pictures)"
    },
    "media": {
-    "status": "SCREENSHOTS_READY",
+    "status": "VIDEO_COMPLETED",
     "screenshots": [
      {
       "kind": "external_reference",
@@ -4875,11 +4876,11 @@
     "replays": [],
     "event_logs": [],
     "final_results": [],
-    "tutorial": false,
+    "tutorial": true,
     "in_studio_handoff": false
    },
    "release": {
-    "status": "AVAILABLE",
+    "status": "PUBLISHED",
     "estimated_date": null
    },
    "notes": "'AI learns to walk' videos go viral",
@@ -5207,8 +5208,8 @@
     "stage": "PLANNED",
     "current_task": null,
     "active_job": null,
-    "last_activity": null,
-    "latest_milestone": null,
+    "last_activity": "2027-01-02T06:38Z",
+    "latest_milestone": "Passed its final test and published as a download, Linux only",
     "next_action": null,
     "blockers": []
    },
@@ -6418,7 +6419,7 @@
     "verdict": "68% right in 3 new game sessions (421 of 619 pictures)"
    },
    "media": {
-    "status": "SCREENSHOTS_READY",
+    "status": "VIDEO_COMPLETED",
     "screenshots": [
      {
       "kind": "external_reference",
@@ -6442,11 +6443,11 @@
     "replays": [],
     "event_logs": [],
     "final_results": [],
-    "tutorial": false,
+    "tutorial": true,
     "in_studio_handoff": false
    },
    "release": {
-    "status": "AVAILABLE",
+    "status": "PUBLISHED",
     "estimated_date": null
    },
    "notes": "light cycles",
@@ -6493,7 +6494,7 @@
     "verdict": "66% right in 5 new matches (506 of 764 pictures)"
    },
    "media": {
-    "status": "SCREENSHOTS_READY",
+    "status": "VIDEO_COMPLETED",
     "screenshots": [
      {
       "kind": "external_reference",
@@ -6517,11 +6518,11 @@
     "replays": [],
     "event_logs": [],
     "final_results": [],
-    "tutorial": false,
+    "tutorial": true,
     "in_studio_handoff": false
    },
    "release": {
-    "status": "AVAILABLE",
+    "status": "PUBLISHED",
     "estimated_date": null
    },
    "notes": "",

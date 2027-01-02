@@ -6557,6 +6557,83 @@
       "listed": false,
       "kind": null,
       "cover_small": "images/catalog/640/wesnoth-picker.webp"
+    },
+    {
+      "id": "speed-dreams-driver",
+      "kind": "runnable",
+      "repo": "ruslanmv/autoteach-speed-dreams-driver",
+      "audience": "public",
+      "badge": "🎮 Runnable",
+      "genre": "driving",
+      "title": "Speed Dreams: the AI race driver",
+      "cover": "images/catalog/speed-dreams-driver.jpg",
+      "card_line": "For Windows and Linux. An AI that taught itself to race drives three laps and is often faster than the game's own drivers.",
+      "score_line": "finished 26 of 26 new tracks; faster than all 3 game drivers on 19",
+      "pitch": "Speed Dreams is a free 3D racing game. Our AI practised on many tracks, then drove 26 tracks it had never practised on. You can add it to your own game and watch it race.",
+      "verdict": {
+        "headline": "26 / 26 tracks",
+        "detail": "finished every new track; faster than at least 2 of the game's 3 drivers on 25, and than all three on 19",
+        "note": "(a real final test, run once; on the track Lombaro it later finished only 13 of 16 tries)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "A small neural network chooses the speed, the braking and the line; fixed code steers. It gets its speed and the shape of the road, not the picture."
+        ],
+        [
+          "Honest test",
+          "26 tracks, 3 laps each, alone on the road, with one car. It did not learn to overtake."
+        ],
+        [
+          "Where it runs",
+          "Windows, and Linux (Ubuntu or Debian). On Windows you start one file as administrator. We raced it in the Windows game on a Linux computer, not yet on a real Windows PC."
+        ],
+        [
+          "Game",
+          "Speed Dreams · free · open source (GPL-2 or later)"
+        ],
+        [
+          "Credits",
+          "Speed Dreams by the Speed Dreams team (GPL-2 or later). Free Art License, shown unchanged: car SC Boxer 96 by Eric Espie, Jean-Christophe Durieu, Olaf Sassnick, Bernhard Wymann, Jean-Philippe Meuret, W.E.C and Eckhard M. Jaeger; track Inuksuk by Danny Schellhammer, Andrew Sumner and Eckhard M. Jaeger."
+        ]
+      ],
+      "tags": [
+        "Runnable",
+        "Windows and Linux",
+        "Racing",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-speed-dreams-driver",
+        "game": "https://www.speed-dreams.net/"
+      },
+      "requirements": [
+        [
+          "Game",
+          "Speed Dreams 2.4.2 (free). Windows: the Windows installer. Ubuntu or Debian: the two .deb files, not AppImage or Flatpak. Then download the car Boxer 96 in the game.",
+          "https://www.speed-dreams.net/en/downloads"
+        ],
+        [
+          "The AI",
+          "Unpack bot.zip and follow READ-ME-FIRST.txt.",
+          "https://huggingface.co/ruslanmv/autoteach-speed-dreams-driver"
+        ]
+      ],
+      "media": [
+        {
+          "kind": "evidence",
+          "label": "🔬 Test clip",
+          "sub": "the AI on a track it never practised on",
+          "poster": "images/catalog/speed-dreams-driver.jpg",
+          "src": "autoteach-speed-dreams-driver.mp4"
+        }
+      ],
+      "tutorial": null,
+      "listed": true,
+      "screenshots": [],
+      "cover_small": "images/catalog/640/speed-dreams-driver.webp"
     }
   ]
 }

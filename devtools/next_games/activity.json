@@ -428,6 +428,12 @@
    "game_id": "speed-dreams",
    "event": "done",
    "text": "driver v1 passed its final: 26 of 26 finished, 5 of 6 game tracks, 20 of 20 new roads"
+  },
+  {
+   "time": "2027-01-02T06:38Z",
+   "game_id": "speed-dreams",
+   "event": "done",
+   "text": "Passed its final test and published as a download, Linux only"
   }
  ]
 }
