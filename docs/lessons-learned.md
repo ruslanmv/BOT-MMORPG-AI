@@ -569,3 +569,5 @@ Check health before deciding whether a threat is close. A distant bar blocked re
   about half the rounds of a silent start. One run each, so a hint. Control to add: the same numbers shuffled.
 - **Check that the game ran the race you asked for.** A wrong path in `version.xml` made Speed Dreams run its standard race; the times looked fine.
 - **Two learners on the same processor cores are many times slower than one after the other.** Give each its own cores (`taskset`).
+- **Ask what else the game draws by chance.** Speed Dreams picks the temperature from the start second and the month: one driver, one track, 253 s,
+  278 s or not finished. Repeat a few races before the rule is fixed, then practise and test over that chance (or fix it with `--norandom`).
