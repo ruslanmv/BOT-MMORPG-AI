@@ -1,0 +1,291 @@
+"""One neural network learns to duel: first it copies the scripted fighter, then it practises and keeps what works.
+
+    python -m devtools.teeworlds.learn copy  OUT.pt [minutes]
+    python -m devtools.teeworlds.learn play  IN.pt OUT.pt [minutes]     practice matches against the scripted fighter and older selves
+    python -m devtools.teeworlds.learn test  NET.pt practice|check [first seed]
+"""
+
+import json
+import multiprocessing as mp
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+from devtools.teeworlds.duel import CHECK, HOLD, PRACTICE, SCRIPT, Arena, match
+
+KINDS = [3, 2, 2, 2, 6]  # direction, jump, hook, fire, weapon (0 = keep)
+CUTS = np.cumsum(KINDS).tolist()
+WORKERS, PER, STEPS = 4, 16, 128
+GAMMA, LAM = 0.99, 0.95
+
+
+class Net(nn.Module):
+    def __init__(self, size: int, wide: int = 256):
+        super().__init__()
+        self.a, self.b = nn.Linear(size, wide), nn.Linear(wide, wide)
+        self.do = nn.Linear(wide, CUTS[-1])
+        self.aim, self.aim0 = nn.Linear(wide, 3), nn.Linear(size, 2)  # a direct line from what it sees to where it aims
+        self.va, self.vb, self.v = nn.Linear(size, wide), nn.Linear(wide, wide), nn.Linear(wide, 1)
+        nn.init.orthogonal_(self.do.weight, 0.01), nn.init.orthogonal_(self.aim.weight, 0.01)
+
+    def forward(self, x):
+        h = torch.tanh(self.b(torch.tanh(self.a(x))))
+        m = self.aim(h)
+        v = torch.tanh(self.vb(torch.tanh(self.va(x))))
+        return self.do(h), m[:, :2] + self.aim0(x), (m[:, 2] - 1.5).clamp(-4, 0), self.v(v)[:, 0]
+
+
+def parts(z):
+    return [z[:, a:b] for a, b in zip([0] + CUTS[:-1], CUTS)]
+
+
+def choose(net, x, best=False):
+    """-> what to press, its index form, its log-probability, the value"""
+    z, m, s, v = net(x)
+    idx, lp = [], 0
+    for p in parts(z):
+        p = F.log_softmax(p, 1)
+        k = p.argmax(1) if best else torch.multinomial(p.exp(), 1)[:, 0]
+        idx.append(k)
+        lp = lp + p.gather(1, k[:, None])[:, 0]
+    e = torch.zeros_like(s) if best else torch.randn_like(s)
+    angle = torch.atan2(m[:, 1], m[:, 0]) + e * s.exp()
+    lp = lp - 0.5 * e**2 - s
+    i = torch.stack(idx, 1)
+    act = torch.cat([(i[:, :1] - 1).float(), i[:, 1:4].float(), (i[:, 4:] - 1).float(), angle[:, None]], 1)
+    return act, i, lp, v
+
+
+def judge(net, x, i, angle):
+    z, m, s, v = net(x)
+    lp, ent = 0, 0
+    for k, p in enumerate(parts(z)):
+        p = F.log_softmax(p, 1)
+        lp = lp + p.gather(1, i[:, k : k + 1])[:, 0]
+        ent = ent - (p.exp() * p).sum(1)
+    d = angle - torch.atan2(m[:, 1], m[:, 0])
+    d = torch.atan2(torch.sin(d), torch.cos(d))
+    return lp - 0.5 * (d / s.exp()) ** 2 - s, ent + 0.3 * s, v
+
+
+class Crowd:
+    """Many arenas at once. Side `me` learns; the other is the scripted fighter or an older self."""
+
+    def __init__(self, k: int, old_share: float):
+        self.rng = np.random.default_rng(1000 + k + int(time.time()) % 100000)
+        self.g = [Arena(PRACTICE[j % 8], int(self.rng.integers(1, 1 << 30))) for j in range(PER)]
+        self.me = np.array([(j // 8 + k) % 2 for j in range(PER)])
+        self.old = np.array([j < old_share * PER for j in self.rng.permutation(PER)])
+        for g, me, old in zip(self.g, self.me, self.old):
+            g.mode[1 - me] = not old
+            g.step(1)
+        self.age = self.rng.integers(0, 3000, PER)
+        self.tally = np.zeros(4)  # points for and against the script, seconds, falls
+
+    def see(self, mine=True):
+        return torch.from_numpy(np.stack([g.obs[m if mine else 1 - m] for g, m in zip(self.g, self.me)]))
+
+    def step(self, act, other=None):
+        gain, over = np.zeros(PER, "f4"), np.zeros(PER, "f4")
+        for j, g in enumerate(self.g):
+            m, was = self.me[j], g.told.copy()
+            g.act[m] = act[j]
+            if self.old[j]:
+                g.act[1 - m] = other[j]
+            g.step()
+            d = g.told - was
+            mine, his = d[m, 0], d[1 - m, 0]
+            r = mine - his
+            if was[m, 4] and g.told[m, 4]:
+                r += 0.04 * d[m, 1]
+            if was[1 - m, 4] and g.told[1 - m, 4]:
+                r -= 0.05 * min(0, d[1 - m, 1])
+            gain[j] = r
+            if not self.old[j]:
+                self.tally += max(0, mine), max(0, his), HOLD / 50, mine < 0
+            self.age[j] += 1
+            if self.age[j] >= 3000:
+                self.age[j], over[j] = 0, 1
+                g.reset()
+        return gain, over
+
+
+def worker(k, pipe, size, old_share):
+    torch.set_num_threads(1)
+    torch.manual_seed(k + int(time.time()))
+    net, old = Net(size), Net(size)
+    c = Crowd(k, old_share)
+    while True:
+        msg = pipe.recv()
+        if msg is None:
+            return
+        net.load_state_dict(msg[0])
+        old.load_state_dict(msg[1])
+        X, I, A, P, V, R, D = [], [], [], [], [], [], []
+        with torch.no_grad():
+            for _ in range(STEPS):
+                x = c.see()
+                act, i, lp, v = choose(net, x)
+                other = choose(old, c.see(False))[0].numpy() if c.old.any() else None
+                r, over = c.step(act.numpy(), other)
+                for a, b in zip((X, I, A, P, V, R, D), (x, i, act[:, 5], lp, v, torch.from_numpy(r), torch.from_numpy(over))):
+                    a.append(b)
+            last = net(c.see())[3]
+            adv, run = [], 0
+            for t in reversed(range(STEPS)):
+                nxt = last if t == STEPS - 1 else V[t + 1]
+                keep = 1 - D[t]
+                run = R[t] + GAMMA * nxt * keep - V[t] + GAMMA * LAM * keep * run
+                adv.append(run)
+            adv = torch.stack(adv[::-1])
+        out = [torch.cat(list(z)).numpy() for z in (X, I, A, P)] + [adv.flatten().numpy(), (adv + torch.stack(V)).flatten().numpy()]
+        pipe.send((out, c.tally.copy()))
+        c.tally[:] = 0
+
+
+def save(net, path):
+    torch.save(net.state_dict(), str(path) + ".new")
+    Path(str(path) + ".new").replace(path)
+
+
+def play(src, dst, minutes, old_share=0.3, lr=3e-4):
+    size = Arena(PRACTICE[0], 1).obs.shape[1]
+    net = Net(size)
+    net.load_state_dict(torch.load(src, weights_only=True))
+    opt = torch.optim.Adam(net.parameters(), lr=lr, eps=1e-5)
+    ctx, pipes = mp.get_context("spawn"), []
+    for k in range(WORKERS):
+        a, b = ctx.Pipe()
+        ctx.Process(target=worker, args=(k, b, size, old_share), daemon=True).start()
+        pipes.append(a)
+    past = [{k: v.clone() for k, v in net.state_dict().items()}]
+    t0, n, tally = time.time(), 0, np.zeros(4)
+    while time.time() - t0 < minutes * 60:
+        for p in pipes:
+            p.send((net.state_dict(), past[np.random.randint(len(past))]))
+        got = [p.recv() for p in pipes]
+        tally = tally + sum(g[1] for g in got)
+        X, I, A, P, G, T = (torch.from_numpy(np.concatenate([g[0][q] for g in got])) for q in range(6))
+        G = (G - G.mean()) / (G.std() + 1e-6)
+        torch.set_num_threads(4)
+        now = 1 - (time.time() - t0) / (minutes * 60)
+        for q in opt.param_groups:
+            q["lr"] = lr * max(0.1, now)
+        kl = 0.0
+        for _ in range(4):
+            for j in torch.randperm(len(X)).split(1024):
+                lp, ent, v = judge(net, X[j], I[j], A[j])
+                up = (lp - P[j]).exp()
+                loss = -torch.min(up * G[j], up.clamp(0.8, 1.2) * G[j]).mean() + 0.5 * F.mse_loss(v, T[j]) - 0.003 * ent.mean()
+                opt.zero_grad()
+                loss.backward()
+                nn.utils.clip_grad_norm_(net.parameters(), 0.5)
+                opt.step()
+            kl = float((P[j] - lp).mean())
+            if kl > 0.03:
+                break
+        n += 1
+        if n % 40 == 0:
+            f, a, s, falls = tally
+            print(json.dumps({"min": round((time.time() - t0) / 60, 1), "moments": n * len(X), "for": round(f / s * 60, 2), "against": round(a / s * 60, 2),
+                              "falls": round(falls / s * 60, 2), "kl": round(kl, 4), "noise": round(float(net(X[:2000])[2].exp().mean()), 3)}), flush=True)  # fmt: skip
+            tally[:] = 0
+            save(net, dst)
+        if n % 150 == 0:
+            past = (past + [{k: v.clone() for k, v in net.state_dict().items()}])[-12:]
+    save(net, dst)
+
+
+def _lesson(job):
+    k, state, steps = job
+    torch.set_num_threads(1)
+    c = Crowd(k, 0)
+    net = Net(c.g[0].obs.shape[1])
+    if state:
+        net.load_state_dict(state)
+    X, Y = [], []
+    drive = c.rng.random(PER) < (0.6 if state else 0)  # who plays: the pupil or the teacher; the teacher always answers
+    for _ in range(steps):
+        x, y = c.see(), np.stack([g.ask(m) for g, m in zip(c.g, c.me)])
+        X.append(x.numpy()), Y.append(y)
+        act = y.copy()
+        if state:
+            with torch.no_grad():
+                act[drive] = choose(net, x)[0].numpy()[drive]
+        c.step(act)
+    X, Y = np.concatenate(X), np.concatenate(Y)
+    keep = X[:, 0] > 0
+    return X[keep], Y[keep]
+
+
+def copy(dst, minutes):
+    t0, state, data = time.time(), None, []
+    size = Arena(PRACTICE[0], 1).obs.shape[1]
+    net = Net(size)
+    opt = torch.optim.Adam(net.parameters(), lr=1e-3)
+    with mp.get_context("spawn").Pool(4, maxtasksperchild=1) as pool:
+        for turn in range(99):
+            if time.time() - t0 > minutes * 60:
+                break
+            data = (data + pool.map(_lesson, [(100 * turn + k, state, 1500) for k in range(4)], chunksize=1))[-24:]
+            X = torch.from_numpy(np.concatenate([d[0] for d in data]))
+            Y = torch.from_numpy(np.concatenate([d[1] for d in data]))
+            I = torch.stack([Y[:, 0] + 1, Y[:, 1], Y[:, 2], Y[:, 3], Y[:, 4] + 1], 1).long()
+            torch.set_num_threads(4)
+            hit = np.zeros(6)
+            for ep in range(3):
+                for j in torch.randperm(len(X)).split(2048):
+                    z, m, s, _ = net(X[j])
+                    a = Y[j, 5]
+                    off = 1 - (F.normalize(m, dim=1) * torch.stack([a.cos(), a.sin()], 1)).sum(1)
+                    loss = sum(F.cross_entropy(p, I[j, k]) for k, p in enumerate(parts(z))) + 3 * off.mean() + 0.1 * (s + 2).pow(2).mean()
+                    opt.zero_grad()
+                    loss.backward()
+                    opt.step()
+                    if ep == 2:
+                        hit += [*[float((p.argmax(1) == I[j, k]).float().mean()) for k, p in enumerate(parts(z))], float(off.mean())]
+            state = {k: v.clone() for k, v in net.state_dict().items()}
+            save(net, dst)
+            print(turn, len(X), (hit / (len(X) // 2048 + 1)).round(3).tolist(), round((time.time() - t0) / 60, 1), "min", flush=True)
+
+
+def _test(job):
+    path, name, seed, side = job
+    torch.set_num_threads(1)
+    net = Net(Arena(name, 1).obs.shape[1])
+    torch.manual_seed(5)
+    if path != "random":
+        net.load_state_dict(torch.load(path, weights_only=True))
+
+    def me(obs):
+        with torch.no_grad():
+            return choose(net, torch.from_numpy(obs[None]), best=True)[0][0].numpy()
+
+    p = [me, SCRIPT]
+    r = match(name, seed, p if side == 0 else p[::-1])
+    return {**r, "side": side, "won": r["points"][side] > r["points"][1 - side]}
+
+
+def test(path, maps, first):
+    jobs = [(path, maps[i % len(maps)], first + i, (i // len(maps)) % 2) for i in range(48)]
+    with mp.get_context("spawn").Pool(4, maxtasksperchild=6) as pool:
+        rows = pool.map(_test, jobs, chunksize=1)
+    by = {m: [(r["points"][r["side"]], r["points"][1 - r["side"]]) for r in rows if r["map"] == m] for m in maps}
+    for m, v in by.items():
+        print(m, v)
+    print("won", sum(r["won"] for r in rows), "of", len(rows))
+
+
+if __name__ == "__main__":
+    what, *a = sys.argv[1:]
+    if what == "copy":
+        copy(a[0], float(a[1]) if len(a) > 1 else 10)
+    elif what == "play":
+        play(a[0], a[1], float(a[2]) if len(a) > 2 else 60)
+    else:
+        test(a[0], {"practice": PRACTICE, "check": CHECK}[a[1]], int(a[2]) if len(a) > 2 else 3000)

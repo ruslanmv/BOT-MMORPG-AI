@@ -27,3 +27,7 @@ plan through the private mailbox. Start of the work: 2027-01-02 10:15 UTC. Hours
 | When (UTC) | What | Result |
 |---|---|---|
 | 2027-01-02 10:16 | Game starts here, two players on dm1, 8 MB | works, no graphics card needed |
+| 2027-01-02 10:25 | Arena: the game's own server code as a library (`devtools/teeworlds/`) | about 600 times faster than real time |
+| 2027-01-02 10:28 | Scripted fighter against a random mover, practice maps | first version 21 of 24 (fell into pits on ctf6), then 72 of 72 |
+| 2027-01-02 10:30 | Scripted fighter frozen | fingerprint in `tests/test_teeworlds_duel.py` |
+| 2027-01-02 10:30 | First lesson: the network copies the scripted fighter, one decision every 0.08 s | running |
