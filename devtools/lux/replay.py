@@ -204,7 +204,8 @@ def _part(job):
 
 
 def film(src: str, out: str, speed: float = 3, matches=(0,)) -> None:
-    times = [(m * 101 + k * speed / FPS, m) for m in matches for k in range(int(100 * FPS / speed))]
+    # each match runs to its last move, which then stays for a second
+    times = [(m * 101 + min(100, k * speed / FPS), m) for m in matches for k in range(int(100 * FPS / speed) + FPS)]
     cut = np.array_split(np.arange(len(times)), 4)
     jobs = [(src, f"{out}.{i}.mp4", [times[j] for j in part]) for i, part in enumerate(cut)]
     with Pool(4) as pool:
