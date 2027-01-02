@@ -24,6 +24,7 @@ OUT=/tmp/ui-checks node devtools/ui_checks/readme_shots.js http://127.0.0.1:8798
 | `readme_shots.js` | README pictures: Premium steps 1-3 + a real training run + ModelHub store (Test worlds) |
 | `online_store.js` | The online game store with the real sidecar (`store_sidecar.py`) and a list from a folder: new game without a new app, covers, search, download, My games, update, offline, bad list |
 | `mstore.js` | ModelHub → Download models end to end (search, filters, details, download, Try it); extra arg: an image |
+| `up_next_check.js` | Watch page: similar videos first, the card at the end, "Play next"; serve `docs/` on port 8815 first |
 | `tabs.js` | Screenshot of every original tab (regression check) |
 | `click_all_buttons.js` | Clicks every original button and reports page errors (no-regression check) |
 | `bot_capture_ui.js` | Settings → Capture card with a simulated device list |

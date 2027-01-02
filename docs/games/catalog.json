@@ -1430,7 +1430,8 @@
           "duration": "2:21",
           "captions": "tutorials/bot-starcraft2-terran/captions-en.vtt",
           "poster": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/tutorials/bot-starcraft2-terran/thumbnail.jpg",
-          "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our frozen bot plays a demonstration game against StarCraft II's built-in Very Hard AI (Terran) on the owner's PC; real game footage cut to its fights; only the observer camera was moved; no people play"
+          "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our frozen bot plays a demonstration game against StarCraft II's built-in Very Hard AI (Terran) on the owner's PC; real game footage cut to its fights; only the observer camera was moved; no people play",
+          "still": "images/catalog/640/starcraft2-terran.webp"
         },
         {
           "kind": "episode-zerg",
@@ -1441,7 +1442,8 @@
           "duration": "2:21",
           "captions": "tutorials/bot-starcraft2-zerg/captions-en.vtt",
           "poster": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/tutorials/bot-starcraft2-zerg/thumbnail.jpg",
-          "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our frozen bot plays a demonstration game against StarCraft II's built-in Very Hard AI (Zerg) on the owner's PC; real game footage cut to its fights; only the observer camera was moved; no people play"
+          "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our frozen bot plays a demonstration game against StarCraft II's built-in Very Hard AI (Zerg) on the owner's PC; real game footage cut to its fights; only the observer camera was moved; no people play",
+          "still": "images/catalog/640/starcraft2-zerg.webp"
         }
       ],
       "tutorial": {
