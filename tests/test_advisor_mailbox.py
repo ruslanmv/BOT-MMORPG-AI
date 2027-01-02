@@ -54,6 +54,14 @@ def hub(monkeypatch):
     return Pretend()
 
 
+def files(hub, key, who="codex"):
+    return [
+        r["file"]
+        for r in mail.status(hub, key)["replies"]
+        if r["from"] == who and r["kind"] != "checked"
+    ]
+
+
 ASK = {
     "problem": "9 wins in 48 starts. Win rate?",
     "expected": "Check the sum.",
@@ -86,7 +94,13 @@ def test_question_answer_and_check_go_both_ways(hub):
     assert got["status"] == "answered" and "check every number" in got["notice"]
     assert mail.inbox(hub, "codex")["waiting"] == []
     mail.reply(
-        hub, {"id": key, "kind": "checked", "text": "Wrong: 9/48 = 18.75 %. Not used."}
+        hub,
+        {
+            "id": key,
+            "kind": "checked",
+            "text": "Wrong: 9/48 = 18.75 %. Not used.",
+            "seen": files(hub, key),
+        },
     )
     assert mail.status(hub, key)["status"] == "checked"
     assert (
@@ -267,9 +281,9 @@ def test_internet_lost_right_after_sending_makes_no_second_request(hub):
 
 def test_an_old_answer_counts_only_for_its_own_code(hub):
     key = mail.ask(hub, dict(ASK))["message"]["id"]
-    still_waiting = mail.ask(hub, {**ASK, "commit": "def5678"})
+    again = mail.ask(hub, dict(ASK))
     assert (
-        still_waiting["id"] == key and key in still_waiting["wake"]["paste"]
+        again["sent"] is False and key in again["wake"]["paste"]
     )  # asked again: the link is there too
     mail.reply(hub, {"id": key, "from": "codex", "text": "18.75 %"})
     assert mail.ask(hub, dict(ASK))["sent"] is False
@@ -279,6 +293,99 @@ def test_an_old_answer_counts_only_for_its_own_code(hub):
         mail.reply(
             hub, {"id": new["message"]["id"], "from": "codex", "text": "18.75 %"}
         )
+
+
+def test_a_waiting_question_counts_only_for_its_own_code_too(hub):
+    ids = {
+        mail.ask(hub, {**ASK, **other})["message"]["id"]
+        for other in ({}, {"commit": "def5678"}, {"branch": "feature/x"})
+    }
+    assert len(ids) == 3
+    for other in ({}, {"commit": "def5678"}, {"branch": "feature/x"}):
+        assert mail.ask(hub, {**ASK, **other})["sent"] is False
+    assert len(mail.inbox(hub, "codex")["waiting"]) == 3
+
+
+@pytest.mark.parametrize("kind", ["answer", "question"])
+def test_a_message_that_arrives_while_i_write_is_never_taken_as_read(hub, kind):
+    key = mail.ask(hub, dict(ASK))["message"]["id"]
+    mail.reply(hub, {"id": key, "from": "codex", "text": "18.75 %"})
+    read = mail.inbox(hub, "bot")["waiting"][0]["unread"]
+    late = f"advisor/{key}/{kind}-codex-late.json"
+    hub.before = lambda: hub.create(
+        late, json.dumps({"text": "Wait, I was wrong"}), str(hub.version)
+    )
+    sent = mail.reply(
+        hub, {"id": key, "kind": "checked", "text": "right", "seen": read}
+    )
+    assert sent["sent"] and sent["message"]["seen"] == read
+    assert mail.inbox(hub, "bot")["waiting"][0]["unread"] == [late]
+    mail.reply(
+        hub, {"id": key, "kind": "checked", "text": "right", "seen": files(hub, key)}
+    )  # the same words, now for both
+    assert mail.inbox(hub, "bot")["waiting"] == []
+
+
+def test_the_adviser_also_keeps_what_it_has_not_read(hub):
+    key = mail.ask(hub, dict(ASK))["message"]["id"]
+    mail.reply(
+        hub,
+        {"id": key, "from": "bot", "kind": "question", "text": "Use seeds 1 to 48."},
+    )
+    mail.reply(
+        hub, {"id": key, "from": "codex", "text": "18.75 %"}
+    )  # written without reading the addition
+    assert mail.inbox(hub, "codex")["waiting"][0]["unread"] == files(hub, key, "bot")
+    mail.reply(
+        hub,
+        {
+            "id": key,
+            "from": "codex",
+            "text": "Still 18.75 %",
+            "seen": files(hub, key, "bot"),
+        },
+    )
+    assert mail.inbox(hub, "codex")["waiting"] == []
+
+
+def test_checked_needs_the_names_of_what_was_read(hub):
+    key = mail.ask(hub, dict(ASK))["message"]["id"]
+    mail.reply(hub, {"id": key, "from": "codex", "text": "18.75 %"})
+    for seen in (None, [], [f"advisor/{key}/answer-codex-nothere.json"], "all", [1]):
+        with pytest.raises(mail.Refused, match="seen"):
+            mail.reply(
+                hub, {"id": key, "kind": "checked", "text": "right", "seen": seen}
+            )
+    assert mail.status(hub, key)["status"] == "answered"
+
+
+def test_a_fresh_chat_gets_the_earlier_questions_too(hub):
+    a = mail.ask(hub, dict(ASK))["message"]["id"]
+    b = mail.ask(hub, {**ASK, "problem": "And the error?", "follows": a})["message"][
+        "id"
+    ]
+    c = mail.ask(hub, {**ASK, "problem": "And for 100 games?", "follows": b})
+    paste = c["wake"]["paste"]
+    assert (
+        paste.index(f"advisor/{a}/") < paste.index(f"advisor/{b}/")
+        and c["message"]["id"] in paste
+    )
+    assert (
+        mail.ask(hub, {**ASK, "problem": "And for 100 games?", "follows": b})["wake"][
+            "paste"
+        ]
+        == paste
+    )
+    assert mail.status(hub, c["message"]["id"])["wake"]["paste"] == paste
+    assert paste in [
+        w["wake"]["paste"] for w in mail.inbox(hub, "bot")["no_answer_yet"]
+    ]
+    got = [
+        w for w in mail.inbox(hub, "codex")["waiting"] if w["id"] == c["message"]["id"]
+    ][0]
+    assert [e["id"] for e in got["goes_on_from"]] == [b, a] and got["goes_on_from"][1][
+        "request"
+    ]["problem"] == ASK["problem"]
 
 
 def test_going_on_after_an_answer_is_a_new_linked_question(hub):
@@ -300,7 +407,9 @@ def test_going_on_after_an_answer_is_a_new_linked_question(hub):
 def test_a_late_message_opens_a_closed_request_again(hub, kind, time):
     key = mail.ask(hub, dict(ASK))["message"]["id"]
     mail.reply(hub, {"id": key, "from": "codex", "text": "18.75 %"})
-    mail.reply(hub, {"id": key, "kind": "checked", "text": "right"})
+    mail.reply(
+        hub, {"id": key, "kind": "checked", "text": "right", "seen": files(hub, key)}
+    )
     assert mail.inbox(hub, "bot")["waiting"] == []
     hub.create(
         f"advisor/{key}/{kind}-codex-2.json",
@@ -308,7 +417,9 @@ def test_a_late_message_opens_a_closed_request_again(hub, kind, time):
         str(hub.version),
     )
     assert [w["id"] for w in mail.inbox(hub, "bot")["waiting"]] == [key]
-    mail.reply(hub, {"id": key, "kind": "checked", "text": "seen"})
+    mail.reply(
+        hub, {"id": key, "kind": "checked", "text": "seen", "seen": files(hub, key)}
+    )
     assert (
         mail.inbox(hub, "bot")["waiting"] == []
         and mail.status(hub, key)["status"] == "checked"

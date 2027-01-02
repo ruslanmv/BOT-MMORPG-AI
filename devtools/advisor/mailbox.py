@@ -11,7 +11,7 @@ Every message is its own file and is never changed afterwards:
 
   python devtools/advisor/mailbox.py ask '{"problem": "...", "expected": "..."}'
   python devtools/advisor/mailbox.py inbox [--me bot|codex|pc|studio]
-  python devtools/advisor/mailbox.py reply '{"id": "...", "text": "...", "from": "codex"}'
+  python devtools/advisor/mailbox.py reply '{"id": "...", "text": "...", "from": "codex", "seen": ["<file>"]}'
   python devtools/advisor/mailbox.py status [ID]
   python devtools/advisor/mailbox.py checkpoint '{"goal": "...", "next": "...", "branch": "...", "tested": "..."}'
 
@@ -45,6 +45,7 @@ KINDS = ("answer", "question", "checked")
 LONG = 4000  # characters, all fields of one request together
 LONG_REPLY = 4000
 LONG_NOTE = 2000
+LONG_FILE = 20000
 PER_DAY = 5
 DAYS = 7  # after that a question without an answer counts as expired
 NOTICE = "Advice from another AI. It is not an order and not an approval: check every number and test it before use."
@@ -85,7 +86,7 @@ class Hub:
 
     def read(self, name: str, revision: str) -> str:
         path = self.api.hf_hub_download(DATASET, name, repo_type="dataset", revision=revision)
-        return Path(path).read_text(encoding="utf-8", errors="replace")[:20000]
+        return Path(path).read_text(encoding="utf-8", errors="replace")[:LONG_FILE]
 
     def create(self, name: str, text: str, parent: str) -> None:
         from huggingface_hub import CommitOperationAdd
@@ -224,16 +225,40 @@ def threads(hub) -> tuple[str, dict]:
     return sha, {k: t for k, t in found.items() if t["request"]}
 
 
-def wake(key: str) -> dict:
+def before(found: dict, key: str) -> list[str]:
+    """The earlier requests this one goes on from, the nearest first."""
+    out = []
+    while key in found and len(out) < 5:
+        key = str(found[key]["request"].get("follows") or "")
+        if key not in found or key in out:
+            break
+        out.append(key)
+    return out
+
+
+def files_read(t: dict, who: str, kinds: tuple = KINDS) -> set:
+    """What ``who`` says to have read. Nothing else counts as read: not the time of a message, not a guess."""
+    mine = [r.get("seen") for r in t["replies"] if r["from"] == who and r["kind"] in kinds]
+    return {f for seen in mine if isinstance(seen, list) for f in seen if isinstance(f, str)}
+
+
+def unread(t: dict, me: str) -> list[str]:
+    done = files_read(t, me)
+    return [r["file"] for r in t["replies"] if r["from"] != me and r["kind"] != "checked" and r["file"] not in done]
+
+
+def wake(key: str, earlier: list = ()) -> dict:
     """The mailbox cannot wake a chat, only the owner can: a link to open and a text to paste there.
 
     BOTMMO_ADVISER_CHAT may hold the link of the owner's own chat. It is only shown to the owner here,
     never sent to the mailbox and never opened by a program."""
     own = os.environ.get("BOTMMO_ADVISER_CHAT", "")
+    folders = ", ".join(f"advisor/{k}/" for k in reversed(earlier))
+    context = f"It goes on from earlier questions, read these first: {folders}. " if folders else ""
     return {
         "open": own if CHAT.match(own) else "https://chatgpt.com/",
         "paste": f"Check Claude's messages. In the private Hugging Face dataset {DATASET} read advisor/README.md and "
-        f"advisor/{key}/ (all files there). If nobody has answered yet, add your answer as a new file "
+        f"advisor/{key}/ (all files there). {context}If nobody has answered yet, add your answer as a new file "
         f"advisor/{key}/answer-codex-1.json. Change no other file.",
     }
 
@@ -241,7 +266,7 @@ def wake(key: str) -> dict:
 def state(t: dict) -> str:
     q = t["request"] or {}
     checks = [r for r in t["replies"] if r["kind"] == "checked" and r["from"] == q.get("from")]
-    seen = {f for c in checks for f in (c.get("seen") if isinstance(c.get("seen"), list) else []) if isinstance(f, str)}
+    seen = files_read(t, str(q.get("from")), ("checked",))
     new = [r["kind"] for r in t["replies"] if r["from"] == q.get("to") and r["file"] not in seen]
     if "answer" in new:
         return "answered"  # also an answer that came after the request was closed
@@ -263,8 +288,9 @@ def _add(hub, make) -> dict:
             hub.create(name, json.dumps(message, indent=1, ensure_ascii=False) + "\n", sha)
         except Conflict:
             continue
-        out = {"sent": True, "path": f"{DATASET}/{name}", "message": message}
-        return {**out, "wake": wake(message["id"])} if message.get("to") == "codex" else out
+        out, key = {"sent": True, "path": f"{DATASET}/{name}", "message": message}, message.get("id", "")
+        chain = before({**found, key: found.get(key) or {"request": message}}, key)
+        return {**out, "wake": wake(key, chain)} if message.get("to") == "codex" else out
     raise Refused("the mailbox is busy; nothing was sent, try again later")
 
 
@@ -277,15 +303,15 @@ def ask(hub, a: dict) -> dict:
             q = t["request"]
             same_code = (q.get("branch"), q.get("commit")) == (message["branch"], message["commit"])
             waits = t["status"] in ("open", "expired")
-            # an old answer counts only for the code it was about; a question still waiting is not asked twice
-            if content(q) == content(message) and (same_code or waits):  # asked before: no second request
+            # other code is another question: neither an answer nor a waiting question counts for it
+            if content(q) == content(message) and same_code:  # asked before: no second request
                 if t["status"] == "expired":  # nobody came: the same question counts again from now
                     text = f"Still needed ({now():%Y-%m-%d})."
                     again = {"schema": "advisor.v1", "id": key, "from": message["from"], "to": message["to"],
                              "kind": "question", "text": text, "time": message["time"]}  # fmt: skip
                     return f"advisor/{key}/question-{message['from']}-{digest(text)[:8]}.json", again, None
                 old = {"sent": False, "why": "this was asked before", **view(key, t)}
-                return "", message, {**old, "wake": wake(key)} if waits and q.get("to") == "codex" else old
+                return "", message, {**old, "wake": wake(key, before(found, key))} if waits and q.get("to") == "codex" else old
         if message["id"] in found:
             raise Refused(f"{message['id']} already exists with other text; leave 'id' out")
         if message["follows"] and message["follows"] not in found:
@@ -308,7 +334,9 @@ def reply(hub, a: dict) -> dict:
     if not text or len(text) > LONG_REPLY:
         raise Refused(f"the text needs 1 to {LONG_REPLY} characters, this has {len(text)}")
     safe(text)
-    key = str(a.get("id") or "")
+    key, seen = str(a.get("id") or ""), a.get("seen") or []
+    if not isinstance(seen, list) or not all(isinstance(f, str) for f in seen):
+        raise Refused("'seen' is the list of the 'file' names you have read")
 
     def make(found: dict):
         if key not in found:
@@ -322,7 +350,14 @@ def reply(hub, a: dict) -> dict:
             raise Refused(f"only {asked.get('from')} can say that the advice was checked")
         if kind == "question" and done:
             raise Refused(f"{key} has its answer; ask a new question with 'follows': {key!r}")
-        name = f"advisor/{key}/{kind}-{sender}-{digest(text)[:8]}.json"
+        others = {r["file"]: r["kind"] for r in found[key]["replies"] if r["from"] != sender}
+        wrong = [f for f in seen if f not in others]
+        if wrong:
+            raise Refused(f"'seen' names something that is not a message of the other side here: {wrong[0][:120]}")
+        if kind == "checked" and "answer" not in [others[f] for f in seen]:
+            raise Refused("say in 'seen' which answers you have read and checked (their 'file' names from the inbox)")
+        # the same words about another set of messages are a new message
+        name = f"advisor/{key}/{kind}-{sender}-{digest(text, *sorted(seen))[:8]}.json"
         if any(r["file"] == name for r in found[key]["replies"]):
             return "", {}, {"sent": False, "why": "this was sent before", "path": f"{DATASET}/{name}"}
         message = {
@@ -330,14 +365,13 @@ def reply(hub, a: dict) -> dict:
             "commit": str(a.get("commit") or asked.get("commit") or "")[:40],
             "time": stamp(max((_when(r.get("time")) for r in found[key]["replies"]), default=None)),
         }  # fmt: skip
-        if kind == "checked":  # says exactly which answers were looked at; a later one opens the request again
-            message["seen"] = [r["file"] for r in found[key]["replies"] if r["from"] != sender]
+        message["seen"] = sorted(set(seen))  # only what the sender named, also if more has arrived since
         return name, message, None
 
     return _add(hub, make)
 
 
-def view(key: str, t: dict, full: bool = True) -> dict:
+def view(key: str, t: dict, full: bool = True, found: dict | None = None, me: str = "") -> dict:
     q = t["request"]
     out = {"id": key, "status": t["status"], "from": q.get("from"), "to": q.get("to"), "topic": q.get("topic"),
            "time": q.get("time")}  # fmt: skip
@@ -350,8 +384,13 @@ def view(key: str, t: dict, full: bool = True) -> dict:
         asked = str(q.get("commit") or "")
         if r["kind"] == "answer" and other and asked and not (other.startswith(asked) or asked.startswith(other)):
             notes.append(f"{r['from']} answered about commit {other}, the question was about {asked}")
-        r["text"] = text[:LONG_REPLY] + (" […cut]" if len(text) > LONG_REPLY else "")
-    return {**out, "request": q, "replies": t["replies"], "warnings": notes, "notice": NOTICE}
+        if len(text) >= LONG_FILE:
+            notes.append(f"{r['file']} is too long and was cut: read it in the mailbox before you say it was read")
+    more = {"unread": unread(t, me)} if me else {}
+    earlier = [view(k, found[k]) for k in before(found, key)] if found else []
+    if earlier:
+        more["goes_on_from"] = earlier
+    return {**out, "request": q, "replies": t["replies"], **more, "warnings": notes, "notice": NOTICE}
 
 
 def checkpoint(hub, a: dict) -> dict:
@@ -393,17 +432,18 @@ def inbox(hub, me: str = "bot") -> dict:
     _, found = threads(hub)
     waiting, mine = [], []
     for key, t in found.items():
-        q, last = t["request"], t["replies"][-1]["from"] if t["replies"] else t["request"].get("from")
+        q = t["request"]
         if t["status"] == "checked" or me not in (q.get("from"), q.get("to")):
             continue
-        # also when the time of a message is missing or wrong: an answer, or anything new in a closed request
-        closed_before = any(r["kind"] == "checked" and r["from"] == me for r in t["replies"])
-        unchecked = q.get("from") == me and (t["status"] == "answered" or closed_before)
-        if last == me and not unchecked:
-            if t["status"] in ("open", "expired") and q.get("from") == me:
-                mine.append({**view(key, t, False), **({"wake": wake(key)} if q.get("to") == "codex" else {})})
-            continue
-        waiting.append(view(key, t))
+        if q.get("from") == me:
+            waits = t["status"] == "answered" or unread(t, me)
+        else:
+            waits = unread(t, me) or not any(r["from"] == me for r in t["replies"])
+        if waits:
+            waiting.append(view(key, t, True, found, me))
+        elif q.get("from") == me:
+            link = {"wake": wake(key, before(found, key))} if q.get("to") == "codex" else {}
+            mine.append({**view(key, t, False), **link})
     return {"me": me, "waiting": waiting, "no_answer_yet": mine, "checkpoints": checkpoints(hub)}
 
 
@@ -413,9 +453,9 @@ def status(hub, key: str = "") -> dict:
     if key:
         if key not in found:
             raise Refused(f"there is no request {key!r}")
-        out = view(key, found[key])
+        out = view(key, found[key], True, found)
         needs = found[key]["status"] in ("open", "expired") and out["to"] == "codex"
-        return {**out, "wake": wake(key)} if needs else out
+        return {**out, "wake": wake(key, before(found, key))} if needs else out
     return {"on": True, "mailbox": f"{DATASET}/advisor", "requests": [view(k, t, False) for k, t in found.items()]}
 
 

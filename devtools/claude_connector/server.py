@@ -3448,6 +3448,11 @@ def t_advisor_inbox(a: dict[str, Any]) -> Any:
             "kind": {"type": "string", "enum": ["answer", "question", "checked"]},
             "from": {"type": "string", "enum": ["bot", "pc", "studio", "codex"]},
             "commit": {"type": "string", "description": "the commit the answer is about"},
+            "seen": {
+                "type": "array",
+                "items": {"type": "string"},
+                "description": "the 'file' names of the messages you have really read; needed for 'checked'",
+            },
         },
         ["id", "text"],
     ),  # fmt: skip

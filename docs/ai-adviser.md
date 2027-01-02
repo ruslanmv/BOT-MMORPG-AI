@@ -22,7 +22,8 @@ flowchart LR
    put its link in `BOTMMO_ADVISER_CHAT`; it stays on the computer and is never sent. Use a chat that can reach the
    private dataset.
 4. Claude looks with `advisor_inbox`: once at the start of a session, or when the owner says there is an answer. No polling.
-5. Claude tests the advice on practice data and closes the request with `advisor_reply`, kind `checked`: what the test showed.
+5. Claude tests the advice on practice data and closes the request with `advisor_reply`, kind `checked`: what the test showed, and in `seen` the
+   files of the answers it has read.
 
 | Tool | What it does |
 |---|---|
@@ -36,7 +37,7 @@ flowchart LR
 
 - In a checkout, use the same tools with `"from": "codex"` / `me: "codex"`, or the command above.
 - Without a checkout, add one new file to the dataset `ruslanmv/bot-mmorpg-ai-handoff`:
-  `advisor/<request id>/answer-codex-1.json` with `{"text": "...", "commit": "<the commit you looked at>", "time": "<UTC>"}`.
+  `advisor/<request id>/answer-codex-1.json` with `{"text": "...", "commit": "<the commit you looked at>", "time": "<UTC>", "seen": ["<files of Claude you read, if any>"]}`.
   A second answer gets a new name (`answer-codex-2.json`). Never change or delete a file that is there.
 - Useful answers are short: the result, what you assumed, how sure you are, and **one cheap test on practice data**.
 
@@ -48,7 +49,8 @@ flowchart LR
   The tool refuses texts that look like keys, passwords, email addresses or personal folders. It cannot spot everything:
   read the text before sending.
 - At most 4,000 characters for a question and 5 questions in 24 hours. The same question about the same
-  commit is never sent twice: the old answer comes back. After an answer, go on with a new question (`follows`: the old id).
+  commit is never sent twice: the old answer comes back. After an answer, go on with a new question (`follows`: the old id);
+  the wake text and the inbox then also show the earlier questions.
 - $0: no paid API. A ChatGPT plan is not API access. No sign-in, cookie or token is stored here.
 
 ## How nothing gets lost
@@ -70,6 +72,9 @@ Nothing important lives only in a chat: every question and answer is a file in t
 | Both answered at once, or twice | Both files stay; Claude compares them by testing. |
 | Nobody answers for 7 days | It counts as expired. Asking the same again puts it back on the list. |
 | No adviser at all | Claude goes on alone. No task may wait for an answer. |
+
+**Read means named.** A message counts as read only when its reader names its file in `seen`. An answer that arrives while
+somebody is writing is therefore never closed unseen: it stays in the inbox under `unread`.
 
 ## Maybe later
 
