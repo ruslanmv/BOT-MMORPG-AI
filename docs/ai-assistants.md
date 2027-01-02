@@ -111,7 +111,7 @@ through the review server.
 
 ## Questions between Claude Code and ChatGPT/Codex
 
-Both can write to each other in the private mailbox: [ai-adviser.md](ai-adviser.md). Optional, off by default, no paid API.
+Both can write to each other in the private mailbox: [ai-adviser.md](ai-adviser.md). On by default (`BOTMMO_ADVISER=0` switches it off), no paid API.
 
 ## Other local integrations
 

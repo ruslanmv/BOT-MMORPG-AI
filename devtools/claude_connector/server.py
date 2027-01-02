@@ -3396,7 +3396,7 @@ def _advisor(args: list[str]) -> Any:
 
 @tool(
     "advisor_ask",
-    "Ask ChatGPT/Codex for a second opinion on a hard problem (optional; off until the owner sets BOTMMO_ADVISER=1). "
+    "Ask ChatGPT/Codex for a second opinion on a hard problem (on by default; BOTMMO_ADVISER=0 switches it off). "
     "One short question without keys, private data, logs or final-test material goes to the private mailbox; the same "
     "question is never sent twice, at most 5 in 24 hours. The answer comes later: keep working, do not poll. "
     "Show the owner the 'wake' link and text from the result: only the owner can wake the ChatGPT chat. "

@@ -1,6 +1,6 @@
 """Ask another AI (ChatGPT/Codex) for a second opinion, through our private Hugging Face mailbox.
 
-Optional and off until the owner switches it on (BOTMMO_ADVISER=1). An adviser only gives advice:
+On by default (owner, 2027-01-02: "we want use our chatgtp"); BOTMMO_ADVISER=0 switches it off. An adviser only gives advice:
 it gets no commands, no keys and no access to this computer. Guide: docs/ai-adviser.md
 
 Every message is its own file and is never changed afterwards:
@@ -107,8 +107,8 @@ def now() -> dt.datetime:
 
 
 def switched_on() -> None:
-    if os.environ.get("BOTMMO_ADVISER") != "1":
-        raise Refused("the adviser is switched off (the owner switches it on with BOTMMO_ADVISER=1)")
+    if os.environ.get("BOTMMO_ADVISER", "1").strip().lower() in ("0", "off", "no", "false"):
+        raise Refused("the adviser is switched off (BOTMMO_ADVISER=0)")
 
 
 def digest(*parts: object) -> str:

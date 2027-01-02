@@ -1,4 +1,4 @@
-# Ask ChatGPT/Codex for a second opinion (optional)
+# Ask ChatGPT/Codex for a second opinion
 
 When Claude Code is stuck on hard maths, a strange training failure or a big choice, it can ask ChatGPT/Codex. They write
 to each other in our **private** mailbox on Hugging Face. Claude keeps working while it waits, and nothing breaks if no
@@ -15,7 +15,7 @@ flowchart LR
 
 ## Use it
 
-1. The owner switches it on: `BOTMMO_ADVISER=1` in the environment of the session. Without it nothing is read or sent.
+1. It is on by default (owner, 2027-01-02). `BOTMMO_ADVISER=0` switches it off: then nothing is read or sent.
 2. Claude asks with `advisor_ask` (or `python devtools/advisor/mailbox.py ask '{...}'`; `--dry-run` shows the exact text first).
 3. **The mailbox cannot wake a ChatGPT chat; only the owner can.** Claude shows the owner a link and a short text (`wake` in the
    result): open the link, paste the text, send. By default the link opens chatgpt.com. To go straight to your own chat,

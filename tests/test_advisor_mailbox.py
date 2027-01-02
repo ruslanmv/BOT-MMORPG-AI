@@ -94,8 +94,10 @@ def test_question_answer_and_check_go_both_ways(hub):
     )
 
 
-def test_off_means_nothing_is_read_or_sent(hub, monkeypatch):
+def test_on_by_default_and_off_means_nothing_is_read_or_sent(hub, monkeypatch):
     monkeypatch.delenv("BOTMMO_ADVISER")
+    assert mail.inbox(hub)["waiting"] == []
+    monkeypatch.setenv("BOTMMO_ADVISER", "0")
     for call in (lambda: mail.ask(hub, dict(ASK)), lambda: mail.inbox(hub), lambda: mail.status(hub),
                  lambda: mail.reply(hub, {"id": "bot-codex-00000000", "text": "x"})):  # fmt: skip
         with pytest.raises(mail.Refused, match="switched off"):

@@ -20,7 +20,7 @@ repeatable for any future session (Claude, ChatGPT/Codex, Gemini, Cursor: same `
 |---|---|---|
 | **Command center** (cloud sandbox) | plans, writes and freezes bots/models, runs honest tests, checks everything the others send, merges into `ultimate` | `team_status` |
 | **Windows PC worker** (owner's PC, RTX GPU) | runs fixed job kinds only: real games with graphics, live recordings, GPU training, installs the owner approved | `docs/windows-pc-worker.md`, `docs/windows-pc-starcraft-handoff.md` |
-| **ChatGPT/Codex** (optional) | second opinion on hard questions; gives advice only, Claude tests it | [ai-adviser.md](ai-adviser.md) |
+| **ChatGPT/Codex** | second opinion on hard questions; gives advice only, Claude tests it | [ai-adviser.md](ai-adviser.md) |
 | **AI Video Studio** | turns checked material into tutorials; the owner approves each before it is public | `ready.json` + messages |
 
 ## The loops
