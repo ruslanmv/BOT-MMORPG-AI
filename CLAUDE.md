@@ -139,6 +139,9 @@ Keep the original README text as it is on `master`. New things go in the short
 
 ## Rules that must not regress
 
+- **Home page (owner, 2027-01-02): only the best, good-looking games.** `docs/index.html` starts with our best-looking game
+  (StarCraft II) and shows only good-looking, top games. Simple-looking games (Crafter, CarRacing, Miniworld, ...) are
+  forbidden there; they stay in the Game Library. `tests/test_factory_homepage.py` checks it.
 - HDMI/capture cards give video and audio only. Never treat them as controller telemetry or a console control API.
 - Privileged capabilities require **verified** evidence; unknown means no. Console control is never granted.
 - **Project focus (owner, 2026-12-19): online multiplayer automation, where bots are allowed.**
