@@ -65,8 +65,8 @@ Check tracks won of 32:
 | 0 | 18 | 17 | 0 | 0 | 1 |
 | 10 | 24 | 15 | 30 | 13 | 1 |
 | 20 | 27 | 25 | **32** | **32** | 5 |
-| 30 | 27 | 26 | 31 | 31 | |
-| 40 | 32 | 23 | stopped | 32 | |
+| 30 | 27 | 26 | 31 | 31 | 8 |
+| 40 | 32 | 23 | stopped | 32 | 11 |
 
 After 20 rounds both TORCS starts won everything, the silent starts 25 and 27, the shuffled one 5. So it is the knowledge that helps, not just
 other starting numbers. Two runs each: a clear hint, not yet a proof.

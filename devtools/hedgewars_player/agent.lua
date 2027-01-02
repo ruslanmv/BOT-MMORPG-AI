@@ -245,17 +245,28 @@ local function search(me, all, wind, coarse, only)
     return good, tried
 end
 
--- Where could it walk? Follow the ground step by step: up small steps (a jump for higher ones), down drops that do not hurt.
--- Stop at walls, deep holes and water. Gives the places on the way.
+-- Where could it walk? As the game does it, pixel by pixel: up to 6 pixels up or down at each step, else it stands before a wall or
+-- falls. We stop before falls that hurt and before water. Gives the places on the way.
 local function walk(me, dir, far, every)
-    local x, y, out, jumps = me.x, me.y, {}, 0
+    local x, y, out, jumps = math.floor(me.x), math.floor(me.y), {}, 0
+    local function wall(py) return box(x + dir * 9, py - 8, x + dir * 9, py + 8) end
+    local function ground(py) return box(x - 8, py + 9, x + 8, py + 9) end
     while math.abs(x - me.x) < far do
-        local nx, ny = x + dir * 4, nil
-        if nx < 20 or nx > LAND_WIDTH - 20 then break end
-        for d = -18, 90 do if box(nx - 3, y + 10 + d, nx + 3, y + 10 + d) then ny = y + d; break end end
-        if not ny or ny > LAND_HEIGHT - 40 or box(nx - 5, ny - 9, nx + 5, ny + 2) then break end
-        if ny < y - 6 then jumps = jumps + 1; if jumps > 5 then break end end
-        x, y = nx, ny
+        if x < 20 or x > LAND_WIDTH - 20 then break end
+        local up = 0
+        while up < 6 and wall(y - up) and not box(x - 8, y - up - 10, x + 8, y - up - 10) do up = up + 1 end
+        if wall(y - up) then  -- a wall: would a jump get over it?
+            local free
+            for d = 7, 20 do if not wall(y - d) and not box(x - 8, y - d - 9, x + 8, y - d - 9) then free = d; break end end
+            jumps = jumps + 1
+            if not free or jumps > 2 then break end
+            up = free
+        end
+        x = x + dir; y = y - up
+        local fall = 0
+        while fall < 100 and not ground(y + fall) do fall = fall + 1 end
+        if fall >= 100 or y + fall > LAND_HEIGHT - 30 then break end
+        y = y + fall
         if math.abs(x - me.x) >= every * (#out + 1) then out[#out + 1] = {x = x, y = y} end
     end
     return out
