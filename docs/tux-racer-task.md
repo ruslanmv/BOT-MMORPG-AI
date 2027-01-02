@@ -107,13 +107,17 @@ Next: the teacher now gives a score for nine ways at every moment instead of one
 
 **n5, taught with the scores of nine ways (174 lessons, 23 minutes, started from n2): worse.** Lesson world 3 of 8 finishes (none of the 3 choosing courses), real
 game **0 of 6**, 92 fish, put back 35 times. The network gave the teacher's scored ways a share of only 0.158 (0.111 would be guessing), so it hardly learned which
-way is good. Not checked yet: whether the scores themselves are too noisy (the teacher tries its futures partly at random, so a good way can be missing from the list).
+way is good. The likely reason is the teacher, see below.
 
 **State, morning of 2027-01-02:** best are n2 and n4 with 2 of 6. The bar for the final is 5 of 6, so **no final was spent** and there is no result to publish.
 All versions get caught at the same places: frozen_lakes stops near 1075 m, and wild_mountains has never been finished in the real game.
 
 Next, cheapest first:
-1. Measure the scores: ask the teacher twice at the same moment and compare. If it disagrees with itself, no network can learn from it.
+1. **Calm the teacher first.** Measured on all 174 lessons (58,797 moments): its best way is spread evenly over all nine, straight on only 10 % of the time even above
+   16 m/s, and 80 degrees to a side just as often. It steers hard left and right, and its futures differ mostly in their later parts, so the first turn hardly changes the score.
+   It still finishes, because it looks ahead again five times a second, but a network that sees only the picture cannot guess which side comes next. That is the likely
+   reason why more lessons did not help. Idea: charge a future for every turn, so that it only leaves the straight way for a real gain; then count the nine ways again
+   BEFORE any training (straight on should be the most common).
 2. Look at the place near 1075 m on frozen_lakes, in pictures, before any new training.
 3. Only then a new round. n2.pt, n4.pt and n5.pt are kept outside the repository.
 
