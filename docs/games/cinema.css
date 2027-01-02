@@ -265,3 +265,12 @@ section{margin:26px 0}
 .poster.art p{color:#d5dcea}
 .posters.small{margin-bottom:34px}
 .poster.art>em{position:absolute;top:10px;left:10px;font-style:normal;font-size:11px;font-weight:600;padding:3px 8px;border-radius:6px;background:#050912b8;color:#e8edf7}
+
+/* the end of a video: what fits next */
+.ending{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#050912e6;text-align:center;padding:12px}
+.ending[hidden]{display:none}
+.ending p{margin:0;color:var(--text-dim,#aab4c8);font-size:14px}
+.ending img{width:min(46%,340px);height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:10px}
+.ending b{font-size:20px}
+.ending div{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+@media(max-width:650px){.ending{gap:6px}.ending img{width:38%}.ending b{font-size:16px}.ending .btn{padding:8px 14px;font-size:13px}}

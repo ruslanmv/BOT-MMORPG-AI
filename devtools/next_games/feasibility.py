@@ -65,7 +65,7 @@ REQUIRED = (
 
 
 def load(path: Path = HERE / "games.json") -> dict:
-    return json.loads(Path(path).read_text())
+    return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
 def problems(reg: dict) -> list[str]:

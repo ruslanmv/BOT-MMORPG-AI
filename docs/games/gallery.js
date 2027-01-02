@@ -1,6 +1,6 @@
 /* Store page media gallery rules (Steam-style), the same for every game in games/catalog.json.
  * Main rail, at most 6 items, in this order: Gameplay (the "showcase" video), Tutorial (when published),
- * then the Short for standalone players and up to 4 screenshots. A game without a showcase video uses its narrated
+ * then the Short for standalone players, more narrated videos ("episode-...") and up to 4 screenshots. A game without a showcase video uses its narrated
  * gameplay video ("watch") or its first other real video as "Gameplay".
  * Everything else (clean capture, test clips, the vertical short, the pilot clip) is kept, with its metadata,
  * for the collapsed "AI performance & testing" section. Pure function: no DOM, so tests can run it in Node. */
@@ -45,6 +45,9 @@
         used[media.indexOf(short)] = true;
       }
     }
+    media.forEach(function (m, i) {  // more narrated videos of the same game, e.g. StarCraft II against Terran and Zerg
+      if (/^episode-[a-z0-9-]+$/.test(m.kind) && main.length < MAX) { main.push(video(m)); used[i] = true; }
+    });
     (g.screenshots || []).slice(0, Math.min(MAX_SHOTS, MAX - main.length)).forEach(function (p, i) {
       main.push({kind: "screenshot", label: "Screenshot " + (i + 1), img: url(p, true), poster: url(p, true)});
     });

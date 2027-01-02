@@ -30,7 +30,7 @@ def rule(game_id: str) -> bool:
 
 
 def held_out(game_id: str) -> bool:
-    old = list(json.loads((HERE / "game_ids.json").read_text()).values())[:OLD]
+    old = list(json.loads((HERE / "game_ids.json").read_text(encoding="utf-8")).values())[:OLD]
     return game_id in FIRST if game_id in old else rule(game_id)
 
 
@@ -38,5 +38,5 @@ if __name__ == "__main__":
     if len(sys.argv) > 1:
         print(sys.argv[1], "is held out: build no AI for it" if held_out(sys.argv[1]) else "is free to build")
     else:
-        ids = json.loads((HERE / "game_ids.json").read_text()).values()
+        ids = json.loads((HERE / "game_ids.json").read_text(encoding="utf-8")).values()
         print("\n".join(i for i in ids if held_out(i)))
