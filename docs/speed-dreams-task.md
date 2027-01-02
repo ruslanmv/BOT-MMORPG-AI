@@ -110,3 +110,13 @@ Next version: practise at many temperatures (also summer ones), count a track on
 
 **What it does not show:** racing among other cars, other cars than `sc-boxer-96`, ovals, dirt roads or rain. The AI gets the shape of
 the road from the game, not a picture. The generated roads are like the ones it practised on; the six game tracks are not.
+
+## As a download (prepared 2027-01-02, not public)
+`devtools/speed_dreams/pack.py` makes the store package (`bot.zip` with the driver's source, its learned numbers, a Linux build and
+`install.py`). It refuses without a PASS or when a frozen file changed. The player's version of the driver differs from the frozen one in two
+places only: it finds its numbers in its own folder, and it fills up for the number of laps the player chose.
+- **Tried like a player would** (`pack.py --try`: clean copy of the game, our installer, a normal race on the practice track espie): 309.33 s,
+  the frozen driver 309.29 s.
+- **Open before it goes public:** the evidence film; the owner's yes; and the game's newest version. Its website now offers 2.4.2, mostly as
+  AppImage, Flatpak and a Windows installer. Our driver was made and tested for 2.3.0, and a driver cannot be added to an AppImage or Flatpak.
+  So today only people with a normal 2.3.0 folder on Linux could use it. 2.4.2 and Windows need their own build and their own check.
