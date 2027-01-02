@@ -57,7 +57,19 @@ the TORCS weights. We compare the check score after every 10 rounds.
 | 40 | 32 | stopped (time limit) |
 | 60 | 32 | |
 
-The TORCS weights drove worst at the start and still got to 32 of 32 in half the rounds. One run each: a hint, not a proof.
+**Does old knowledge help?** We repeated it with other luck, and with the TORCS numbers shuffled inside each layer (same size, no knowledge).
+Check tracks won of 32:
+
+| Rounds | Silent 1 | Silent 2 | TORCS 1 | TORCS 2 | TORCS shuffled |
+|---|---|---|---|---|---|
+| 0 | 18 | 17 | 0 | 0 | 1 |
+| 10 | 24 | 15 | 30 | 13 | 1 |
+| 20 | 27 | 25 | **32** | **32** | 5 |
+| 30 | 27 | 26 | 31 | 31 | |
+| 40 | 32 | 23 | stopped | 32 | |
+
+After 20 rounds both TORCS starts won everything, the silent starts 25 and 27, the shuffled one 5. So it is the knowledge that helps, not just
+other starting numbers. Two runs each: a clear hint, not yet a proof.
 
 ## Choice (practice and check tracks only)
 On 87 practice and check tracks: the silent start after round 60 beats at least 2 of 3 on 87, the TORCS start after round 20 on 84;
