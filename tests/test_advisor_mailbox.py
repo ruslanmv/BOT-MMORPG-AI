@@ -263,6 +263,89 @@ def test_internet_lost_right_after_sending_makes_no_second_request(hub):
     assert mail.ask(hub, dict(ASK))["sent"] is False and len(hub.files) == 1
 
 
+def test_an_old_answer_counts_only_for_its_own_code(hub):
+    key = mail.ask(hub, dict(ASK))["message"]["id"]
+    still_waiting = mail.ask(hub, {**ASK, "commit": "def5678"})
+    assert (
+        still_waiting["id"] == key and key in still_waiting["wake"]["paste"]
+    )  # asked again: the link is there too
+    mail.reply(hub, {"id": key, "from": "codex", "text": "18.75 %"})
+    assert mail.ask(hub, dict(ASK))["sent"] is False
+    for other in ({"commit": "def5678"}, {"branch": "feature/x"}):
+        new = mail.ask(hub, {**ASK, **other})
+        assert new["sent"] is True and new["message"]["id"] != key
+        mail.reply(
+            hub, {"id": new["message"]["id"], "from": "codex", "text": "18.75 %"}
+        )
+
+
+def test_going_on_after_an_answer_is_a_new_linked_question(hub):
+    key = mail.ask(hub, dict(ASK))["message"]["id"]
+    mail.reply(hub, {"id": key, "from": "codex", "text": "18.75 %"})
+    with pytest.raises(mail.Refused, match="follows"):
+        mail.reply(
+            hub,
+            {"id": key, "from": "bot", "kind": "question", "text": "And the error?"},
+        )
+    new = mail.ask(hub, {**ASK, "problem": "And the error?", "follows": key})
+    assert new["message"]["follows"] == key and "wake" in new
+    with pytest.raises(mail.Refused, match="to follow"):
+        mail.ask(hub, {**ASK, "problem": "x", "follows": "bot-codex-99999999"})
+
+
+@pytest.mark.parametrize("time", ["2099-01-01T00:00:00Z", "", "2001-01-01T00:00:00Z"])
+@pytest.mark.parametrize("kind", ["answer", "question"])
+def test_a_late_message_opens_a_closed_request_again(hub, kind, time):
+    key = mail.ask(hub, dict(ASK))["message"]["id"]
+    mail.reply(hub, {"id": key, "from": "codex", "text": "18.75 %"})
+    mail.reply(hub, {"id": key, "kind": "checked", "text": "right"})
+    assert mail.inbox(hub, "bot")["waiting"] == []
+    hub.create(
+        f"advisor/{key}/{kind}-codex-2.json",
+        json.dumps({"text": "I was wrong", "time": time}),
+        str(hub.version),
+    )
+    assert [w["id"] for w in mail.inbox(hub, "bot")["waiting"]] == [key]
+    mail.reply(hub, {"id": key, "kind": "checked", "text": "seen"})
+    assert (
+        mail.inbox(hub, "bot")["waiting"] == []
+        and mail.status(hub, key)["status"] == "checked"
+    )
+
+
+def test_a_clock_that_stands_still_keeps_the_order(hub, monkeypatch):
+    fixed = mail.now()
+    monkeypatch.setattr(mail, "now", lambda: fixed)
+    key = mail.ask(hub, dict(ASK))["message"]["id"]
+    for n in range(6):
+        mail.reply(
+            hub,
+            {
+                "id": key,
+                "from": ("codex", "bot")[n % 2],
+                "kind": "question",
+                "text": f"{n}",
+            },
+        )
+    assert [r["text"] for r in mail.status(hub, key)["replies"]] == list("012345")
+
+
+def test_a_checkpoint_tells_the_next_session_where_to_go_on(hub):
+    mail.checkpoint(hub, {"goal": "Trigger Rally", "next": "round 1", "commit": "a1"})
+    mail.checkpoint(hub, {"goal": "Trigger Rally", "next": "round 2", "commit": "a2"})
+    mail.checkpoint(hub, {"from": "codex", "goal": "Blobby Volley", "next": "review"})
+    got = mail.inbox(hub, "bot")["checkpoints"]
+    assert (
+        got["bot"]["next"] == "round 2"
+        and got["codex"]["goal"] == "Blobby Volley"
+        and len(hub.files) == 3
+    )
+    with pytest.raises(mail.Refused, match="take it out"):
+        mail.checkpoint(hub, {"goal": "x", "next": "password: hunter2222"})
+    with pytest.raises(mail.Refused, match="needs"):
+        mail.checkpoint(hub, {"goal": "x"})
+
+
 def test_an_expired_question_can_be_asked_again(hub, monkeypatch):
     key = mail.ask(hub, dict(ASK))["message"]["id"]
     later = mail.now() + dt.timedelta(days=mail.DAYS + 1)
@@ -335,7 +418,13 @@ def test_a_failed_download_never_replaces_the_team_channel(monkeypatch):
     )
 
 
-def test_the_connector_offers_the_four_tools():
+def test_the_connector_offers_the_tools():
     text = (ROOT / "devtools/claude_connector/server.py").read_text(encoding="utf-8")
-    for name in ("advisor_ask", "advisor_inbox", "advisor_reply", "advisor_status"):
+    for name in (
+        "advisor_ask",
+        "advisor_inbox",
+        "advisor_reply",
+        "advisor_status",
+        "advisor_checkpoint",
+    ):
         assert f'"{name}"' in text

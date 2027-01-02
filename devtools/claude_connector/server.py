@@ -3413,6 +3413,7 @@ def _advisor(args: list[str]) -> Any:
                          "factory"],
             },
             "branch": {"type": "string"},
+            "follows": {"type": "string", "description": "id of an answered request this one goes on from"},
             "from": {"type": "string", "enum": ["bot", "pc", "studio", "codex"]},
             "to": {"type": "string", "enum": ["bot", "pc", "studio", "codex"]},
             "dry_run": {"type": "boolean"},
@@ -3453,6 +3454,20 @@ def t_advisor_inbox(a: dict[str, Any]) -> Any:
 )
 def t_advisor_reply(a: dict[str, Any]) -> Any:
     return _advisor(["reply", json.dumps(a)])
+
+
+@tool(
+    "advisor_checkpoint",
+    "Save where this session stands (goal, branch, pushed commit, last verified test, private artifact, next action), "
+    "so that a new session can go on after a crash. advisor_inbox shows the newest one of everybody. Short, no keys.",
+    _obj(
+        {k: {"type": "string"} for k in ("goal", "next", "branch", "commit", "tested", "artifacts")}
+        | {"from": {"type": "string", "enum": ["bot", "pc", "studio", "codex"]}},
+        ["goal", "next"],
+    ),
+)
+def t_advisor_checkpoint(a: dict[str, Any]) -> Any:
+    return _advisor(["checkpoint", json.dumps(a)])
 
 
 @tool(

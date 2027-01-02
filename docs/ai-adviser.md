@@ -29,6 +29,7 @@ flowchart LR
 | `advisor_ask` | one short question: `problem`, `measurements`, `tried`, `expected`, `topic`, `branch` |
 | `advisor_inbox` | what waits for me (`bot`, `codex`, `pc` or `studio`) |
 | `advisor_reply` | `answer` (adviser), `question` (ask back), `checked` (the asker tested it) |
+| `advisor_checkpoint` | where I stand, for the session after me: goal, branch, commit, last test, next action |
 | `advisor_status` | all requests: open, answered, checked, expired (7 days) |
 
 ## For ChatGPT/Codex
@@ -46,7 +47,8 @@ flowchart LR
 - Send a summary, never logs, weights, recordings, keys, account data or anything from a final test that is still to come.
   The tool refuses texts that look like keys, passwords, email addresses or personal folders. It cannot spot everything:
   read the text before sending.
-- At most 4,000 characters for a question and 5 questions in 24 hours. The same question is never sent twice: the old answer comes back.
+- At most 4,000 characters for a question and 5 questions in 24 hours. The same question about the same
+  commit is never sent twice: the old answer comes back. After an answer, go on with a new question (`follows`: the old id).
 - $0: no paid API. A ChatGPT plan is not API access. No sign-in, cookie or token is stored here.
 
 ## How nothing gets lost
@@ -63,7 +65,7 @@ Nothing important lives only in a chat: every question and answer is a file in t
 | What happened | What to do |
 |---|---|
 | The ChatGPT chat failed or was closed | Open any chat that can reach the dataset and paste the same `wake` text. It reads the question and all answers so far. |
-| The Claude session failed or was replaced | The new session runs `advisor_inbox`: answers that wait, and its own questions without an answer. |
+| The Claude session failed or was replaced | The new session runs `advisor_inbox`: answers that wait, its own questions without an answer, and the last checkpoint. Save one with `advisor_checkpoint` after each finished step. |
 | The internet failed while sending | Ask the same again: if it did arrive, it is not sent twice. |
 | Both answered at once, or twice | Both files stay; Claude compares them by testing. |
 | Nobody answers for 7 days | It counts as expired. Asking the same again puts it back on the list. |

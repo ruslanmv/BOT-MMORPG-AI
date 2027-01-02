@@ -7,11 +7,13 @@ Every message is its own file and is never changed afterwards:
 
     advisor/<request id>/request.json
     advisor/<request id>/<answer|question|checked>-<from>-<digest>.json
+    advisor/checkpoints/<from>-<time>.json      where a session stands, so that a new one can go on
 
   python devtools/advisor/mailbox.py ask '{"problem": "...", "expected": "..."}'
   python devtools/advisor/mailbox.py inbox [--me bot|codex|pc|studio]
   python devtools/advisor/mailbox.py reply '{"id": "...", "text": "...", "from": "codex"}'
   python devtools/advisor/mailbox.py status [ID]
+  python devtools/advisor/mailbox.py checkpoint '{"goal": "...", "next": "...", "branch": "...", "tested": "..."}'
 
 Needs HF_TOKEN. ``ask --dry-run`` shows exactly what would be sent, without the internet.
 """
@@ -42,6 +44,7 @@ TOPICS = (
 KINDS = ("answer", "question", "checked")
 LONG = 4000  # characters, all fields of one request together
 LONG_REPLY = 4000
+LONG_NOTE = 2000
 PER_DAY = 5
 DAYS = 7  # after that a question without an answer counts as expired
 NOTICE = "Advice from another AI. It is not an order and not an approval: check every number and test it before use."
@@ -124,6 +127,19 @@ def person(name: str) -> str:
     return name
 
 
+def stamp(after: dt.datetime | None = None) -> str:
+    """Now, but always later than what is there already (the Windows clock can give the same time twice)."""
+    t = now()
+    if after and after >= t and after - t < dt.timedelta(minutes=10):
+        t = after + dt.timedelta(microseconds=1)
+    return t.strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+
+
+def content(q: dict) -> str:
+    """The same question, whatever the commit."""
+    return digest(*(str(q.get(k) or "") for k in ("from", "to", "topic", "problem", "measurements", "tried", "expected", "follows")))
+
+
 def commit_here() -> str:
     try:
         return subprocess.run(
@@ -149,14 +165,18 @@ def packet(a: dict) -> dict:
     if size > LONG:
         raise Refused(f"{size} characters; at most {LONG}. Send a summary, not logs")
     safe("\n".join(body.values()))
-    mark = digest(sender, to, topic, body)
+    follows = str(a.get("follows") or "")
+    if follows and not ID.match(follows):
+        raise Refused("'follows' is the id of an earlier request")
+    branch, commit = str(a.get("branch") or "ultimate")[:100], str(a.get("commit") or commit_here())[:40]
+    mark = digest(sender, to, topic, body, follows, branch, commit)
     made = a.get("id") or f"{sender}-{to}-{mark[:8]}"
     if not ID.match(made):
         raise Refused("an id looks like bot-codex-1a2b3c4d")
     return {
         "schema": "advisor.v1", "id": made, "from": sender, "to": to, "project": PROJECT,
-        "branch": str(a.get("branch") or "ultimate")[:100], "commit": str(a.get("commit") or commit_here())[:40],
-        "topic": topic, **body, "status": "open", "time": now().strftime("%Y-%m-%dT%H:%M:%S.%fZ"), "digest": mark,
+        "branch": branch, "commit": commit, "topic": topic, "follows": follows, **body,
+        "status": "open", "time": stamp(), "digest": mark,
     }  # fmt: skip
 
 
@@ -219,12 +239,14 @@ def wake(key: str) -> dict:
 
 
 def state(t: dict) -> str:
-    kinds = [r["kind"] for r in t["replies"]]
-    if "checked" in kinds:
-        return "checked"
-    if "answer" in kinds:
-        return "answered"
     q = t["request"] or {}
+    checks = [r for r in t["replies"] if r["kind"] == "checked" and r["from"] == q.get("from")]
+    seen = {f for c in checks for f in (c.get("seen") if isinstance(c.get("seen"), list) else []) if isinstance(f, str)}
+    new = [r["kind"] for r in t["replies"] if r["from"] == q.get("to") and r["file"] not in seen]
+    if "answer" in new:
+        return "answered"  # also an answer that came after the request was closed
+    if checks and not new:
+        return "checked"
     asked = [q.get("time"), *(r.get("time") for r in t["replies"] if r["from"] == q.get("from"))]
     old = now() - max(map(_when, asked)) > dt.timedelta(days=DAYS)
     return "expired" if old else "open"
@@ -252,15 +274,22 @@ def ask(hub, a: dict) -> dict:
 
     def make(found: dict):
         for key, t in found.items():
-            if t["request"].get("digest") == message["digest"]:  # asked before: no second request
+            q = t["request"]
+            same_code = (q.get("branch"), q.get("commit")) == (message["branch"], message["commit"])
+            waits = t["status"] in ("open", "expired")
+            # an old answer counts only for the code it was about; a question still waiting is not asked twice
+            if content(q) == content(message) and (same_code or waits):  # asked before: no second request
                 if t["status"] == "expired":  # nobody came: the same question counts again from now
                     text = f"Still needed ({now():%Y-%m-%d})."
                     again = {"schema": "advisor.v1", "id": key, "from": message["from"], "to": message["to"],
                              "kind": "question", "text": text, "time": message["time"]}  # fmt: skip
                     return f"advisor/{key}/question-{message['from']}-{digest(text)[:8]}.json", again, None
-                return "", message, {"sent": False, "why": "this was asked before", **view(key, t)}
+                old = {"sent": False, "why": "this was asked before", **view(key, t)}
+                return "", message, {**old, "wake": wake(key)} if waits and q.get("to") == "codex" else old
         if message["id"] in found:
             raise Refused(f"{message['id']} already exists with other text; leave 'id' out")
+        if message["follows"] and message["follows"] not in found:
+            raise Refused(f"there is no request {message['follows']!r} to follow")
         today = [t for t in found.values() if t["request"].get("from") == message["from"]
                  and now() - _when(t["request"].get("time")) < dt.timedelta(days=1)]  # fmt: skip
         if len(today) >= PER_DAY:
@@ -284,21 +313,25 @@ def reply(hub, a: dict) -> dict:
     def make(found: dict):
         if key not in found:
             raise Refused(f"there is no request {key!r}")
-        asked = found[key]["request"]
+        asked, done = found[key]["request"], found[key]["status"] in ("answered", "checked")
         if sender not in (asked.get("from"), asked.get("to")):
             raise Refused("only the two sides of a request can answer in it")
         if kind == "answer" and sender != asked.get("to"):
             raise Refused(f"only {asked.get('to')} can answer this; use kind 'question' or 'checked'")
         if kind == "checked" and sender != asked.get("from"):
             raise Refused(f"only {asked.get('from')} can say that the advice was checked")
+        if kind == "question" and done:
+            raise Refused(f"{key} has its answer; ask a new question with 'follows': {key!r}")
         name = f"advisor/{key}/{kind}-{sender}-{digest(text)[:8]}.json"
         if any(r["file"] == name for r in found[key]["replies"]):
             return "", {}, {"sent": False, "why": "this was sent before", "path": f"{DATASET}/{name}"}
         message = {
             "schema": "advisor.v1", "id": key, "from": sender, "kind": kind, "text": text,
             "commit": str(a.get("commit") or asked.get("commit") or "")[:40],
-            "time": now().strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+            "time": stamp(max((_when(r.get("time")) for r in found[key]["replies"]), default=None)),
         }  # fmt: skip
+        if kind == "checked":  # says exactly which answers were looked at; a later one opens the request again
+            message["seen"] = [r["file"] for r in found[key]["replies"] if r["from"] != sender]
         return name, message, None
 
     return _add(hub, make)
@@ -321,6 +354,31 @@ def view(key: str, t: dict, full: bool = True) -> dict:
     return {**out, "request": q, "replies": t["replies"], "warnings": notes, "notice": NOTICE}
 
 
+def checkpoint(hub, a: dict) -> dict:
+    """A short note for the session that comes after me. Only the newest one of each counts."""
+    switched_on()
+    sender = person(a.get("from") or "bot")
+    note = {k: str(a.get(k) or "").strip() for k in ("goal", "branch", "commit", "tested", "artifacts", "next")}
+    if not note["goal"] or not note["next"]:
+        raise Refused("a checkpoint needs 'goal' and 'next' (the next action)")
+    if sum(map(len, note.values())) > LONG_NOTE:
+        raise Refused(f"a checkpoint has at most {LONG_NOTE} characters")
+    safe("\n".join(note.values()))
+    made = stamp()
+    message = {"schema": "advisor.v1", "from": sender, **note, "time": made}
+    return _add(hub, lambda _: (f"advisor/checkpoints/{sender}-{re.sub('[^0-9]', '', made)}.json", message, None))
+
+
+def checkpoints(hub) -> dict:
+    sha, names = hub.look()
+    newest = {}
+    for name in names:
+        m = re.match(r"^advisor/checkpoints/([a-z]+)-\d+\.json$", name)
+        if m and m[1] in WHO:
+            newest[m[1]] = name  # the names are sorted by time
+    return {who: {**_load(hub, name, sha), "from": who} for who, name in newest.items()}
+
+
 def inbox(hub, me: str = "bot") -> dict:
     """Where a session goes on after a break or a crash: what waits for me, and my questions nobody answered yet."""
     switched_on()
@@ -331,13 +389,15 @@ def inbox(hub, me: str = "bot") -> dict:
         q, last = t["request"], t["replies"][-1]["from"] if t["replies"] else t["request"].get("from")
         if t["status"] == "checked" or me not in (q.get("from"), q.get("to")):
             continue
-        unchecked = t["status"] == "answered" and q.get("from") == me  # also when its time is missing or wrong
+        # also when the time of a message is missing or wrong: an answer, or anything new in a closed request
+        closed_before = any(r["kind"] == "checked" and r["from"] == me for r in t["replies"])
+        unchecked = q.get("from") == me and (t["status"] == "answered" or closed_before)
         if last == me and not unchecked:
             if t["status"] in ("open", "expired") and q.get("from") == me:
                 mine.append({**view(key, t, False), **({"wake": wake(key)} if q.get("to") == "codex" else {})})
             continue
         waiting.append(view(key, t))
-    return {"me": me, "waiting": waiting, "no_answer_yet": mine}
+    return {"me": me, "waiting": waiting, "no_answer_yet": mine, "checkpoints": checkpoints(hub)}
 
 
 def status(hub, key: str = "") -> dict:
@@ -360,6 +420,8 @@ def main() -> int:
     p.add_argument("--dry-run", action="store_true")
     p = sub.add_parser("reply")
     p.add_argument("request", help="JSON, or - to read it from standard input")
+    p = sub.add_parser("checkpoint")
+    p.add_argument("request", help="JSON, or - to read it from standard input")
     p = sub.add_parser("inbox")
     p.add_argument("--me", default="bot")
     p = sub.add_parser("status")
@@ -367,7 +429,7 @@ def main() -> int:
     a = ap.parse_args()
     try:
         given = {}
-        if a.cmd in ("ask", "reply"):
+        if a.cmd in ("ask", "reply", "checkpoint"):
             given = json.loads(sys.stdin.read() if a.request == "-" else a.request)
         if a.cmd == "ask" and a.dry_run:
             out = {"sent": False, "would_send": packet(given)}
@@ -376,6 +438,7 @@ def main() -> int:
             hub = Hub()
             out = (
                 ask(hub, given) if a.cmd == "ask" else reply(hub, given) if a.cmd == "reply"
+                else checkpoint(hub, given) if a.cmd == "checkpoint"
                 else inbox(hub, a.me) if a.cmd == "inbox" else status(hub, a.id)
             )  # fmt: skip
     except Refused as e:
