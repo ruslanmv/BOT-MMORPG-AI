@@ -32,10 +32,11 @@ def pc(tmp_path):
     return pack, programs, game
 
 
-def start(pack, programs, name="INSTALL"):
-    env = {**os.environ, "BOTMMO_NO_PAUSE": "1", "ProgramFiles(x86)": str(programs)}
+def start(pack, programs, name="INSTALL", *dropped):
+    # capitals: Windows names have no upper and lower case, but a Python dict does
+    env = {**os.environ, "BOTMMO_NO_PAUSE": "1", "PROGRAMFILES(X86)": str(programs)}
     r = subprocess.run(
-        ["cmd", "/c", f"{name}-windows.bat"],
+        ["cmd", "/c", f"{name}-windows.bat", *map(str, dropped)],
         cwd=pack,
         env=env,
         capture_output=True,
@@ -59,6 +60,15 @@ def test_it_finds_the_game_and_leaves_nothing_behind(pc):
     assert (game / "lib" / drivers / "botmmo.dll").read_text() == "windows/botmmo.dll"
     assert "gone" in start(pack, programs, "REMOVE")
     assert sorted(game.rglob("*")) == before
+
+
+@on_windows
+def test_the_game_folder_can_be_dropped_on_it(pc, tmp_path):
+    pack, _, game = pc
+    nowhere = tmp_path / "empty"
+    nowhere.mkdir()
+    assert "can't find" in start(pack, nowhere)
+    assert "Done!" in start(pack, nowhere, "INSTALL", game)
 
 
 @on_windows
