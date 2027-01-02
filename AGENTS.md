@@ -32,6 +32,7 @@ client. How to connect ChatGPT/Codex, Gemini CLI or Claude Code: `docs/ai-assist
 | AutoTeach jobs | `premium_jobs`, `premium_job`, `premium_lineage`, `premium_plan`, `premium_demo` |
 | Improve vision models (free test games) | `factory_advise` → `factory_start` → `factory_job`; `factory_scores` |
 | Bot arena (online games where bots are allowed, own servers) | `bot_tasks` → `bot_task` → `bot_arena_run` → `bot_arena_job` |
+| Questions between Claude Code and ChatGPT/Codex (private mailbox, optional) | `advisor_inbox` with `me: "codex"` → `advisor_reply` with `from: "codex"`; `advisor_ask`, `advisor_status`; guide [docs/ai-adviser.md](docs/ai-adviser.md) |
 | Smart Bases | `smartbase_list`, `smartbase_build`, `smartbase_job` |
 
 Without MCP, every tool has a plain command behind it (see `devtools/bot_arena/tasks.json`,

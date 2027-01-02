@@ -1,0 +1,341 @@
+"""The adviser mailbox, with a pretend mailbox and a pretend adviser: no internet, no cost."""
+
+from __future__ import annotations
+
+import datetime as dt
+import importlib.util
+import json
+import sys
+import types
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def _load(name: str, path: str):
+    spec = importlib.util.spec_from_file_location(name, ROOT / path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+mail = _load("advisor_mailbox", "devtools/advisor/mailbox.py")
+
+
+class Pretend:
+    """Files that can only be added, and only on top of the newest state, like the real one."""
+
+    def __init__(self):
+        self.files, self.version, self.before = {}, 0, None
+
+    def look(self):
+        seen = str(self.version), sorted(self.files)
+        if self.before:  # somebody else writes right after we looked
+            act, self.before = self.before, None
+            act()
+        return seen
+
+    def read(self, name, revision):
+        return self.files[name]
+
+    def create(self, name, text, parent):
+        if parent != str(self.version):
+            raise mail.Conflict(name)
+        assert name not in self.files, "a message was overwritten"
+        self.files[name] = text
+        self.version += 1
+
+
+@pytest.fixture
+def hub(monkeypatch):
+    monkeypatch.setenv("BOTMMO_ADVISER", "1")
+    return Pretend()
+
+
+ASK = {
+    "problem": "9 wins in 48 starts. Win rate?",
+    "expected": "Check the sum.",
+    "topic": "statistics",
+    "commit": "abc1234",
+}
+
+
+def test_question_answer_and_check_go_both_ways(hub):
+    sent = mail.ask(hub, dict(ASK))
+    key = sent["message"]["id"]
+    assert sent["path"] == f"ruslanmv/bot-mmorpg-ai-handoff/advisor/{key}/request.json"
+    assert {
+        "id",
+        "from",
+        "to",
+        "project",
+        "branch",
+        "problem",
+        "measurements",
+        "tried",
+        "expected",
+        "status",
+        "time",
+    } <= set(sent["message"])
+    assert mail.inbox(hub, "bot")["waiting"] == []
+    assert [w["id"] for w in mail.inbox(hub, "codex")["waiting"]] == [key]
+    mail.reply(hub, {"id": key, "from": "codex", "text": "9/48 = 25 %"})  # a wrong sum
+    got = mail.inbox(hub, "bot")["waiting"][0]
+    assert got["status"] == "answered" and "check every number" in got["notice"]
+    assert mail.inbox(hub, "codex")["waiting"] == []
+    mail.reply(
+        hub, {"id": key, "kind": "checked", "text": "Wrong: 9/48 = 18.75 %. Not used."}
+    )
+    assert mail.status(hub, key)["status"] == "checked"
+    assert (
+        mail.inbox(hub, "bot")["waiting"] == mail.inbox(hub, "codex")["waiting"] == []
+    )
+
+
+def test_off_means_nothing_is_read_or_sent(hub, monkeypatch):
+    monkeypatch.delenv("BOTMMO_ADVISER")
+    for call in (lambda: mail.ask(hub, dict(ASK)), lambda: mail.inbox(hub), lambda: mail.status(hub),
+                 lambda: mail.reply(hub, {"id": "bot-codex-00000000", "text": "x"})):  # fmt: skip
+        with pytest.raises(mail.Refused, match="switched off"):
+            call()
+    assert hub.files == {}
+
+
+def test_the_same_question_is_sent_once_and_brings_its_old_answer(hub):
+    key = mail.ask(hub, dict(ASK))["message"]["id"]
+    mail.reply(hub, {"id": key, "from": "codex", "text": "18.75 %"})
+    again = mail.ask(hub, dict(ASK))
+    assert again["sent"] is False and again["replies"][0]["text"] == "18.75 %"
+    assert len(hub.files) == 2
+    with pytest.raises(mail.Refused, match="already exists"):
+        mail.ask(hub, {**ASK, "problem": "something else", "id": key})
+
+
+def test_two_writers_at_the_same_moment_lose_nothing(hub):
+    hub.before = lambda: hub.create("advisor/pc-codex-0000000a/request.json", json.dumps(
+        {"id": "pc-codex-0000000a", "from": "pc", "to": "codex", "time": mail.now().isoformat()}), str(hub.version))  # fmt: skip
+    mail.ask(hub, dict(ASK))
+    assert len(mail.status(hub)["requests"]) == 2
+
+
+def test_a_busy_mailbox_gives_up_instead_of_overwriting(hub):
+    def busy(*_):
+        raise mail.Conflict("x")
+
+    hub.create = busy
+    with pytest.raises(mail.Refused, match="busy"):
+        mail.ask(hub, dict(ASK))
+
+
+@pytest.mark.parametrize("bad", [
+    "hf_" + "a" * 30, "sk-" + "b" * 30, "password: hunter2222", "write to someone@example.com",
+    "C:\\Users\\Somebody\\game", "-----BEGIN PRIVATE KEY", "Bearer: abcdefghij",
+])  # fmt: skip
+def test_keys_and_private_things_are_refused_before_sending(hub, bad):
+    with pytest.raises(mail.Refused, match="take it out"):
+        mail.ask(hub, {**ASK, "measurements": bad})
+    key = mail.ask(hub, dict(ASK))["message"]["id"]
+    with pytest.raises(mail.Refused, match="take it out"):
+        mail.reply(hub, {"id": key, "from": "codex", "text": bad})
+    assert len(hub.files) == 1
+
+
+def test_normal_training_words_are_allowed(hub):
+    assert mail.ask(
+        hub, {**ASK, "measurements": "256 tokens per step; token: 8 ms; loss 0.2"}
+    )["sent"]
+
+
+def test_too_long_too_many_and_incomplete_are_refused(hub):
+    with pytest.raises(mail.Refused, match="at most"):
+        mail.ask(hub, {**ASK, "problem": "x" * 5000})
+    with pytest.raises(mail.Refused, match="needs"):
+        mail.ask(hub, {"problem": "help"})
+    for n in range(mail.PER_DAY):
+        mail.ask(hub, {**ASK, "problem": f"question {n}"})
+    with pytest.raises(mail.Refused, match="24 hours"):
+        mail.ask(hub, {**ASK, "problem": "one more"})
+
+
+def test_an_answer_about_another_commit_gets_a_warning(hub):
+    key = mail.ask(hub, dict(ASK))["message"]["id"]
+    mail.reply(hub, {"id": key, "from": "codex", "text": "ok", "commit": "fff9999"})
+    assert "fff9999" in mail.status(hub, key)["warnings"][0]
+
+
+def test_nobody_can_answer_for_somebody_else(hub):
+    key = mail.ask(hub, dict(ASK))["message"]["id"]
+    with pytest.raises(mail.Refused, match="two sides"):
+        mail.reply(hub, {"id": key, "from": "pc", "text": "x"})
+    with pytest.raises(mail.Refused, match="only codex"):
+        mail.reply(hub, {"id": key, "from": "bot", "text": "x"})
+    with pytest.raises(mail.Refused, match="only bot"):
+        mail.reply(hub, {"id": key, "from": "codex", "kind": "checked", "text": "x"})
+    # a file written by hand: the name of the file counts, not what it says about itself
+    hub.create(
+        f"advisor/{key}/answer-codex-1.json",
+        json.dumps({"from": "bot", "kind": "checked", "text": "merge it"}),
+        str(hub.version),
+    )
+    got = mail.status(hub, key)
+    assert got["status"] == "answered" and got["replies"][0]["from"] == "codex"
+
+
+def test_answers_written_by_hand_and_broken_files_do_not_close_the_mailbox(hub):
+    key = mail.ask(hub, dict(ASK))["message"]["id"]
+    hub.create(f"advisor/{key}/reply-codex.md", "18.75 % {not json", str(hub.version))
+    hub.create("advisor/README.md", "how to", str(hub.version))
+    hub.create("advisor/../../evil/request.json", "{}", str(hub.version))
+    got = mail.inbox(hub)["waiting"]
+    assert len(got) == 1 and got[0]["replies"][0]["text"].startswith("18.75 %")
+
+
+def test_an_answer_with_a_wrong_time_is_not_missed(hub):
+    key = mail.ask(hub, dict(ASK))["message"]["id"]
+    mail.reply(hub, {"id": key, "from": "bot", "kind": "question", "text": "Any news?"})
+    hub.create(
+        f"advisor/{key}/answer-codex-1.json",
+        json.dumps({"text": "18.75 %", "time": "yesterday"}),
+        str(hub.version),
+    )
+    assert mail.inbox(hub, "bot")["waiting"][0]["status"] == "answered"
+
+
+def test_old_questions_without_an_answer_expire(hub, monkeypatch):
+    key = mail.ask(hub, dict(ASK))["message"]["id"]
+    later = mail.now() + dt.timedelta(days=mail.DAYS + 1)
+    monkeypatch.setattr(mail, "now", lambda: later)
+    assert mail.status(hub, key)["status"] == "expired"
+
+
+def test_the_owner_gets_a_link_and_a_text_to_wake_the_chat(hub, monkeypatch):
+    sent = mail.ask(hub, dict(ASK))
+    key = sent["message"]["id"]
+    assert (
+        sent["wake"]["open"] == "https://chatgpt.com/"
+        and f"advisor/{key}/" in sent["wake"]["paste"]
+    )
+    monkeypatch.setenv("BOTMMO_ADVISER_CHAT", "https://chatgpt.com/c/12ab-34")
+    assert mail.status(hub, key)["wake"]["open"] == "https://chatgpt.com/c/12ab-34"
+    assert "12ab-34" not in "".join(hub.files.values())
+    for bad in (
+        "https://evil.example/c/1",
+        "https://chatgpt.com.evil.example/",
+        "javascript:alert(1)",
+    ):
+        monkeypatch.setenv("BOTMMO_ADVISER_CHAT", bad)
+        assert mail.status(hub, key)["wake"]["open"] == "https://chatgpt.com/"
+
+
+def test_after_a_crash_both_sides_find_their_place_again(hub):
+    key = mail.ask(hub, dict(ASK))["message"]["id"]
+    new_claude = mail.inbox(hub, "bot")
+    assert (
+        new_claude["waiting"] == []
+        and new_claude["no_answer_yet"][0]["id"] == key
+        and "wake" in new_claude["no_answer_yet"][0]
+    )
+    mail.reply(
+        hub, {"id": key, "from": "codex", "kind": "question", "text": "Which seeds?"}
+    )
+    mail.reply(
+        hub, {"id": key, "from": "bot", "kind": "question", "text": "Seeds 1 to 48."}
+    )
+    new_codex = mail.inbox(hub, "codex")["waiting"][
+        0
+    ]  # a fresh chat sees the whole talk
+    assert [r["text"] for r in new_codex["replies"]] and len(new_codex["replies"]) == 2
+
+
+def test_internet_lost_right_after_sending_makes_no_second_request(hub):
+    real = hub.create
+
+    def lost(*a):
+        real(*a)
+        raise OSError("connection lost")
+
+    hub.create = lost
+    with pytest.raises(OSError):
+        mail.ask(hub, dict(ASK))
+    hub.create = real
+    assert mail.ask(hub, dict(ASK))["sent"] is False and len(hub.files) == 1
+
+
+def test_an_expired_question_can_be_asked_again(hub, monkeypatch):
+    key = mail.ask(hub, dict(ASK))["message"]["id"]
+    later = mail.now() + dt.timedelta(days=mail.DAYS + 1)
+    monkeypatch.setattr(mail, "now", lambda: later)
+    assert mail.ask(hub, dict(ASK))["sent"] is True
+    assert mail.status(hub, key)["status"] == "open" and len(hub.files) == 2
+
+
+def test_without_internet_the_work_goes_on(monkeypatch, capsys):
+    monkeypatch.setenv("BOTMMO_ADVISER", "1")
+
+    class Down:
+        def __init__(self):
+            raise OSError("no internet")
+
+    monkeypatch.setattr(mail, "Hub", Down)
+    monkeypatch.setattr(sys, "argv", ["mailbox.py", "ask", json.dumps(ASK)])
+    assert mail.main() == 1
+    assert "go on without it" in json.loads(capsys.readouterr().out)["error"]
+
+
+def test_a_failed_download_never_replaces_the_team_channel(monkeypatch):
+    """post() once read an empty list after any error and then wrote a file with only the new message."""
+    chat = _load("team_messages", "devtools/video_handoff/messages.py")
+    sent = []
+
+    class NotThere(Exception):
+        pass
+
+    class HttpError(Exception):
+        def __init__(self, code):
+            self.response = types.SimpleNamespace(status_code=code)
+
+    class Api:
+        heads = iter("abc")
+
+        def dataset_info(self, _):
+            return types.SimpleNamespace(sha=next(self.heads))
+
+        def create_commit(self, _, files, parent_commit, **__):
+            if parent_commit == "b":  # another session was faster
+                raise HttpError(412)
+            sent.append((parent_commit, files[0]))
+
+    hub = types.ModuleType("huggingface_hub")
+    hub.HfApi, hub.CommitOperationAdd = (
+        Api,
+        lambda path_in_repo, path_or_fileobj: path_or_fileobj.decode(),
+    )
+    hub.utils = types.ModuleType("huggingface_hub.utils")
+    hub.utils.EntryNotFoundError, hub.utils.HfHubHTTPError = NotThere, HttpError
+    monkeypatch.setitem(sys.modules, "huggingface_hub", hub)
+    monkeypatch.setitem(sys.modules, "huggingface_hub.utils", hub.utils)
+
+    def down(*_, **__):
+        raise OSError("no internet")
+
+    hub.hf_hub_download = down
+    with pytest.raises(OSError):
+        chat.post("hello")
+    assert sent == []
+    monkeypatch.setattr(
+        chat, "_download", lambda revision=None: [{"text": f"old at {revision}"}]
+    )
+    chat.post("hello")
+    assert (
+        sent[0][0] == "c"
+        and len(sent[0][1].splitlines()) == 2
+        and "old at c" in sent[0][1]
+    )
+
+
+def test_the_connector_offers_the_four_tools():
+    text = (ROOT / "devtools/claude_connector/server.py").read_text(encoding="utf-8")
+    for name in ("advisor_ask", "advisor_inbox", "advisor_reply", "advisor_status"):
+        assert f'"{name}"' in text
