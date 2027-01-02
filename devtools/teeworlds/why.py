@@ -13,7 +13,7 @@ import numpy as np
 import torch
 
 from devtools.teeworlds.duel import CHECK, POINTS, PRACTICE, SECONDS, Arena
-from devtools.teeworlds.learn import Net, choose
+from devtools.teeworlds.learn import choose, load
 
 #        who moves, who aims and fires, ticks for one decision
 WAYS = {
@@ -33,8 +33,7 @@ def one(job):
     moves, shoots, hold = WAYS[way]
     g, net = Arena(name, seed), None
     if "net" in (moves, shoots):
-        net = Net(g.obs.shape[1])
-        net.load_state_dict(torch.load(path, weights_only=True), strict=False)
+        net = load(path)
     g.mode[:] = [s != side for s in range(2)]
     g.step(1)
     for _ in range(SECONDS * 50 // hold):

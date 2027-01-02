@@ -1,6 +1,6 @@
 """One neural network learns to duel: first it copies the scripted fighter, then it practises and keeps what works.
 
-    python -m devtools.teeworlds.learn copy  OUT.pt [minutes]
+    python -m devtools.teeworlds.learn copy  OUT.pt [minutes] [wide]     lessons on made-up arenas; wide = numbers in each layer
     python -m devtools.teeworlds.learn play  IN.pt OUT.pt [minutes] [mirror] [made]     practice matches against the scripted fighter and older selves
     python -m devtools.teeworlds.learn test  NET.pt practice|check [first seed]
 """
@@ -50,9 +50,11 @@ def mirror_act(a):
 class Net(nn.Module):
     maps = True  # False: leave the small map out (its weights stay zero)
 
-    def __init__(self, size: int, wide: int = 256):
+    wide = 256
+
+    def __init__(self, size: int):
         super().__init__()
-        size = 146
+        size, wide = 146, Net.wide
         self.a, self.b = nn.Linear(size, wide), nn.Linear(wide, wide)
         self.map1, self.map2 = nn.Conv2d(3, 8, 5, 2), nn.Conv2d(8, 16, 3, 2)
         self.mapa, self.mapv = nn.Linear(16 * 3 * 6 + 2, wide), nn.Linear(16 * 3 * 6 + 2, wide)
@@ -173,8 +175,8 @@ class Crowd:
         return gain, over
 
 
-def worker(k, pipe, size, old_share, flips, made, maps):
-    Net.maps = maps
+def worker(k, pipe, size, old_share, flips, made, maps, wide):
+    Net.maps, Net.wide = maps, wide
     torch.set_num_threads(1)
     torch.manual_seed(k + int(time.time()))
     net, old = Net(size), Net(size)
@@ -217,13 +219,12 @@ def play(src, dst, minutes, flips=False, made=0, maps=True, old_share=0.3, lr=1e
     # first: so many rounds only the judge of the situation learns, then the player too
     Net.maps = maps
     size = Arena(PRACTICE[0], 1).obs.shape[1]
-    net = Net(size)
-    net.load_state_dict(torch.load(src, weights_only=True), strict=False)
+    net = load(src)
     opt = torch.optim.Adam(net.parameters(), lr=lr, eps=1e-5)
     ctx, pipes = mp.get_context("spawn"), []
     for k in range(WORKERS):
         a, b = ctx.Pipe()
-        ctx.Process(target=worker, args=(k, b, size, old_share, flips, made, maps), daemon=True).start()
+        ctx.Process(target=worker, args=(k, b, size, old_share, flips, made, maps, Net.wide), daemon=True).start()
         pipes.append(a)
     past = [{k: v.clone() for k, v in net.state_dict().items()}]
     t0, n, tally, learn = time.time(), 0, np.zeros(4), 0.0
@@ -266,10 +267,18 @@ def play(src, dst, minutes, flips=False, made=0, maps=True, old_share=0.3, lr=1e
     save(net, dst)
 
 
+def load(path):
+    state = torch.load(path, weights_only=True)
+    Net.wide = state["a.weight"].shape[0]
+    net = Net(SEEN)
+    net.load_state_dict(state, strict=False)
+    return net
+
+
 def _lesson(job):
-    k, state, steps = job
+    k, state, steps, Net.wide = job
     torch.set_num_threads(1)
-    c = Crowd(k, 0)
+    c = Crowd(k, 0, made=560)
     net = Net(c.g[0].obs.shape[1])
     if state:
         net.load_state_dict(state)
@@ -285,10 +294,14 @@ def _lesson(job):
         c.step(act)
     X, Y = np.concatenate(X), np.concatenate(Y)
     keep = X[:, 0] > 0
-    return X[keep], Y[keep]
+    X, Y = X[keep], Y[keep]
+    turn = c.rng.random(len(X)) < 0.5  # half of the lessons are seen in a mirror
+    X[turn], Y[turn] = mirror_view(X[turn]), mirror_act(Y[turn])
+    return X[:, :148], X[:, 148:].astype("i1"), Y
 
 
-def copy(dst, minutes):
+def copy(dst, minutes, wide=512):
+    Net.wide = wide
     t0, state, data = time.time(), None, []
     size = Arena(PRACTICE[0], 1).obs.shape[1]
     net = Net(size)
@@ -297,15 +310,18 @@ def copy(dst, minutes):
         for turn in range(99):
             if time.time() - t0 > minutes * 60:
                 break
-            data = (data + pool.map(_lesson, [(100 * turn + k, state, 1500) for k in range(4)], chunksize=1))[-24:]
+            data = (data + pool.map(_lesson, [(100 * turn + k, state, 1500, wide) for k in range(4)], chunksize=1))[-24:]
             X = torch.from_numpy(np.concatenate([d[0] for d in data]))
-            Y = torch.from_numpy(np.concatenate([d[1] for d in data]))
+            M = torch.from_numpy(np.concatenate([d[1] for d in data]))
+            Y = torch.from_numpy(np.concatenate([d[2] for d in data]))
+            for q in opt.param_groups:
+                q["lr"] = 1e-3 * max(0.05, 1 - (time.time() - t0) / (minutes * 60))
             I = torch.stack([Y[:, 0] + 1, Y[:, 1], Y[:, 2], Y[:, 3], Y[:, 4] + 1], 1).long()
             torch.set_num_threads(4)
             hit = np.zeros(6)
             for ep in range(3):
                 for j in torch.randperm(len(X)).split(2048):
-                    z, m, s, _ = net(X[j])
+                    z, m, s, _ = net(torch.cat([X[j], M[j].float()], 1))
                     a = Y[j, 5]
                     off = 1 - (F.normalize(m, dim=1) * torch.stack([a.cos(), a.sin()], 1)).sum(1)
                     loss = sum(F.cross_entropy(p, I[j, k]) for k, p in enumerate(parts(z))) + 3 * off.mean() + 0.1 * (s + 2).pow(2).mean()
@@ -313,7 +329,8 @@ def copy(dst, minutes):
                     loss.backward()
                     opt.step()
                     if ep == 2:
-                        hit += [*[float((p.argmax(1) == I[j, k]).float().mean()) for k, p in enumerate(parts(z))], float(off.mean())]
+                        see = X[j, 100] > 0  # how far the aim is off while it sees the opponent, in degrees (the middle one)
+                        hit += [*[float((p.argmax(1) == I[j, k]).float().mean()) for k, p in enumerate(parts(z))], float(torch.rad2deg(torch.acos((1 - off[see]).clamp(-1, 1))).median())]
             state = {k: v.clone() for k, v in net.state_dict().items()}
             save(net, dst)
             print(turn, len(X), (hit / (len(X) // 2048 + 1)).round(3).tolist(), round((time.time() - t0) / 60, 1), "min", flush=True)
@@ -322,10 +339,8 @@ def copy(dst, minutes):
 def _test(job):
     path, name, seed, side = job
     torch.set_num_threads(1)
-    net = Net(Arena(name, 1).obs.shape[1])
     torch.manual_seed(5)
-    if path != "random":
-        net.load_state_dict(torch.load(path, weights_only=True), strict=False)
+    net = Net(SEEN) if path == "random" else load(path)
 
     def me(obs):
         with torch.no_grad():
@@ -349,7 +364,7 @@ def test(path, maps, first):
 if __name__ == "__main__":
     what, *a = sys.argv[1:]
     if what == "copy":
-        copy(a[0], float(a[1]) if len(a) > 1 else 10)
+        copy(a[0], float(a[1]) if len(a) > 1 else 10, int(a[2]) if len(a) > 2 else 512)
     elif what == "play":
         play(a[0], a[1], float(a[2]) if len(a) > 2 else 60, "mirror" in a, 560 if "made" in a else 0, "nomap" not in a)
     else:
