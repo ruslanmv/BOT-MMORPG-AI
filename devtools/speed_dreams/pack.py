@@ -23,6 +23,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[0] / "play")]
 import final as F  # noqa: E402
 import sd  # noqa: E402
+import windows  # noqa: E402
 from package import build_package  # noqa: E402
 
 REPO = "autoteach-speed-dreams-driver"
@@ -34,6 +35,18 @@ RULE = ("alone on the track, 3 laps, 26 tracks it never practised on (6 of the g
 
 HELLO = """extern "C" int moduleWelcome(const tModWelcomeIn *, tModWelcomeOut *out) { out->maxNbItf = 1; return 0; }
 extern "C" int moduleTerminate() { return 0; }
+// Speed Dreams 2.4.2 makes up extra drivers when a car class has fewer than five. It gives them any driver program, also ours, and then
+// our driver has a made-up name and maybe another car. So at every start we put our own description back.
+static void keepOurName() {
+  std::string ours = std::string(GetDataDir()) + "drivers/botmmo/botmmo.xml", theirs = std::string(GetLocalDir()) + "drivers/botmmo/botmmo.xml";
+  std::ifstream changed(theirs.c_str(), std::ios::binary);
+  if (!changed) return;
+  changed.close();
+  std::ifstream from(ours.c_str(), std::ios::binary);
+  std::string text((std::istreambuf_iterator<char>(from)), std::istreambuf_iterator<char>());
+  if (text.empty()) return;
+  std::ofstream(theirs.c_str(), std::ios::binary | std::ios::trunc) << text;
+}
 """
 
 
@@ -52,12 +65,13 @@ def player_code() -> str:
     change("static void initTrack(int, tTrack *track, void *, void **parm, tSituation *) {", "static void initTrack(int, tTrack *track, void *, void **parm, tSituation *sit) {")
     change("  if (l) laps = atoi(l);\n", "  if (l) laps = atoi(l);\n  else if (sit && sit->_totLaps > 0) laps = sit->_totLaps;\n")
     # both games know this newer way to say hello; the old one only works in 2.3.0
-    change('extern "C" int botmmo(tModInfo *m) {\n  memset(m, 0, 10 * sizeof(tModInfo));', HELLO + 'extern "C" int moduleInitialize(tModInfo *m) {')
+    change('extern "C" int botmmo(tModInfo *m) {\n  memset(m, 0, 10 * sizeof(tModInfo));', HELLO + 'extern "C" int moduleInitialize(tModInfo *m) {\n  keepOurName();')
     change('m[0].name = strdup("botmmo");', 'm[0].name = strdup("BOT-MMORPG-AI");')  # 2.4.2 shows this name to the player
-    return "// SPDX-License-Identifier: GPL-2.0-or-later\n#define TRACE_LEVEL 3\n#include <string>\n" + text
+    text = re.sub(r"\bfar\b", "farthest", text)  # on Windows "far" is an old reserved word
+    return "// SPDX-License-Identifier: GPL-2.0-or-later\n#define TRACE_LEVEL 3\n#include <fstream>\n#include <iterator>\n#include <string>\n" + text
 
 
-def files(folder: Path) -> None:
+def files(folder: Path, windows_too=True) -> None:
     d = folder / "driver"
     d.mkdir(parents=True)
     (d / "botmmo.cpp").write_text(player_code())
@@ -65,18 +79,32 @@ def files(folder: Path) -> None:
     shutil.copy(F.WEIGHTS, d / "driver-weights.txt")
     shutil.copy(sd.SHARE / sd.SETUP, d / "car-setup.xml")  # by the game's simplix driver: other game versions do not bring it
     shutil.copy(HERE / "install.py", folder / "install.py")
-    (folder / "READ-ME-FIRST.txt").write_text(STEPS)
+    if windows_too:
+        windows.build(d / "botmmo.cpp", d / "windows/botmmo.dll")
+        bat = (HERE / "install-windows.bat").read_text().replace("\n", "\r\n")
+        for name in ("INSTALL-windows.bat", "REMOVE-windows.bat"):  # the same file, its name says what to do
+            (folder / name).write_text(bat, newline="")
+    (folder / "READ-ME-FIRST.txt").write_text(STEPS.replace("\n", "\r\n"), newline="")
 
 
 STEPS = """BOT-MMORPG-AI drives Speed Dreams
 
-1. Get the free game Speed Dreams 2.4.2 for Ubuntu or Debian: https://www.speed-dreams.net (the two .deb files, not AppImage or Flatpak).
-   In the game, download the car Boxer 96 and some tracks.
-2. Unpack this folder, open a terminal in it and type:   sudo python3 install.py
-3. Start the game: Race > Quick Race > Configure. Pick the driver BOT-MMORPG-AI.
-4. Press Start and watch it drive. Take a driver of the game too, and see who is faster.
+WINDOWS
+1. Get the free game Speed Dreams 2.4.2: https://www.speed-dreams.net ("Windows installer").
+   In the game, download the car Boxer 96 and some tracks. Then close the game.
+2. Unpack this whole zip into a folder.
+3. Right-click INSTALL-windows.bat and choose "Run as administrator".
+   Windows may warn you because the file is from the internet. You can read the file first: it only copies four files into the game's folder.
+4. Start the game: Race > Quick Race > Configure. Pick the driver BOT-MMORPG-AI and press Start.
+To take it out again: right-click REMOVE-windows.bat, "Run as administrator".
 
-Take it out again:   sudo python3 install.py --remove
+LINUX (Ubuntu, Debian)
+1. Get Speed Dreams 2.4.2 as the two .deb files, not AppImage or Flatpak. In the game, download the car Boxer 96 and some tracks.
+2. Unpack this folder, open a terminal in it and type:   sudo python3 install.py
+3. Start the game: Race > Quick Race > Configure. Pick the driver BOT-MMORPG-AI and press Start.
+To take it out again:   sudo python3 install.py --remove
+
+Take a driver of the game too, and see who is faster.
 
 It drives alone on the track. It did not learn to overtake, so it can bump into other cars. Best on asphalt circuits, in dry weather.
 Free software, GPL-2.0 or later. The source is in driver/botmmo.cpp. The game is not included.
@@ -88,7 +116,7 @@ def attempt(track="circuit/espie") -> dict:
     cat, name = track.split("/")
     with tempfile.TemporaryDirectory(prefix="sd-try-") as t:
         t = Path(t)
-        files(t / "pack")
+        files(t / "pack", windows_too=False)
         game = t / "game"
         for sub in ("share", "lib64"):  # a copy with links to the big folders, without our practice driver
             (game / sub / "games").mkdir(parents=True)
@@ -162,7 +190,7 @@ def main() -> int:
         observation={"state": "its own car and the shape of the road, from the game's robot interface (no pictures)"},
         action_space=[{"name": "steer", "range": [-1, 1]}, {"name": "gas", "range": [0, 1]}, {"name": "brake", "range": [0, 1]}, {"name": "gear", "values": ["automatic"]}],
         safety={"local_only": True, "online": "a single-player game on your own computer"}, rerun="python3 install.py",
-        requirements={"game": "Speed Dreams 2.3.0 or 2.4.2 on Linux (free, speed-dreams.net) and g++"}, doc="docs/speed-dreams-task.md",
+        requirements={"game": "Speed Dreams 2.4.2 on Windows, or 2.3.0 / 2.4.2 on Linux with g++ (free, speed-dreams.net)"}, doc="docs/speed-dreams-task.md",
         extra_evidence={"finished": f"{v['finished']}/26", "game_tracks_won": f"{v['game_tracks_won']}/6", "new_tracks_won": f"{v['new_roads_won']}/20",
                         "faster_than_all_three": f"{best}/26", "later_drives_lombaro": "13 of 16 finished", "final_logs": "final-test/final.json"},
     )  # fmt: skip
@@ -172,10 +200,10 @@ def main() -> int:
     table = "\n".join(f"| {r['track'].split('/')[1]}{' (new)' if '/gen-' in r['track'] else ''} | **{r['ours']:.1f}** | {format(r['before'], '.1f') if r['before'] else 'did not finish'} | "
                       + " | ".join(f"{r['game'][g]:.1f}" if r["game"].get(g) else "did not finish" for g in ("simplix_sc", "dandroid_sc", "shadow_sc")) + " |" for r in rows)  # fmt: skip
     (out / "README.md").write_text(f"""---
-title: "Speed Dreams race driver (Linux only)"
+title: "Speed Dreams race driver"
 game_name: "Speed Dreams"
 game_genre: racing
-summary: "Linux only. Drives a whole race by itself, and is often faster than the game's own drivers."
+summary: "Drives a whole race by itself, and is often faster than the game's own drivers."
 score: "finished 26 of 26 new tracks, faster than all 3 game drivers on {best}"
 license: gpl-2.0
 tags:
@@ -185,10 +213,11 @@ tags:
   - bot
   - racing
   - linux
+  - windows
 ---
 # 🏎️ AutoTeach · Speed Dreams race driver (runnable)
 
-> 🐧 **Linux only for now.** It needs the Ubuntu or Debian version of the game. Windows is not ready yet.
+> 🪟 **Windows** and 🐧 **Linux** (Ubuntu or Debian).
 
 > 🎮 **Runnable:** this AI really drives the whole race by itself.
 > 🧠 Half learned, half code: {HOW}
@@ -196,14 +225,26 @@ tags:
 
 Game: **[Speed Dreams](https://www.speed-dreams.net/)**, a free 3D racing game. The game is not included here.
 
-## Try it (Linux)
+## Try it on Windows
+
+1. Get the free game **Speed Dreams 2.4.2** ("Windows installer").
+2. In the game, download the car **Boxer 96** and some tracks. Close the game.
+3. Unpack the whole `bot.zip` into a folder. Right-click `INSTALL-windows.bat` → **Run as administrator**. It copies four files into the game's folder, nothing else.
+4. In the game: **Race → Quick Race → Configure**, pick the driver **BOT-MMORPG-AI**, press Start.
+
+`REMOVE-windows.bat` takes it out again.
+
+## Try it on Linux
 
 1. Get the free game **Speed Dreams 2.4.2** for Ubuntu or Debian (the two `.deb` files: nothing can be added to the AppImage or Flatpak).
 2. In the game, download the car **Boxer 96** and some tracks.
 3. Unpack `bot.zip`, open a terminal there and type `sudo python3 install.py`.
 4. In the game: **Race → Quick Race → Configure**, pick the driver **BOT-MMORPG-AI**, press Start.
 
-`sudo python3 install.py --remove` takes it out again. A small warning: we have not clicked through the game's own menus in 2.4.2, we started the races by command.
+`sudo python3 install.py --remove` takes it out again. 
+
+**What we have not tried:** we started the races by command, not through the game's menus. The Windows version was raced in the real Windows game on a Linux
+computer (with Wine), not yet on a Windows PC.
 
 ## Score: the final test (run once)
 
@@ -227,7 +268,7 @@ Seconds for 3 laps:
 
 ## Files
 
-- `bot.zip`: driver source, its learned numbers, its car setup (from the game's simplix driver, by Wolf-Dieter Beelitz, GPL) and the installer (sha256 `{sha}`).
+- `bot.zip`: driver source, the ready-made Windows driver (`botmmo.dll`, built from that source), its learned numbers, its car setup (from the game's simplix driver, by Wolf-Dieter Beelitz, GPL) and the installer (sha256 `{sha}`).
 - `play_manifest.json`, `final-test/final.json`: every result of the final test.
 - `evidence.mp4`: our AI driving the final-test track Inuksuk. One test drive, driven again for the film with the same result; three parts of it.
 

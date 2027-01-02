@@ -64,13 +64,15 @@ def test_a_missing_piece_changes_nothing(pack, tmp_path):
 def test_only_a_passed_and_unchanged_driver_is_packed(monkeypatch):
     for d in ("devtools/torcs", "devtools/play", "devtools/speed_dreams"):
         monkeypatch.syspath_prepend(str(ROOT / d))
-    for m in ("final", "sd", "tracks", "package", "pack"):
+    for m in ("final", "sd", "tracks", "package", "windows", "pack"):
         monkeypatch.delitem(sys.modules, m, raising=False)
     import pack as P
 
     assert json.loads(P.F.RESULT.read_text())["verdict"]["passed"] is True
     code = P.player_code()
     assert "driver-weights.txt" in code and "drivers/bt/2" not in code
+    start = code.split("int moduleInitialize", 1)[1]
+    assert "keepOurName();" in start[:60]  # 2.4.2 gives our driver to made-up opponents
     assert "10 * sizeof(tModInfo)" not in code  # this crashed 2.4.2
-    for m in ("final", "sd", "tracks", "package", "pack"):
+    for m in ("final", "sd", "tracks", "package", "windows", "pack"):
         sys.modules.pop(m, None)
