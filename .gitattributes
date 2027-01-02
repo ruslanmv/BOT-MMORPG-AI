@@ -29,3 +29,9 @@ devtools/dust_racing/*.json text eol=lf
 # The training plan and evaluation pins are also reviewed byte for byte.
 docs/neural-students-task.md text eol=lf
 devtools/play/neural_freeze.json text eol=lf
+
+docs/blobby-volley-task.md text eol=lf
+docs/blobby-volley-v2-task.md text eol=lf
+docs/blobby-volley-v3-task.md text eol=lf
+devtools/blobby_volley/*.cpp text eol=lf
+devtools/blobby_volley/*.json text eol=lf

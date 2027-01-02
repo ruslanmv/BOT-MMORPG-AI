@@ -5,6 +5,11 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
+if __name__ == "__main__" and sys.argv[1:2] == ["eligibility"]:
+    from devtools.game_factory.eligibility import main as preflight
+
+    raise SystemExit(preflight(sys.argv[2:]))
+
 from devtools.game_factory.cli import main  # noqa: E402
 
 if __name__ == "__main__":

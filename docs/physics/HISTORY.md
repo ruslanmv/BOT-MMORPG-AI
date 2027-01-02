@@ -4,7 +4,15 @@ Made by `python docs/physics/log.py build` from the files in `entries/`. Do not 
 
 | Date | Result | In short |
 |---|---|---|
+| 2027-01-02 | ❌ did not help | [The attack student won 8/48. One stock opponent failed to serve in a separate idle receiver check.](entries/2027-01-02-chatgpt-volley-attack.md) |
+| 2026-12-31 | ✅ helped | [Risk pricing reached 47/60 goals with 4 falls versus 18 and 6 for Blocked. Wall contacts rose to 53.](entries/2026-12-31-chatgpt-minimap-confidence-and-risk-in-practice.md) |
+| 2026-12-31 | ✅ helped | [A model trained in 8×8 rooms solved 40/40 new small rooms and 40/40 larger ones with a full map.](entries/2026-12-31-chatgpt-minigrid-doorkey.md) |
+| 2026-12-31 | ✅ helped | [Measure the camera cone against the map and steer toward the road interior.](entries/2026-12-31-chatgpt-forward-camera-on-a-recorded-route.md) |
+| 2026-12-31 | 📐 found out | [The neural pool player made 219 of 240 shots. Smallest cut alone made 215.](entries/2026-12-31-chatgpt-foobillard.md) |
+| 2026-12-31 | 📐 found out | [The five-ball student made 256/300. The same calls at medium power made 240.](entries/2026-12-31-chatgpt-five-ball.md) |
+| 2026-12-31 | ✅ helped | [The action student made a pickaxe on 19/20 new worlds, tying the teacher. Both died once.](entries/2026-12-31-chatgpt-crafter-learned-actions.md) |
 | 2026-12-31 | ✅ helped | [The hybrid player crafted a wooden pickaxe in 40/40 worlds. The blind gatherer managed 22/40.](entries/2026-12-31-chatgpt-crafter-first-pickaxe.md) |
+| 2026-12-31 | 📐 found out | [Nine recorded areas gave 156/173 stall warnings and 250/3,750 false alarms.](entries/2026-12-31-chatgpt-area-errors-from-recorded-walks.md) |
 | 2026-12-29 | ✅ helped | [Trying moves ahead in a saved football game: 70:0 goals instead of 18:3](entries/2026-12-29-studio-planning-with-saved-game.md) |
 | 2026-12-29 | 📐 found out | [Playing every game perfectly: impossible. One kind of game, with memory and retries: possible](entries/2026-12-29-studio-is-it-solvable.md) |
 | 2026-12-29 | 📐 found out | [Football repeats exactly, but a small mistake grows to 6 m in 5 seconds](entries/2026-12-29-studio-football-repeatable.md) |

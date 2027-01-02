@@ -1,4 +1,4 @@
-"""Private, offline model factory for pool shots and driving."""
+"""Private, offline model factory for pool shots, driving and volleyball."""
 
 from __future__ import annotations
 
@@ -24,6 +24,13 @@ PLAY_BACKEND = tuple(
     for name in ("adapter", "api", "packages", "play", "factory_preview")
 )
 PLAY_SOURCES = {
+    "blobby_volley": (
+        "src/bot_mmorpg/plugins/gameplay/games/blobby_volley.py",
+        "src/bot_mmorpg/plugins/gameplay/volley_driver.py",
+        "src/bot_mmorpg/plugins/gameplay/volley_render.py",
+        "devtools/blobby_volley/app_check.py",
+        "tauri-ui/js/factorypreview.js",
+    ),
     "dust_racing": (
         "src/bot_mmorpg/plugins/gameplay/games/dust_racing.py",
         "src/bot_mmorpg/plugins/gameplay/dust_driver.py",
@@ -41,6 +48,15 @@ PLAY_SOURCES = {
         "devtools/foobillard/app_check.py",
     ),
 }
+PLAY_SOURCES["blobby_volley_v2"] = PLAY_SOURCES["blobby_volley"] + (
+    "src/bot_mmorpg/plugins/gameplay/volley_second.py",
+    "src/bot_mmorpg/plugins/gameplay/volley_attack.py",
+)
+PLAY_SOURCES["blobby_volley_v3"] = PLAY_SOURCES["blobby_volley"] + (
+    "src/bot_mmorpg/plugins/gameplay/volley_second.py",
+    "src/bot_mmorpg/plugins/gameplay/volley_third.py",
+    "src/bot_mmorpg/plugins/gameplay/volley_return.py",
+)
 RALLY = "trigger_rally"
 RALLY_REPORT = "82e30d759b225c2277fb52934c7546b78e3020ebe40a4251c1537d723f5b6db8"
 STAGES = (
@@ -470,7 +486,19 @@ def main():
         "instead. Its benchmark checks archived development results only.",
     )
     parser.add_argument("stage", choices=(*STAGES, "drive", "trace"))
-    parser.add_argument("game", choices=sorted((*GAMES, RALLY, "dust_racing")))
+    parser.add_argument(
+        "game",
+        choices=sorted(
+            (
+                *GAMES,
+                RALLY,
+                "dust_racing",
+                "blobby_volley",
+                "blobby_volley_v2",
+                "blobby_volley_v3",
+            )
+        ),
+    )
     parser.add_argument(
         "--output", type=Path, help="MP4 for prepare-video trigger_rally"
     )
@@ -494,7 +522,22 @@ def main():
             if a.stage not in STAGES:
                 parser.error(f"{a.stage} is only for trigger_rally")
             work = a.work or ROOT / ".dev-data" / "factory"
-            if a.game == "dust_racing":
+            if a.game == "blobby_volley_v3":
+                from devtools.blobby_volley import third
+                from devtools.blobby_volley.stages import VolleyFactory
+
+                factory = VolleyFactory(third, work, a.app_root)
+            elif a.game == "blobby_volley_v2":
+                from devtools.blobby_volley import second
+                from devtools.blobby_volley.stages import VolleyFactory
+
+                factory = VolleyFactory(second, work, a.app_root)
+            elif a.game == "blobby_volley":
+                from devtools.blobby_volley import pilot as volley
+                from devtools.blobby_volley.stages import VolleyFactory
+
+                factory = VolleyFactory(volley, work, a.app_root)
+            elif a.game == "dust_racing":
                 from devtools.dust_racing import pilot as dust
                 from devtools.dust_racing.stages import DustFactory
 

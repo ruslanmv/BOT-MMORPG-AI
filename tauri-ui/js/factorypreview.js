@@ -25,7 +25,7 @@
     button.className = "ms-btn " + (stop ? "ms-btn--stop" : "ms-btn--play");
     button.textContent = stop ? "■ Stop" : own() && state.state === "finished" ? "▶ Play again" : "▶ Play";
     const img = own() && (state.live?.image || state.game?.image);
-    frame.hidden = typeof img !== "string" || !img.startsWith("data:image/png;base64,");
+    frame.hidden = typeof img !== "string" || !/^data:image\/(png|jpeg);base64,/.test(img);
     if (!frame.hidden && frame.getAttribute("src") !== img) frame.src = img;
     const label = running() && !own() ? "Finish your other game first."
       : !own() ? "" : state.state === "stopped" ? "Stopped."
@@ -39,11 +39,19 @@
     const id = ++revision;
     clearTimeout(timer);
     try {
+      const started = performance.now();
       const current = await api("status");
       if (id !== revision) return;
       state = current;
       show();
-      if (running()) timer = setTimeout(poll, own() ? 90 : 1000);
+      if (running()) {
+        // Count frame transfer time in the live match interval. No overlapping polls.
+        const match = own() && [
+          "factory-blobby_volley", "factory-blobby_volley_v2", "factory-blobby_volley_v3",
+        ].includes(state.policy_id);
+        const delay = match ? Math.max(10, 100 - (performance.now() - started)) : own() ? 90 : 1000;
+        timer = setTimeout(poll, delay);
+      }
     } catch (_) {
       if (id !== revision) return;
       message.textContent = "Trying to reconnect…";
