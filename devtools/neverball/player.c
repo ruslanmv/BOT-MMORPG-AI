@@ -74,18 +74,19 @@ static void step(float wx, float wz)      /* (wx, wz): where the ball should be 
 }
 
 /* ---- map of the floor ---- */
-struct node { float y, ny, cost; int cx, cz, next; };
+struct node { float y, ny, cost; int cx, cz, next, mov; };
 static struct node *nd; static int nn, ncap;
-static int *col, *wall, W, H; static float *pen; static float CELL = 0.125f, X0, Z0;
+static int *col, *wall, *tele, W, H; static float *pen; static float CELL = 0.125f, X0, Z0;
 static float *field; static int *rhead, *rnext, *rto; static float *rcost; static int re, recap;
 static float br;
 
+static int mapping;
 static int add_node(int cx, int cz, float y, float ny)
 {
     int i;
     for (i = col[cz * W + cx]; i >= 0; i = nd[i].next) if (fabsf(nd[i].y - y) < 0.08f) return i;
     if (nn == ncap) { ncap = ncap ? ncap * 2 : 65536; nd = realloc(nd, ncap * sizeof *nd); }
-    nd[nn].y = y; nd[nn].ny = ny; nd[nn].cx = cx; nd[nn].cz = cz; nd[nn].cost = 1; nd[nn].next = col[cz * W + cx];
+    nd[nn].y = y; nd[nn].ny = ny; nd[nn].cx = cx; nd[nn].cz = cz; nd[nn].cost = 1; nd[nn].mov = mapping; nd[nn].next = col[cz * W + cx];
     col[cz * W + cx] = nn;
     return nn++;
 }
@@ -95,17 +96,18 @@ static void edge(int a, int b, float c)   /* from a to b */
     rto[re] = a; rcost[re] = c; rnext[re] = rhead[b]; rhead[b] = re++;
 }
 
-static int offsets(int bi, float out[64][3])  /* places a moving body visits */
+#define NOFF 160
+static int offsets(int bi, float out[NOFF][3])  /* places a moving body visits */
 {
     const struct b_body *bp = vary.base->bv + bi;
     int n = 0, pi = bp->pi, k, i;
     if (pi < 0) { memset(out[0], 0, 12); return 1; }
-    for (k = 0; k < 14 && pi >= 0 && n < 60; k++) {
+    for (k = 0; k < 14 && pi >= 0 && n < NOFF - 4; k++) {
         const struct b_path *p = vary.base->pv + pi, *q = vary.base->pv + p->pi;
         float d[3]; int m;
         v_sub(d, q->p, p->p);
-        m = (int) (v_len(d) / 1.0f) + 1; if (m > 12) m = 12;
-        for (i = 0; i < m && n < 60; i++) { v_mad(out[n], p->p, d, (float) i / m); n++; }
+        m = (int) (v_len(d) / 0.4f) + 1; if (m > 50) m = 50;
+        for (i = 0; i < m && n < NOFF - 4; i++) { v_mad(out[n], p->p, d, (float) i / m); n++; }
         pi = p->pi;
         if (pi == bp->pi) break;
     }
@@ -125,7 +127,7 @@ static int inside(const struct b_lump *lp, const float p[3], float r)
 static void build_map(void)
 {
     struct s_base *b = vary.base;
-    float lo[3] = { 1e9, 1e9, 1e9 }, hi[3] = { -1e9, -1e9, -1e9 }, off[64][3], p[3];
+    float lo[3] = { 1e9, 1e9, 1e9 }, hi[3] = { -1e9, -1e9, -1e9 }, off[NOFF][3], p[3];
     int bi, li, i, k, o, cx, cz, dx, dz;
     br = vary.uv->r;
     for (bi = 0; bi < b->bc; bi++) { int n = offsets(bi, off);
@@ -135,7 +137,7 @@ static void build_map(void)
     while ((hi[0] - lo[0] + 2) / CELL * ((hi[2] - lo[2] + 2) / CELL) > 1.2e5) CELL *= 1.25f;
     W = (int) ((hi[0] - lo[0] + 2) / CELL) + 1; H = (int) ((hi[2] - lo[2] + 2) / CELL) + 1;
     col = malloc(W * H * sizeof (int)); for (i = 0; i < W * H; i++) col[i] = -1;
-    for (bi = 0; bi < b->bc; bi++) { int n = offsets(bi, off);
+    for (bi = 0; bi < b->bc; bi++) { int n = offsets(bi, off); mapping = n > 1;
         for (o = 0; o < n; o++) for (li = 0; li < b->bv[bi].lc; li++) {
             struct b_lump *lp = b->lv + b->bv[bi].l0 + li; float l[3] = { 1e9, 1e9, 1e9 }, h[3] = { -1e9, -1e9, -1e9 };
             if (lp->fl & L_DETAIL) continue;
@@ -156,37 +158,47 @@ static void build_map(void)
             for (cz = MAX(0, (int) ((l[2] - br - Z0) / CELL)); cz < H && Z0 + cz * CELL <= h[2] + br; cz++)
                 for (cx = MAX(0, (int) ((l[0] - br - X0) / CELL)); cx < W && X0 + cx * CELL <= h[0] + br; cx++)
                     for (j = col[cz * W + cx]; j >= 0; j = nd[j].next) {
-                        if (bad[j] || nd[j].y > h[1] + 0.01f || nd[j].y + 2 * br / nd[j].ny < l[1]) continue;
+                        if (bad[j] == 1 || nd[j].y > h[1] + 0.01f || nd[j].y + 2 * br / nd[j].ny < l[1]) continue;
                         p[0] = X0 + (cx + 0.5f) * CELL; p[2] = Z0 + (cz + 0.5f) * CELL; p[1] = nd[j].y + br / nd[j].ny + 0.03f;
-                        if (inside(lp, p, br * 0.55f)) bad[j] = 1;
+                        if (inside(lp, p, br * 0.55f)) { if (h[1] - nd[j].y < 0.6f) { if (!bad[j]) bad[j] = 2; } else bad[j] = 1; }
                     } } }
       wall = malloc(W * H * sizeof (int)); for (i = 0; i < W * H; i++) wall[i] = -1;
-      for (i = 0; i < W * H; i++) { int *q = col + i; while (*q >= 0) if (bad[*q]) { int w = *q; *q = nd[w].next; nd[w].next = wall[i]; wall[i] = w; } else q = &nd[*q].next; }
-      for (i = 0; i < nn; i++) if (bad[i]) nd[i].ny = 0;
+      for (i = 0; i < W * H; i++) { int *q = col + i; while (*q >= 0) if (bad[*q] == 1) { int w = *q; *q = nd[w].next; nd[w].next = wall[i]; wall[i] = w; } else q = &nd[*q].next; }
+      for (i = 0; i < nn; i++) if (bad[i] == 1) nd[i].ny = 0; else if (bad[i]) nd[i].cost = 12;   /* low ridge or step: possible, not nice */
       free(bad); }
     /* near an edge a step costs more */
     for (i = 0; i < nn; i++) { int miss = 0; if (nd[i].ny == 0) continue;
         for (dz = -2; dz <= 2; dz++) for (dx = -2; dx <= 2; dx++) { int es = MAX(1, (int) (0.25f / CELL + 0.5f)), x = nd[i].cx + dx * es, z = nd[i].cz + dz * es, j, ok = 0;
             if (x >= 0 && z >= 0 && x < W && z < H) for (j = col[z * W + x]; j >= 0; j = nd[j].next) if (fabsf(nd[j].y - nd[i].y) < 1.0f) ok = 1;
             miss += !ok; }
-        nd[i].cost = 1 + num[N_EDGE] * miss / 12.0f; }
+        nd[i].cost += num[N_EDGE] * miss / 12.0f; }
+    tele = malloc(nn * sizeof (int)); for (i = 0; i < nn; i++) { tele[i] = -1;
+        for (k = 0; k < vary.base->jc; k++) { struct b_jump *jp = vary.base->jv + k; float ax = X0 + (nd[i].cx + .5f) * CELL - jp->p[0], az = Z0 + (nd[i].cz + .5f) * CELL - jp->p[2];
+            if (sqrtf(ax * ax + az * az) < MAX(CELL, jp->r - br) && fabsf(nd[i].y - jp->p[1]) < 1.0f) tele[i] = k; } }
     rhead = malloc(nn * sizeof (int)); field = malloc(nn * sizeof (float)); pen = calloc(nn, sizeof (float)); for (i = 0; i < nn; i++) rhead[i] = -1;
     for (i = 0; i < nn; i++) { if (nd[i].ny == 0) continue;
-        for (dz = -1; dz <= 1; dz++) for (dx = -1; dx <= 1; dx++) { int x = nd[i].cx + dx, z = nd[i].cz + dz, j, below = -1, hit = 0, r; float d = CELL * ((dx && dz) ? 1.414f : 1);
+        if (nd[i].mov) { int j, up = -1;   /* a lift carries it up and down */
+            for (j = col[nd[i].cz * W + nd[i].cx]; j >= 0; j = nd[j].next) if (nd[j].mov && nd[j].y > nd[i].y + 0.01f && (up < 0 || nd[j].y < nd[up].y)) up = j;
+            if (up >= 0 && nd[up].y - nd[i].y < 0.6f) { edge(i, up, 1.5f * (nd[up].y - nd[i].y)); edge(up, i, 1.5f * (nd[up].y - nd[i].y)); } }
+        for (dz = -1; dz <= 1; dz++) for (dx = -1; dx <= 1; dx++) { int x = nd[i].cx + dx, z = nd[i].cz + dz, j, below = -1, above = -1, hit = 0, r; float d = CELL * ((dx && dz) ? 1.414f : 1);
             if ((!dx && !dz) || x < 0 || z < 0 || x >= W || z >= H) continue;
             for (j = col[z * W + x]; j >= 0; j = nd[j].next) { float dy = nd[j].y - nd[i].y, ny = MIN(nd[i].ny, nd[j].ny), sl = sqrtf(1 - ny * ny) / ny;
                 if (dy <= d * sl * 1.1f + 0.05f && dy >= -d * sl * 1.1f - 0.12f) { edge(i, j, d * (nd[i].cost + nd[j].cost) / 2 + (dy > 0 ? num[N_UP] * dy : 0.0f)); hit = 1; }
+                else if (dy > 0 && dy < 1.3f) { if (above < 0 || nd[j].y < nd[above].y) above = j; }
                 else if (dy < 0 && (below < 0 || nd[j].y > nd[below].y)) below = j; }
             if (hit) continue;
+            for (r = 2; above < 0 && below < 0 && r <= (int) (br * 0.6f / CELL) + 2; r++) { int xx = nd[i].cx + dx * r, zz = nd[i].cz + dz * r; if (xx < 0 || zz < 0 || xx >= W || zz >= H) break;
+                for (j = col[zz * W + xx]; j >= 0; j = nd[j].next) { float dy = nd[j].y - nd[i].y; if (dy > 0.05f && dy < 1.3f && (above < 0 || nd[j].y < nd[above].y)) above = j; } }
+            if (above >= 0) edge(i, above, d * nd[i].cost + (nd[above].y - nd[i].y < 0.3f ? 3 : 15 + 20 * (nd[above].y - nd[i].y)));   /* up a step: with speed */
             for (j = wall[z * W + x]; j >= 0; j = nd[j].next) if (fabsf(nd[j].y - nd[i].y) < 0.6f) hit = 1;
             if (hit) continue;   /* a wall, not a gap */
-            if (below >= 0) edge(i, below, d * nd[i].cost + 1.0f + 0.5f * (nd[i].y - nd[below].y));
+            if (below >= 0) { float h = nd[i].y - nd[below].y; edge(i, below, d * nd[i].cost + (h < 0.6f ? 1 + h : 6 + 3 * h)); }   /* a big drop: no way back */
             else for (r = 2; r <= (int) (2.5f / CELL); r++) { /* over a gap */
                 int xx = nd[i].cx + dx * r, zz = nd[i].cz + dz * r, t = -1; if (xx < 0 || zz < 0 || xx >= W || zz >= H) break;
                 for (j = wall[zz * W + xx]; j >= 0; j = nd[j].next) if (fabsf(nd[j].y - nd[i].y) < 0.6f) hit = 1;
                 if (hit) break;
-                for (j = col[zz * W + xx]; j >= 0; j = nd[j].next) if (nd[j].y <= nd[i].y + 0.02f && (t < 0 || nd[j].y > nd[t].y)) t = j;
-                if (t >= 0) { edge(i, t, d * r * 8 + 10.0f + 0.5f * (nd[i].y - nd[t].y)); break; } }
+                for (j = col[zz * W + xx]; j >= 0; j = nd[j].next) if (nd[j].y <= nd[i].y + 0.5f && (t < 0 || nd[j].y > nd[t].y)) t = j;
+                if (t >= 0) { edge(i, t, d * r * 8 + 10.0f + (nd[t].y > nd[i].y ? 20 : -0.5f) * (nd[t].y - nd[i].y)); break; } }
         } }
 }
 
@@ -204,9 +216,11 @@ static void hup(int i) { int v = heap[i]; while (i && field[heap[(i - 1) / 2]] >
 static void hdown(int i) { int v = heap[i], c; while ((c = 2 * i + 1) < hn) { if (c + 1 < hn && field[heap[c + 1]] < field[heap[c]]) c++; if (field[heap[c]] >= field[v]) break; heap[i] = heap[c]; hpos[heap[i]] = i; i = c; } heap[i] = v; hpos[v] = i; }
 static void relax(int v, float d) { if (d < field[v]) { field[v] = d; if (hpos[v] < 0) { heap[hn] = v; hpos[v] = hn++; } hup(hpos[v]); } }
 
+static float tg[600][3]; static int tn;
 static void target(const float p[3], float r, float up, float down)
 {
     int cx = (int) ((p[0] - X0) / CELL), cz = (int) ((p[2] - Z0) / CELL), R = MAX(1, (int) (r / CELL)), dx, dz, j;
+    if (tn < 600) { v_cpy(tg[tn], p); tn++; }
     for (dz = -R; dz <= R; dz++) for (dx = -R; dx <= R; dx++) { int x = cx + dx, z = cz + dz, t = -1; if (x < 0 || z < 0 || x >= W || z >= H) continue;
         for (j = col[z * W + x]; j >= 0; j = nd[j].next) if (nd[j].y <= p[1] + up && nd[j].y > p[1] - down && (t < 0 || nd[j].y > nd[t].y)) t = j;
         if (t >= 0) relax(t, CELL * sqrtf(dx * dx + dz * dz)); }
@@ -217,21 +231,23 @@ static void make_field(void)
 {
     int i, e;
     if (!heap) { heap = malloc((nn + 1) * sizeof (int)); hpos = malloc((nn + 1) * sizeof (int)); }
-    for (i = 0; i < nn; i++) { field[i] = 1e9; hpos[i] = -1; } hn = 0;
+    for (i = 0; i < nn; i++) { field[i] = 1e9; hpos[i] = -1; } hn = 0; tn = 0;
     if (sw_mode) for (i = 0; i < vary.xc; i++) { if (vary.xv[i].f == vary.xv[i].base->f) target(vary.xv[i].base->p, vary.xv[i].base->r * 0.5f, 0.3f, 1.5f); }
     else if (goal_mode) for (i = 0; i < vary.base->zc; i++) target(vary.base->zv[i].p, MAX(0.3f, vary.base->zv[i].r - br), 0.3f, 1.0f);
     else for (i = 0; i < vary.hc; i++) if (vary.hv[i].t == ITEM_COIN) target(vary.hv[i].p, 0.25f, 0.2f, 1.5f);
     for (;;) { int v; float d; 
         if (!hn) break;
         v = heap[0]; heap[0] = heap[--hn]; if (hn) { hpos[heap[0]] = 0; hdown(0); } hpos[v] = -2; d = field[v];
-        for (e = rhead[v]; e >= 0; e = rnext[e]) if (hpos[rto[e]] != -2) relax(rto[e], d + rcost[e] + pen[rto[e]]);
-        for (i = 0; i < vary.base->jc; i++) { struct b_jump *jp = vary.base->jv + i; float q[3]; int t = floor_at(jp->q[0], jp->q[1], jp->q[2]); /* teleporter that leads here */
-            if (t == v) { int cx, cz, R = (int) (jp->r / CELL) + 1; v_cpy(q, jp->p);
-                for (cz = -R; cz <= R; cz++) for (cx = -R; cx <= R; cx++) if (CELL * sqrtf(cx * cx + cz * cz) <= MAX(CELL, jp->r - br)) {
-                    int s = floor_at(q[0] + cx * CELL, q[1] + 0.2f, q[2] + cz * CELL); if (s >= 0 && hpos[s] != -2 && q[1] - nd[s].y < 1.5f) relax(s, d + 2); } } }
+        for (e = rhead[v]; e >= 0; e = rnext[e]) if (hpos[rto[e]] != -2 && (tele[v] < 0 || tele[rto[e]] == tele[v])) relax(rto[e], d + rcost[e] + pen[rto[e]]);
+        for (i = 0; i < vary.base->jc; i++) { struct b_jump *jp = vary.base->jv + i; int c, z, t = floor_at(jp->q[0], jp->q[1], jp->q[2]), R = (int) (jp->r / CELL) + 2;
+            if (t != v) continue;   /* a teleporter that leads here: whoever rolls in from outside arrives here */
+            for (z = (int) ((jp->p[2] - Z0) / CELL) - R; z <= (int) ((jp->p[2] - Z0) / CELL) + R; z++) for (c = (int) ((jp->p[0] - X0) / CELL) - R; c <= (int) ((jp->p[0] - X0) / CELL) + R; c++) {
+                int k; if (c < 0 || z < 0 || c >= W || z >= H) continue;
+                for (k = col[z * W + c]; k >= 0; k = nd[k].next) if (tele[k] == i) for (e = rhead[k]; e >= 0; e = rnext[e]) if (tele[rto[e]] != i && hpos[rto[e]] != -2) relax(rto[e], d + 2 + rcost[e]); } }
     }
 }
 
+#define FAR 300
 static float way(const float p[3], float *grad)     /* metres to go from here; 1e9: nothing below or no way */
 {
     float best = 0, w = 0, g[2] = { 0, 0 }, fy = p[1] - vary.uv->r; int dx, dz, c = floor_at(p[0], fy, p[2]);
@@ -245,7 +261,9 @@ static float way(const float p[3], float *grad)     /* metres to go from here; 1
         for (dz = -R; dz <= R; dz++) for (dx = -R; dx <= R; dx++) { int n = floor_at(p[0] + dx * CELL, fy, p[2] + dz * CELL);
             if (n >= 0 && fabsf(nd[n].y - nd[c].y) < 1 && field[n] < m) { m = field[n]; g[0] = dx; g[1] = dz; } }
         grad[0] = g[0]; grad[1] = g[1]; }
-    return w > 0.01f ? best / w : 1e9f;
+    if (w > 0.01f) return best / w;
+    if (c >= 0 && tn) { float m = 1e9; int i; for (i = 0; i < tn; i++) { float a = tg[i][0] - p[0], b = tg[i][2] - p[2], h = tg[i][1] - p[1]; m = MIN(m, sqrtf(a * a + b * b) + 2 * fabsf(h)); } return FAR + m; }   /* no known way: straight there */
+    return 1e9f;
 }
 
 /* ---- looking ahead ---- */
@@ -259,7 +277,7 @@ static int horizon = 150;
 static long steps_done;
 static double future(const struct plan *p, double limit)
 {
-    int i, c0 = coins, k; double v = 0, w; float t = 0; (void) limit;
+    int i, c0 = coins, k; double v = 0, w; float t = 0; int moving; (void) limit;
     for (i = 0; i < horizon && status == GAME_NONE; i++, t += DT) {
         float s = t; for (k = 0; k < SEG - 1 && s > p->t[k]; k++) s -= p->t[k];
         step(p->m[k] * cosf(p->a[k]), p->m[k] * sinf(p->a[k])); steps_done++;
@@ -267,14 +285,14 @@ static double future(const struct plan *p, double limit)
     }
     if (status == GAME_GOAL) return v + 5000 - num[N_TIME] * i;
     if (status != GAME_NONE) return v - 4000 + 0.5 * i;
-    w = way(vary.uv->p, NULL);
-    if (jump_b) w = MIN(w, 5);
+    w = way(jump_b ? jump_p : vary.uv->p, NULL);
     if (w > 1e8) return v - (floor_at(vary.uv->p[0], vary.uv->p[1] - br, vary.uv->p[2]) >= 0 ? 300 : 3000);
+    { int c = floor_at(vary.uv->p[0], vary.uv->p[1] - br, vary.uv->p[2]); moving = c >= 0 && nd[c].mov; }
     v -= w;
     if (num[N_BRAKE] > 0) {   /* can it still stop, or does it fly off? */
         for (i = 0; i < (int) (num[N_BRAKE] * UPS) && status == GAME_NONE; i++) { float x = -vary.uv->v[0], z = -vary.uv->v[2], n = sqrtf(x * x + z * z); steps_done++;
             if (n > 1) { x /= n; z /= n; } step(x, z); }
-        if (status == GAME_FALL || (status == GAME_NONE && !jump_b && way(vary.uv->p, NULL) > 1e8)) v -= 1000;
+        if (status == GAME_FALL || (status == GAME_NONE && !jump_b && way(vary.uv->p, NULL) > 1e8)) v -= moving ? 15 : 1000;
     }
     return v - num[N_SPEED] * 0.01 * v_len(vary.uv->v);
 }
@@ -309,14 +327,15 @@ int main(int ac, char **av)
         if (coins != lastc || goal_e != lastg) { goal_mode = goal_e; sw_mode = 0; make_field(); lastc = coins; lastg = goal_e; stuck_w = 1e9; stuck_n = 0; }
         w = way(vary.uv->p, g);
         if (w < stuck_w - 0.3f) { stuck_w = w; stuck_n = 0; } else stuck_n += every;
-        if (!jump_b && vary.xc && ((w > 1e8 && !sw_mode) || (stuck_n > 90 * 12 && !sw_mode))) { sw_mode = 1; make_field(); stuck_w = 1e9; stuck_n = 0; w = way(vary.uv->p, g); }
+        if (!jump_b && vary.xc && ((w >= FAR && !sw_mode) || (stuck_n > 90 * 12 && !sw_mode))) { sw_mode = 1; make_field(); stuck_w = 1e9; stuck_n = 0; if (way(vary.uv->p, NULL) >= FAR) { sw_mode = 0; make_field(); } w = way(vary.uv->p, g); }
         else if (sw_mode && stuck_n > 90 * 6) { sw_mode = 0; make_field(); stuck_w = 1e9; stuck_n = 0; }
         if (getenv("PATHOUT")) fprintf(stderr, "p %.2f %.2f %.2f\n", vary.uv->p[0], vary.uv->p[2], vary.uv->p[1]);
         if (trace && n % 90 < every) fprintf(stderr, "%5.1f s at %.1f %.1f %.1f speed %.1f coins %d/%d goal %d way %.1f sw %d\n", n / 90.0, vary.uv->p[0], vary.uv->p[1], vary.uv->p[2], v_len(vary.uv->v), coins, need, goal_e, w, sw_mode);
         if (stuck_n >= 90 * 5 && stuck_n % 450 < every && w < 1e8) {   /* this way does not work: make it expensive */
             int c = floor_at(vary.uv->p[0], vary.uv->p[1] - br, vary.uv->p[2]), R = (int) (1.25f / CELL) + 1, x, z, j;
+            for (j = 0; c >= 0 && j < nn; j++) if (nd[j].mov && abs(nd[j].cx - nd[c].cx) < 3 / CELL && abs(nd[j].cz - nd[c].cz) < 3 / CELL && stuck_n < 90 * 25) c = -1;   /* a moving part is near: wait for it */
             if (c >= 0) for (z = nd[c].cz - R; z <= nd[c].cz + R; z++) for (x = nd[c].cx - R; x <= nd[c].cx + R; x++) if (x >= 0 && z >= 0 && x < W && z < H)
-                for (j = col[z * W + x]; j >= 0; j = nd[j].next) if (fabsf(nd[j].y - nd[c].y) < 1 && field[j] < field[c] + 0.5f) pen[j] += 12 * CELL;
+                for (j = col[z * W + x]; j >= 0; j = nd[j].next) if (fabsf(nd[j].y - nd[c].y) < 1 && !nd[j].mov && field[j] < field[c] + 0.5f) pen[j] += 12 * CELL;
             make_field(); stuck_w = way(vary.uv->p, g); w = stuck_w; }
         if (trace && stuck_n == 90 * 9) {   /* the way it believes in */
             int c = floor_at(vary.uv->p[0], vary.uv->p[1] - br, vary.uv->p[2]), k = 0;
@@ -328,12 +347,12 @@ int main(int ac, char **av)
             fprintf(stderr, "\n"); }
         if (straight) { float l = sqrtf(g[0] * g[0] + g[1] * g[1]); mv[0] = l ? g[0] / l : 0; mv[1] = l ? g[1] / l : 0; for (i = 0; i < every && status == GAME_NONE; i++) { step(mv[0], mv[1]); n++; } continue; }
         clock_gettime(CLOCK_MONOTONIC, &a);
-        {   struct plan p, top = best; double v, vt, dir = atan2(g[1], g[0]); int wide = stuck_n > 90 * 4; save(&now);
+        {   struct plan p, top = best; int k, usual = horizon; double v, vt, dir = atan2(g[1], g[0]); int wide = stuck_n > 90 * 4; save(&now); if (wide) horizon = horizon * 9 / 5;
             vt = future(&best, -1e9) + 0.3; load(&now);
             for (i = 0; i < tries * (wide ? 2 : 1); i++) {
-                if (i < tries / 2) fresh(&p, wide ? 6.283 * rnd() : dir); else { p = top; mutate(&p, i < tries * 3 / 4 ? 0.8 : 0.3); }
+                if (i < tries / 2) { fresh(&p, wide ? 6.283 * rnd() : dir); if (wide) for (k = 0; k < SEG; k++) p.t[k] *= 1.6f; } else { p = top; mutate(&p, i < tries * 3 / 4 ? 0.8 : 0.3); }
                 v = future(&p, vt); load(&now); if (v > vt) { vt = v; top = p; } }
-            best = top; }
+            best = top; horizon = usual; }
         clock_gettime(CLOCK_MONOTONIC, &b); { double s = b.tv_sec - a.tv_sec + (b.tv_nsec - a.tv_nsec) / 1e9; think += s; decisions++; worst = MAX(worst, s); }
         mv[0] = best.m[0] * cosf(best.a[0]); mv[1] = best.m[0] * sinf(best.a[0]);
         for (i = 0; i < every && status == GAME_NONE; i++) { step(mv[0], mv[1]); n++; if (fo) fwrite(mv, 4, 2, fo); }
