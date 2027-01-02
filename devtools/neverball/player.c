@@ -220,23 +220,38 @@ static void hup(int i) { int v = heap[i]; while (i && field[heap[(i - 1) / 2]] >
 static void hdown(int i) { int v = heap[i], c; while ((c = 2 * i + 1) < hn) { if (c + 1 < hn && field[heap[c + 1]] < field[heap[c]]) c++; if (field[heap[c]] >= field[v]) break; heap[i] = heap[c]; hpos[heap[i]] = i; i = c; } heap[i] = v; hpos[v] = i; }
 static void relax(int v, float d, int f) { if (d < field[v]) { from[v] = f; field[v] = d; if (hpos[v] < 0) { heap[hn] = v; hpos[v] = hn++; } hup(hpos[v]); } }
 
-static float tg[600][3]; static int tn;
+static float tg[600][3]; static int tn; static float tbase;
 static void target(const float p[3], float r, float up, float down)
 {
     int cx = (int) ((p[0] - X0) / CELL), cz = (int) ((p[2] - Z0) / CELL), R = MAX(1, (int) (r / CELL)), dx, dz, j;
     if (tn < 600) { v_cpy(tg[tn], p); tn++; }
     for (dz = -R; dz <= R; dz++) for (dx = -R; dx <= R; dx++) { int x = cx + dx, z = cz + dz, t = -1; if (x < 0 || z < 0 || x >= W || z >= H) continue;
         for (j = col[z * W + x]; j >= 0; j = nd[j].next) if (nd[j].y <= p[1] + up && nd[j].y > p[1] - down && (t < 0 || nd[j].y > nd[t].y)) t = j;
-        if (t >= 0) relax(t, CELL * sqrtf(dx * dx + dz * dz), tcur); }
+        if (t >= 0) relax(t, tbase + CELL * sqrtf(dx * dx + dz * dz), tcur); }
 }
 
+static int gated(const float q[3], float r)   /* a moving block stands on this place right now: a gate that a switch opens */
+{
+    int i, j, k, m; float o[3], x, z;
+    for (i = 0; i < vary.bc; i++) { struct v_body *b = vary.bv + i; if (b->base->pi < 0) continue;
+        sol_body_p(o, &vary, b, 0.0f);
+        for (j = 0; j < b->base->lc; j++) { struct b_lump *lp = vary.base->lv + b->base->l0 + j; float l[3] = { 1e9, 1e9, 1e9 }, h[3] = { -1e9, -1e9, -1e9 }; if (lp->fl & L_DETAIL) continue;
+            for (k = 0; k < lp->vc; k++) for (m = 0; m < 3; m++) { float v = vary.base->vv[vary.base->iv[lp->v0 + k]].p[m] + o[m]; l[m] = MIN(l[m], v); h[m] = MAX(h[m], v); }
+            if (h[1] < q[1] + 0.08f || l[1] > q[1] + 0.48f) continue;
+            x = CLAMP(l[0], q[0], h[0]) - q[0]; z = CLAMP(l[2], q[2], h[2]) - q[2]; if (x * x + z * z < r * r) return 1; } }
+    return 0;
+}
+static int goal_gated(void) { int i, k = 0; for (i = 0; i < vary.base->zc; i++) k += !gated(vary.base->zv[i].p, vary.base->zv[i].r); return !k; }
+static int free_switch(void) { int i; for (i = 0; i < vary.xc; i++) if (vary.xv[i].f == vary.xv[i].base->f && !gated(vary.xv[i].base->p, vary.xv[i].base->r)) return 1; return 0; }
+static int sw_used[256]; static float tbase;   /* how often each switch was pressed: take another one next time */
 static int goal_mode, sw_mode; static char ban[2000];
 static void make_one(int skip)
 {
     int i, e;
     if (!heap) { heap = malloc((nn + 1) * sizeof (int)); hpos = malloc((nn + 1) * sizeof (int)); }
     for (i = 0; i < nn; i++) { field[i] = 1e9; hpos[i] = -1; } hn = 0; tn = 0;
-    if (sw_mode) for (i = 0; i < vary.xc; i++) { if (vary.xv[i].f == vary.xv[i].base->f) target(vary.xv[i].base->p, vary.xv[i].base->r * 0.5f, 0.3f, 1.5f); }
+    int fr = sw_mode && free_switch();
+    if (sw_mode) for (i = 0; i < vary.xc; i++) { if (vary.xv[i].f == vary.xv[i].base->f && !(fr && gated(vary.xv[i].base->p, vary.xv[i].base->r))) { tbase = 60 * MIN(3, sw_used[i & 255]); target(vary.xv[i].base->p, vary.xv[i].base->r * 0.5f, 0.3f, 1.5f); tbase = 0; } }
     else if (goal_mode) for (i = 0; i < vary.base->zc; i++) target(vary.base->zv[i].p, MAX(0.3f, vary.base->zv[i].r - br), 0.3f, 1.0f);
     else { int round; for (round = 0; round < 3 && !hn; round++) {   /* coins it can touch; then those it gave up on; then those that hang high */
             if (round == 1 && skip < 0) memset(ban, 0, sizeof ban);
@@ -318,8 +333,10 @@ static void follow(float sp, int fresh_look, float *mx, float *mz)   /* the tilt
 }
 static long steps_done; static float last_mv[2];
 static double calm_now = 1;   /* fades when it gets nowhere: calm hands must never be a reason to stand still */
+static int pressed(void) { int i, k = 0; for (i = 0; i < vary.xc; i++) k += vary.xv[i].f != vary.xv[i].base->f; return k; }
 static double future_(const struct plan *p, int *swapped)
 {
+    int sw0 = sw_mode ? pressed() : 0;
     int i, c0 = coins, k, took = 0, H = horizon; float *sw; double v = 0, w, turn = 0; int over = 0; float before = 1e9, t = 0, fx = 0, fz = 0; int moving; 
     if (p->back > 0) H = (int) (p->back * UPS) + 640;
     if (p->wait > 0) H = (int) (p->wait * UPS) + 270;
@@ -334,6 +351,7 @@ static double future_(const struct plan *p, int *swapped)
         else if (p->sp > 0) { if (i % 9 == 0) { float ox = i ? fx : last_mv[0], oz = i ? fz : last_mv[1]; if (i < p->wait * UPS) stand(&fx, &fz); else follow(i < p->back * UPS ? -p->sp : p->sp, 1, &fx, &fz); turn += sqrtf((fx - ox) * (fx - ox) + (fz - oz) * (fz - oz)); } step(fx, fz); }
         else step(p->m[k] * cosf(p->a[k]), p->m[k] * sinf(p->a[k]));
         steps_done++;
+        if (sw_mode && pressed() > sw0) { v += 40 - 4.0 * i / UPS; break; }   /* the wanted switch: calm hands must not stop it half a metre before */
         if (coins > c0) { int left = need - c0; if (left > 0) v += num[N_COIN] * MIN(5, MIN(left, coins - c0)) * (1 - 0.4 * i / H); c0 = coins; }   /* coins count only until the goal opens */
     }
     *swapped = took;
@@ -373,7 +391,7 @@ static void fresh(struct plan *p, double dir)
 int main(int ac, char **av)
 {
     int i, T = 6000, seed = 1, straight = 0, trace = 0, tries = 60, every = 9, n = 0, lastc = -1, lastg = -1; const char *out = NULL, *moves = NULL, *replay = NULL, *shot = ""; FILE *fo = NULL;
-    struct plan best = { { 0 } }; struct timespec a, b; double think = 0, worst = 0; int decisions = 0; double wild = 0; float stuck_w = 1e9; int stuck_n = 0, home_n = 0; float home[3] = { 1e9, 1e9, 1e9 };
+    struct plan best = { { 0 } }; struct timespec a, b; double think = 0, worst = 0; int decisions = 0; double wild = 0; float stuck_w = 1e9; int stuck_n = 0, home_n = 0, goal_wait = 0; float home[3] = { 1e9, 1e9, 1e9 };
     for (i = 2; i < ac; i++) {
         if (!strcmp(av[i], "--time")) T = (int) (atof(av[++i]) * 100); else if (!strcmp(av[i], "--coins")) need = atoi(av[++i]);
         else if (!strcmp(av[i], "--seed")) seed = atoi(av[++i]); else if (!strcmp(av[i], "--straight")) straight = 1; else if (!strcmp(av[i], "--trace")) trace = 1;
@@ -403,14 +421,15 @@ int main(int ac, char **av)
     while (status == GAME_NONE && n < 90 * 650) {
         float g[2] = { 0, 0 }, w, mv[2];
         if (coins != lastc || goal_e != lastg) { goal_mode = goal_e; sw_mode = 0; make_field(); lastc = coins; lastg = goal_e; stuck_w = 1e9; stuck_n = home_n = 0; }
-        {   int i, k = 0; static int lastk = 0; for (i = 0; i < vary.xc; i++) k += vary.xv[i].f != vary.xv[i].base->f;   /* a switch has just gone: use what it opened at once, it may close again */
-            if (k > lastk && sw_mode) { sw_mode = 0; make_field(); stuck_w = 1e9; stuck_n = 0; } lastk = k; }
-        w = way(vary.uv->p, g);
+        {   int i, k = 0; static int lastk = 0; static char was[256]; for (i = 0; i < vary.xc; i++) { int on = vary.xv[i].f != vary.xv[i].base->f; k += on; if (on && !was[i & 255]) sw_used[i & 255]++; was[i & 255] = on; }   /* a switch has just gone: use what it opened at once, it may close again */
+            if (k > lastk && sw_mode) { goal_wait = 90 * 4; sw_mode = 0; make_field(); stuck_w = 1e9; stuck_n = 0; } lastk = k; }
+        goal_wait -= every; w = way(vary.uv->p, g);
         {   float d[3]; v_sub(d, vary.uv->p, home); if (v_len(d) > 4) { v_cpy(home, vary.uv->p); home_n = 0; } else home_n += every; }   /* how long it has been around the same place, whatever the map says */
         if (w < stuck_w - 0.3f) { stuck_w = w; stuck_n = 0; } else stuck_n += every;
-        if (!jump_b && vary.xc && ((w >= FAR && !sw_mode) || ((stuck_n > 90 * 12 || home_n > 90 * 15) && !sw_mode))) { sw_mode = 1; make_field(); stuck_w = 1e9; stuck_n = home_n = 0; if (way(vary.uv->p, NULL) >= FAR) { sw_mode = 0; make_field(); } w = way(vary.uv->p, g); }
+        if (!jump_b && vary.xc && ((w >= FAR && !sw_mode) || ((stuck_n > 90 * 12 || home_n > 90 * 15 || (goal_mode && goal_wait <= 0 && goal_gated() && free_switch())) && !sw_mode))) { sw_mode = 1; make_field(); stuck_w = 1e9; stuck_n = home_n = 0; if (trace) fprintf(stderr, "to a switch: way %.1f, targets %d\n", way(vary.uv->p, NULL), tn); if (way(vary.uv->p, NULL) >= FAR) { sw_mode = 0; make_field(); } w = way(vary.uv->p, g); }
         else if (sw_mode && (stuck_n > 90 * 6 || home_n > 90 * 15)) { sw_mode = 0; make_field(); stuck_w = 1e9; stuck_n = home_n = 0; }
         if (getenv("PATHOUT")) fprintf(stderr, "p %.2f %.2f %.2f\n", vary.uv->p[0], vary.uv->p[2], vary.uv->p[1]);
+        if (trace && n % 900 < every) { fprintf(stderr, "gates: goal %d, switches", goal_gated()); for (i = 0; i < vary.xc; i++) fprintf(stderr, " %d%s@%.0f,%.0f", vary.xv[i].f != vary.xv[i].base->f, gated(vary.xv[i].base->p, vary.xv[i].base->r) ? "g" : "", vary.xv[i].base->p[0], vary.xv[i].base->p[2]); fprintf(stderr, "\n"); }
         if (trace && n % 90 < every) fprintf(stderr, "%5.1f s at %.1f %.1f %.1f speed %.1f coins %d/%d goal %d way %.1f sw %d\n", n / 90.0, vary.uv->p[0], vary.uv->p[1], vary.uv->p[2], v_len(vary.uv->v), coins, need, goal_e, w, sw_mode);
         if (((stuck_n >= 90 * 6 && w < 1.5f) || (home_n >= 90 * 12 && w < 4)) && near_hv >= 0 && near_hv < 2000 && !ban[near_hv]) { ban[near_hv] = 1; make_field(); stuck_n = 0; home_n = 90 * 6; stuck_w = w = way(vary.uv->p, g); }   /* give this coin up for now */
         if (stuck_n >= 90 * 5 && stuck_n % 450 < every && w < 1e8) {   /* this way does not work: make it expensive */

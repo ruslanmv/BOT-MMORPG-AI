@@ -44,7 +44,8 @@ Also reported, not part of the rule: how long one decision takes compared with t
 | 18 | run-ups: rolls back on a straight line, then full speed up the ramp; coins it cannot reach are left for later | bench of 24 short levels: 17 |
 | 20 | calm 1 instead of 3 (bench 17 against 14 and 15), calm again after the ramp | stopped early: 14 of the first 40 in the hard packs |
 | 25 | the tested plan was not always the played plan (random numbers drawn twice by MIN/MAX): fixed; leaves a switch as soon as it is pressed | **70 of 131** (one level stopped by hand after 34 minutes, counted as not done): 53 %, **below the 80 needed, so no final yet**. In 19 of the misses the goal was open and not reached |
-| 26 | waits for moving bridges; notices when it stays around one place for 15 s and then looks for a switch or another coin | retest of the missed levels: running |
+| 26 | waits for moving bridges; notices when it stays around one place for 15 s | 0 of the 8 slowest missed levels, stopped |
+| 29 | the ball parked half a metre in front of an open goal or a switch: a **gate** stands on it, and another switch opens that gate. It now checks the physics for blocks standing on goals and switches, goes to a free switch first, and the last half metre to a switch is worth the steering | retest of the missed levels: running |
 
 The simple player (same route, calm speed, brakes, no looking ahead) finishes 18 of 132 at its best speed, 1.5.
 
