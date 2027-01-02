@@ -22,6 +22,7 @@ KINDS = [3, 2, 2, 2, 6]  # direction, jump, hook, fire, weapon (0 = keep)
 CUTS = np.cumsum(KINDS).tolist()
 WORKERS, PER, STEPS = 4, 32, 128
 GAMMA, LAM = 0.9975, 0.97
+SHAKE = -2.5  # the aim never shakes by more than 0.08 (about 5 degrees) while it practises
 LONG = 12000 // HOLD  # decisions until an arena starts again (4 minutes)
 
 
@@ -74,7 +75,7 @@ class Net(nn.Module):
         h = torch.tanh(self.b(torch.tanh(self.a(x) + ma)))
         m = self.aim(h)
         v = torch.tanh(self.vb(torch.tanh(self.va(x) + mv)))
-        return self.do(h), m[:, :2] + self.aim0(x), (m[:, 2] - 1.5).clamp(-4, 0), self.v(v)[:, 0]
+        return self.do(h), m[:, :2] + self.aim0(x), (m[:, 2] - 1.5).clamp(-4, SHAKE), self.v(v)[:, 0]
 
 
 def parts(z):
@@ -107,7 +108,7 @@ def judge(net, x, i, angle):
         ent = ent - (p.exp() * p).sum(1)
     d = angle - torch.atan2(m[:, 1], m[:, 0])
     d = torch.atan2(torch.sin(d), torch.cos(d))
-    return lp - 0.5 * (d / s.exp()) ** 2 - s, ent + 0.3 * s, v
+    return lp - 0.5 * (d / s.exp()) ** 2 - s, ent, v
 
 
 class Crowd:
@@ -242,7 +243,7 @@ def play(src, dst, minutes, flips=False, made=0, maps=True, old_share=0.3, lr=3e
             for j in torch.randperm(len(X)).split(1024):
                 lp, ent, v = judge(net, X[j], I[j], A[j])
                 up = (lp - P[j]).exp()
-                loss = -torch.min(up * G[j], up.clamp(0.8, 1.2) * G[j]).mean() + 0.5 * F.mse_loss(v, T[j]) - 0.003 * ent.mean()
+                loss = -torch.min(up * G[j], up.clamp(0.8, 1.2) * G[j]).mean() + 0.5 * F.mse_loss(v, T[j]) - 0.001 * ent.mean()
                 opt.zero_grad()
                 loss.backward()
                 nn.utils.clip_grad_norm_(net.parameters(), 0.5)
