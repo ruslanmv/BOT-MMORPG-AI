@@ -54,12 +54,12 @@ def test_the_home_page_never_shows_a_simple_looking_game():
         "speed-dreams-driver",
         "supertuxkart-play",
         "bar-tank-commander",
-        "gfootball",
+        "gfootball-home",
         "zero-k-bot",
-        "0ad-bot",
+        "0ad-home",
         "supertux-player",
         "luanti-wood",
-        "xonotic-player",
+        "xonotic-home",
         "flightgear-play",
     }
     assert set(re.findall(r"games\.html[?#](?:watch|game)=([\w-]+)", HOME)) <= best
