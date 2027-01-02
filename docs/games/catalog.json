@@ -1420,6 +1420,28 @@
           "kind": "tutorial",
           "label": "🎓 Tutorial",
           "sub": "a full win, cut to its fights"
+        },
+        {
+          "kind": "episode-terran",
+          "label": "⚔️ Against Terran",
+          "sub": "Can My AI Beat StarCraft's Very Hard Terran?",
+          "src": "tutorials/bot-starcraft2-terran/tutorial-16x9.mp4",
+          "sha256": "b9e189d6896199d56a80fa0bae3be6ea6c8a4ec1dff6ed436ff66e3247f67548",
+          "duration": "2:21",
+          "captions": "tutorials/bot-starcraft2-terran/captions-en.vtt",
+          "poster": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/tutorials/bot-starcraft2-terran/thumbnail.jpg",
+          "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our frozen bot plays a demonstration game against StarCraft II's built-in Very Hard AI (Terran) on the owner's PC; real game footage cut to its fights; only the observer camera was moved; no people play"
+        },
+        {
+          "kind": "episode-zerg",
+          "label": "⚔️ Against Zerg",
+          "sub": "Can My AI Beat StarCraft's Very Hard Zerg?",
+          "src": "tutorials/bot-starcraft2-zerg/tutorial-16x9.mp4",
+          "sha256": "43b08bf2a05afbf96f17752eac5157020800733b17391218468b16b794d4d6c1",
+          "duration": "2:21",
+          "captions": "tutorials/bot-starcraft2-zerg/captions-en.vtt",
+          "poster": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/tutorials/bot-starcraft2-zerg/thumbnail.jpg",
+          "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our frozen bot plays a demonstration game against StarCraft II's built-in Very Hard AI (Zerg) on the owner's PC; real game footage cut to its fights; only the observer camera was moved; no people play"
         }
       ],
       "tutorial": {
