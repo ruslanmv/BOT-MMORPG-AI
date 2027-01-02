@@ -23,7 +23,7 @@ GROUPS = [
 
 # The roadmap shows only these planned games; planned.html has them all.
 TOP_PICKS = {
-    "Speed Dreams": "Real-looking race cars",
+    "Teeworlds / DDNet": "Tiny fighters with grappling hooks",
     "CARLA": "A whole city to drive in",
     "Unvanquished": "Humans against aliens",
     "OpenRA": "Classic base building and tanks",
@@ -90,6 +90,7 @@ COMPLETED_IDS = {
     "Lux AI 2021": "lux-ai-2021-bot",
     "Lux AI S3": "lux-ai-s3-bot",
     "Mindustry": "mindustry-bot",
+    "Naev": "naev-bot",
     "Neural MMO": "neural-mmo-bot",
     "Planet Wars": "planet-wars-bot",
     "Robocode Tank Royale": "robocode-bot",
@@ -250,4 +251,4 @@ def page(doc: dict, sections: list, docs: Path) -> str:
 <span>▶ &nbsp; Watch tutorial &nbsp; · &nbsp; 2:16</span></div></a></section>
 {"".join(shelves)}</div>"""
     return shell("Game Roadmap", "The free games our AI plays, learns and gets tested in: available now, in development and coming next.", main,
-                 '<script src="games/gallery.js" defer></script>\n<script src="games/store.js" defer></script>\n', file="roadmap.html")  # fmt: skip
+                 '<script src="games/gallery.js" defer></script>\n<script src="games/recommend.js" defer></script>\n<script src="games/store.js" defer></script>\n', file="roadmap.html")  # fmt: skip

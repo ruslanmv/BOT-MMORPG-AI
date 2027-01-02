@@ -45,7 +45,9 @@ def test_published_catalog_and_public_pages_only_hold_eligible_games():
 
 
 def test_video_handoff_keeps_research_only_games_out_of_ready():
-    d = json.loads((ROOT / "docs" / "video-handoff" / "ready.json").read_text())
+    d = json.loads(
+        (ROOT / "docs" / "video-handoff" / "ready.json").read_text(encoding="utf-8")
+    )
     assert all(r.get("rights") == "distribution_eligible" for r in d["ready"])
     assert any(r["id"] == "starcraft2" for r in d.get("needs_review", []))
 

@@ -123,3 +123,34 @@ Next, cheapest first:
 
 To run n2 or n4 again, take `devtools/tuxracer/look.py` from commit `ed8f9aa0`: they have five steering answers, the present file expects nine ways.
 Keep the present `play.py`, it has the fix for being put back.
+
+**The calmer teacher (2027-01-02, 07:20 UTC), measured before any training.** Every future is now charged some metres per radian of turning (`ETR_CALM`). One drive each on
+bunny_hill, this_means_something, secret_valleys and frozen_lakes, up to 150 seconds:
+
+| Charge | Finished | Fish | Seconds on the four | Straight on is best (above 10 m/s) |
+|---|---|---|---|---|
+| 0 (before) | 3 of 4 | 113 | 28, stopped, 117, 83 | 13 % |
+| 3 | 4 of 4 | 114 | 28, 42, 116, 85 | 28 % |
+| 8 | 4 of 4 | 84 | 29, 50, 140, 104 | 39 % |
+| 20 | 2 of 4 | 45 | 40, 63, stopped, stopped | 58 % |
+
+The next round (n6) uses 8: easier to copy, though 3 is faster and gets more fish. If 8 is learned well, 3 is the next thing to try. One drive each, so small differences mean nothing.
+
+**n6, taught by the calm teacher (174 lessons, 24 minutes, from n2): copies better, still does not finish.** It gives the teacher's ways a share of 0.316 (n5: 0.158; guessing 0.111), but
+lesson world 3 of 8 and real game **0 of 6**, 46 fish, put back 50 times. So the noisy teacher was not the whole reason.
+
+What the pictures show (frozen_lakes, every 5 seconds): the network goes straight on where the teacher turns hard, slides off the snow onto the brown rock, and crawls there
+at about 11 km/h until it is put back. "Straight on" is the most common answer in the lessons, so it is the safe guess. Tried without new training, n6 on 8 practice courses in the
+lesson world, 150 seconds each (`ETR_STEER`):
+
+| How the answer becomes steering | Finished | Share of the course | Fish | Put back |
+|---|---|---|---|---|
+| mode: the best way and its neighbours | 0 of 8 | 53 % | 110 | 18 |
+| mean: the average of all nine | 0 of 8 | 57 % | 77 | 16 |
+| fair: counted against how common each way is (now the default) | 2 of 8 | 59 % | 110 | 16 |
+
+A small help on one try each, far from what 5 of 6 in the real game needs.
+
+**PAUSED, 2027-01-02.** Six networks; the best real-game result is 2 of 6 (n2 and n4). The final courses are untouched, nothing is published, there is no video.
+What a next try should change, because more of the same did not help: tell the network what is under it and ahead (snow, ice, brown rock: rock is slow and can be
+seen by its colour), and let it see further back than 0.2 seconds.

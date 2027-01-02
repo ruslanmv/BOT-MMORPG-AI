@@ -61,7 +61,7 @@ def _card_field(text: str, key: str) -> Optional[str]:
 
 
 def _catalog_game(repo_id: str) -> Dict[str, Any]:
-    d = json.loads((REPO / "devtools" / "sim_games" / "catalog.json").read_text())
+    d = json.loads((REPO / "devtools" / "sim_games" / "catalog.json").read_text(encoding="utf-8"))
     games = next(v for v in d.values() if isinstance(v, list))
     hits = [g for g in games if g.get("model") == repo_id and g.get("official_site")]
     return hits[-1] if hits else {}

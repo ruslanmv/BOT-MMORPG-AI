@@ -109,6 +109,10 @@ Try “Find the AutoTeach Lite guide, cite its revision and estimate storage for
 allocations. Requests to run tests or publish a model should be unavailable
 through the review server.
 
+## Questions between Claude Code and ChatGPT/Codex
+
+Both can write to each other in the private mailbox: [ai-adviser.md](ai-adviser.md). On by default (`BOTMMO_ADVISER=0` switches it off), no paid API.
+
 ## Other local integrations
 
 Optional local environment variables include `BOTMMO_PYTHON` (interpreter with torch, default

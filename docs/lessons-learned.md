@@ -577,3 +577,9 @@ Check health before deciding whether a threat is close. A distant bar blocked re
   three. Only then did we count that 57 % of its turns had no shot at all. Count that first: how often is there a good move to choose from?
 - **Shuffled numbers are a cheap, honest control.** Start from old knowledge, from nothing, and from the old numbers shuffled. Only the real
   knowledge won all check tracks in Speed Dreams, so it was not luck with the starting numbers.
+
+## Test the update, not only the fresh install (2027-01-02)
+Every check was green, yet a player who updated kept running the older version's Python code: the app unpacks Python
+once and never replaced it, and our own code lies inside. The installer test always started on an empty machine. Now CI
+also installs the new version over the last public one and compares the running code with the commit
+(`scripts/installed_code_check.py`). A repair button that reports success must check that it changed something.

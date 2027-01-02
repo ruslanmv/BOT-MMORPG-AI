@@ -2306,7 +2306,7 @@
                     onclick="window.showTab && window.showTab('strategist')">
               <span class="dash-qb-icon" style="color:#FFD700;">✨</span>
               <span class="dash-qb-label">AI Strategist</span>
-              <span class="dash-qb-sub">Cloud chat (Gemini/OpenAI)</span>
+              <span class="dash-qb-sub">Chat with your robot</span>
             </button>
           </div>
         </div>
@@ -4314,8 +4314,8 @@
       const wireRepair = btn => btn?.addEventListener('click', () =>
         invokeWithToast(
           'repair_runtime',
-          'Repair Runtime started',
-          'Re-extracting python-runtime.zip into %LOCALAPPDATA%. Watch the terminal log.',
+          'Repair finished',
+          "The app's Python is fresh again. Your models, recordings and settings are untouched.",
           'Repair Runtime failed'
         ));
       wireRepair(document.getElementById('install-health-repair'));

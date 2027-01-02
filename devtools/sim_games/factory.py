@@ -595,7 +595,7 @@ def measure(job: Job, sim: str, test_pictures: int, seed: int) -> dict:
 
 
 def status() -> dict[str, Any]:
-    catalog = json.loads((HERE / "catalog.json").read_text())
+    catalog = json.loads((HERE / "catalog.json").read_text(encoding="utf-8"))
     published = {
         g["id"].replace("highway_env", "highway"): g.get("model")
         for g in catalog["simulators"]

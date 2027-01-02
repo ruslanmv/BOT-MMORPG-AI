@@ -113,7 +113,7 @@ def public_image(g: dict, img_dir: Path | None) -> str | None:
 
 
 def build(write_images: bool = False) -> dict:
-    reg = json.loads((HERE / "registry.json").read_text())
+    reg = json.loads((HERE / "registry.json").read_text(encoding="utf-8"))
     img_dir = None
     if write_images:
         if OUT.exists():
