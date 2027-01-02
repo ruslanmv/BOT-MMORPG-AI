@@ -461,6 +461,68 @@ def test_a_checkpoint_tells_the_next_session_where_to_go_on(hub, monkeypatch):
         mail.checkpoint(hub, {"goal": "x"})
 
 
+def test_a_closed_request_still_shows_what_the_adviser_has_not_read(hub):
+    key = mail.ask(hub, dict(ASK))["message"]["id"]
+    late = f"advisor/{key}/question-bot-2.json"
+    hub.before = lambda: hub.create(
+        late, json.dumps({"text": "And for 10 wins?"}), str(hub.version)
+    )
+    mail.reply(hub, {"id": key, "from": "codex", "text": "18.75 %", "seen": []})
+    mail.reply(
+        hub, {"id": key, "kind": "checked", "text": "Right.", "seen": files(hub, key)}
+    )
+    assert mail.status(hub, key)["status"] == "checked"
+    assert mail.inbox(hub, "bot")["waiting"] == []
+    got = mail.inbox(hub, "codex")["waiting"]
+    assert [w["unread"] for w in got] == [[late]]
+    with pytest.raises(mail.Refused, match="seen"):
+        mail.reply(hub, {"id": key, "from": "codex", "kind": "read"})
+    mail.reply(hub, {"id": key, "from": "codex", "kind": "read", "seen": [late]})
+    assert mail.inbox(hub, "codex")["waiting"] == []
+    assert mail.status(hub, key)["status"] == "checked"
+    assert mail.inbox(hub, "bot")["waiting"] == mail.inbox(hub, "bot")["no_answer_yet"]
+
+
+def test_read_is_not_an_answer(hub):
+    key = mail.ask(hub, dict(ASK))["message"]["id"]
+    sent = mail.reply(hub, {"id": key, "kind": "question", "text": "One more thing"})
+    name = sent["path"].split("handoff/")[1]
+    mail.reply(hub, {"id": key, "from": "codex", "kind": "read", "seen": [name]})
+    assert [w["id"] for w in mail.inbox(hub, "codex")["waiting"]] == [key]
+    assert [w["id"] for w in mail.inbox(hub, "bot")["no_answer_yet"]] == [key]
+
+
+def test_a_reopened_request_asks_for_a_new_file(hub):
+    key = mail.ask(hub, dict(ASK))["message"]["id"]
+    first, late = (
+        f"advisor/{key}/{k}-codex-{n}.json" for k, n in (("answer", 1), ("question", 2))
+    )
+    hub.create(first, json.dumps({"text": "18.75 %"}), str(hub.version))
+    mail.reply(hub, {"id": key, "kind": "checked", "text": "Right.", "seen": [first]})
+    hub.create(late, json.dumps({"text": "Which seeds?"}), str(hub.version))
+    sent = mail.reply(
+        hub, {"id": key, "kind": "question", "text": "Seeds 1 to 48.", "seen": [late]}
+    )
+    mine = sent["path"].split("handoff/")[1]
+    for w in (mail.status(hub, key)["wake"], sent.get("wake")):
+        if w:
+            assert mine in w["paste"] and "answer-codex-2.json" in w["paste"]
+            assert "answer-codex-1.json" not in w["paste"] and "seen" in w["paste"]
+
+
+def test_an_old_checkpoint_never_takes_over(hub):
+    old, new = ({"goal": "G", "next": f"phase {k}"} for k in (1, 2))
+    hub.before = lambda: mail.checkpoint(hub, new)
+    with pytest.raises(mail.Refused, match="newer checkpoint"):
+        mail.checkpoint(hub, old)
+    last = mail.inbox(hub, "bot")["checkpoints"]["bot"]
+    assert last["next"] == "phase 2"
+    mail.checkpoint(hub, {"goal": "G", "next": "phase 3", "after": last["file"]})
+    with pytest.raises(mail.Refused, match="newer checkpoint"):
+        mail.checkpoint(hub, {**old, "after": last["file"]})
+    assert mail.inbox(hub, "bot")["checkpoints"]["bot"]["next"] == "phase 3"
+
+
 def test_an_expired_question_can_be_asked_again(hub, monkeypatch):
     key = mail.ask(hub, dict(ASK))["message"]["id"]
     later = mail.now() + dt.timedelta(days=mail.DAYS + 1)

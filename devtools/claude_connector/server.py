@@ -3440,12 +3440,13 @@ def t_advisor_inbox(a: dict[str, Any]) -> Any:
 @tool(
     "advisor_reply",
     "Write into an existing request. kind 'answer': the adviser answers; 'question': either side asks back; "
-    "'checked': the side that asked says what its own test of the advice showed, which closes the request.",
+    "'checked': the side that asked says what its own test of the advice showed, which closes the request; "
+    "'read': a receipt for the files in 'seen'.",
     _obj(
         {
             "id": {"type": "string"},
             "text": {"type": "string"},
-            "kind": {"type": "string", "enum": ["answer", "question", "checked"]},
+            "kind": {"type": "string", "enum": ["answer", "question", "checked", "read"]},
             "from": {"type": "string", "enum": ["bot", "pc", "studio", "codex"]},
             "commit": {"type": "string", "description": "the commit the answer is about"},
             "seen": {
@@ -3466,7 +3467,7 @@ def t_advisor_reply(a: dict[str, Any]) -> Any:
     "Save where this session stands (goal, branch, pushed commit, last verified test, private artifact, next action), "
     "so that a new session can go on after a crash. advisor_inbox shows the newest one of everybody. Short, no keys.",
     _obj(
-        {k: {"type": "string"} for k in ("goal", "next", "branch", "commit", "tested", "artifacts")}
+        {k: {"type": "string"} for k in ("goal", "next", "branch", "commit", "tested", "artifacts", "after")}
         | {"from": {"type": "string", "enum": ["bot", "pc", "studio", "codex"]}},
         ["goal", "next"],
     ),

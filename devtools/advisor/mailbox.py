@@ -41,7 +41,8 @@ WHO = {
 TOPICS = (
     "maths", "network", "training", "physics", "debugging", "review", "statistics", "strategy", "factory", "test",
 )  # fmt: skip
-KINDS = ("answer", "question", "checked")
+KINDS = ("answer", "question", "checked", "read")
+QUIET = ("checked", "read")  # receipts: nobody has to read them
 LONG = 4000  # characters, all fields of one request together
 LONG_REPLY = 4000
 LONG_NOTE = 2000
@@ -244,10 +245,10 @@ def files_read(t: dict, who: str, kinds: tuple = KINDS) -> set:
 
 def unread(t: dict, me: str) -> list[str]:
     done = files_read(t, me)
-    return [r["file"] for r in t["replies"] if r["from"] != me and r["kind"] != "checked" and r["file"] not in done]
+    return [r["file"] for r in t["replies"] if r["from"] != me and r["kind"] not in QUIET and r["file"] not in done]
 
 
-def wake(key: str, earlier: list = ()) -> dict:
+def wake(key: str, earlier: list = (), t: dict | None = None, new: str = "") -> dict:
     """The mailbox cannot wake a chat, only the owner can: a link to open and a text to paste there.
 
     BOTMMO_ADVISER_CHAT may hold the link of the owner's own chat. It is only shown to the owner here,
@@ -255,11 +256,20 @@ def wake(key: str, earlier: list = ()) -> dict:
     own = os.environ.get("BOTMMO_ADVISER_CHAT", "")
     folders = ", ".join(f"advisor/{k}/" for k in reversed(earlier))
     context = f"It goes on from earlier questions, read these first: {folders}. " if folders else ""
+    replies = (t or {}).get("replies") or []
+    used = [int(m[1]) for r in replies if (m := re.search(r"/answer-codex-(\d+)\.json$", r["file"]))]
+    fresh = f"advisor/{key}/answer-codex-{max(used, default=0) + 1}.json"
+    todo = [*(unread(t, "codex") if t else []), *([new] if new else [])]
+    if todo or used:
+        what = f"New for you: {', '.join(todo)}. Add" if todo else "If help is still needed, add"
+        how = f"{what} your answer as a new file {fresh}"
+    else:
+        how = f"If nobody has answered yet, add your answer as a new file {fresh}"
     return {
         "open": own if CHAT.match(own) else "https://chatgpt.com/",
         "paste": f"Check Claude's messages. In the private Hugging Face dataset {DATASET} read advisor/README.md and "
-        f"advisor/{key}/ (all files there). {context}If nobody has answered yet, add your answer as a new file "
-        f"advisor/{key}/answer-codex-1.json. Change no other file.",
+        f"advisor/{key}/ (all files there). {context}{how}, "
+        f'and name in "seen" the files of Claude you have read. Change no other file.',
     }
 
 
@@ -267,7 +277,7 @@ def state(t: dict) -> str:
     q = t["request"] or {}
     checks = [r for r in t["replies"] if r["kind"] == "checked" and r["from"] == q.get("from")]
     seen = files_read(t, str(q.get("from")), ("checked",))
-    new = [r["kind"] for r in t["replies"] if r["from"] == q.get("to") and r["file"] not in seen]
+    new = [r["kind"] for r in t["replies"] if r["from"] == q.get("to") and r["kind"] not in QUIET and r["file"] not in seen]
     if "answer" in new:
         return "answered"  # also an answer that came after the request was closed
     if checks and not new:
@@ -290,7 +300,8 @@ def _add(hub, make) -> dict:
             continue
         out, key = {"sent": True, "path": f"{DATASET}/{name}", "message": message}, message.get("id", "")
         chain = before({**found, key: found.get(key) or {"request": message}}, key)
-        return {**out, "wake": wake(key, chain)} if message.get("to") == "codex" else out
+        new = name if message.get("kind") == "question" else ""
+        return {**out, "wake": wake(key, chain, found.get(key), new)} if message.get("to") == "codex" and message.get("kind") not in QUIET else out
     raise Refused("the mailbox is busy; nothing was sent, try again later")
 
 
@@ -311,7 +322,7 @@ def ask(hub, a: dict) -> dict:
                              "kind": "question", "text": text, "time": message["time"]}  # fmt: skip
                     return f"advisor/{key}/question-{message['from']}-{digest(text)[:8]}.json", again, None
                 old = {"sent": False, "why": "this was asked before", **view(key, t)}
-                return "", message, {**old, "wake": wake(key, before(found, key))} if waits and q.get("to") == "codex" else old
+                return "", message, {**old, "wake": wake(key, before(found, key), t)} if waits and q.get("to") == "codex" else old
         if message["id"] in found:
             raise Refused(f"{message['id']} already exists with other text; leave 'id' out")
         if message["follows"] and message["follows"] not in found:
@@ -328,7 +339,7 @@ def ask(hub, a: dict) -> dict:
 def reply(hub, a: dict) -> dict:
     switched_on()
     sender, kind = person(a.get("from") or "bot"), a.get("kind") or "answer"
-    text = str(a.get("text") or "").strip()
+    text = str(a.get("text") or ("Read." if kind == "read" else "")).strip()
     if kind not in KINDS:
         raise Refused(f"kind is one of {', '.join(KINDS)}")
     if not text or len(text) > LONG_REPLY:
@@ -356,12 +367,15 @@ def reply(hub, a: dict) -> dict:
             raise Refused(f"'seen' names something that is not a message of the other side here: {wrong[0][:120]}")
         if kind == "checked" and "answer" not in [others[f] for f in seen]:
             raise Refused("say in 'seen' which answers you have read and checked (their 'file' names from the inbox)")
+        if kind == "read" and not seen:
+            raise Refused("say in 'seen' which files you have read")
         # the same words about another set of messages are a new message
         name = f"advisor/{key}/{kind}-{sender}-{digest(text, *sorted(seen))[:8]}.json"
         if any(r["file"] == name for r in found[key]["replies"]):
             return "", {}, {"sent": False, "why": "this was sent before", "path": f"{DATASET}/{name}"}
         message = {
             "schema": "advisor.v1", "id": key, "from": sender, "kind": kind, "text": text,
+            "to": asked.get("to") if sender == asked.get("from") else asked.get("from"),
             "commit": str(a.get("commit") or asked.get("commit") or "")[:40],
             "time": stamp(max((_when(r.get("time")) for r in found[key]["replies"]), default=None)),
         }  # fmt: skip
@@ -394,7 +408,9 @@ def view(key: str, t: dict, full: bool = True, found: dict | None = None, me: st
 
 
 def checkpoint(hub, a: dict) -> dict:
-    """A short note for the session that comes after me. Only the newest one of each counts."""
+    """A short note for the session that comes after me. Only the newest one of each counts.
+
+    If another session with my name saves one while I write, mine is refused: it may be the older state."""
     switched_on()
     sender = person(a.get("from") or "bot")
     note = {k: str(a.get(k) or "").strip() for k in ("goal", "branch", "commit", "tested", "artifacts", "next")}
@@ -404,7 +420,15 @@ def checkpoint(hub, a: dict) -> dict:
         raise Refused(f"a checkpoint has at most {LONG_NOTE} characters")
     safe("\n".join(note.values()))
 
+    def mine() -> str:
+        return max((n for n in hub.look()[1] if re.match(rf"^advisor/checkpoints/{sender}-\d+\.json$", n)), default="")
+
+    known = str(a.get("after") or "") or mine()
+
     def make(_: dict):
+        newest = mine()
+        if newest != known:
+            raise Refused(f"a newer checkpoint is there: {newest}. Read it, then save again with 'after' set to its name")
         digits = re.sub("[^0-9]", "", stamp())
         before = [m[1] for n in hub.look()[1] if (m := re.match(rf"^advisor/checkpoints/{sender}-(\d{{20}})\.json$", n))]
         if before and max(before) >= digits:  # the same clock time twice: always a new name, always the newest
@@ -422,7 +446,7 @@ def checkpoints(hub) -> dict:
         m = re.match(r"^advisor/checkpoints/([a-z]+)-\d+\.json$", name)
         if m and m[1] in WHO:
             newest[m[1]] = name  # the names are sorted by time
-    return {who: {**_load(hub, name, sha), "from": who} for who, name in newest.items()}
+    return {who: {**_load(hub, name, sha), "from": who, "file": name} for who, name in newest.items()}
 
 
 def inbox(hub, me: str = "bot") -> dict:
@@ -433,16 +457,18 @@ def inbox(hub, me: str = "bot") -> dict:
     waiting, mine = [], []
     for key, t in found.items():
         q = t["request"]
-        if t["status"] == "checked" or me not in (q.get("from"), q.get("to")):
+        if me not in (q.get("from"), q.get("to")):
             continue
         if q.get("from") == me:
             waits = t["status"] == "answered" or unread(t, me)
         else:
-            waits = unread(t, me) or not any(r["from"] == me for r in t["replies"])
+            # a closed request can still hold something I have not read
+            silent = not any(r["from"] == me and r["kind"] not in QUIET for r in t["replies"])
+            waits = unread(t, me) or (silent and t["status"] != "checked")
         if waits:
             waiting.append(view(key, t, True, found, me))
-        elif q.get("from") == me:
-            link = {"wake": wake(key, before(found, key))} if q.get("to") == "codex" else {}
+        elif q.get("from") == me and t["status"] != "checked":
+            link = {"wake": wake(key, before(found, key), t)} if q.get("to") == "codex" else {}
             mine.append({**view(key, t, False), **link})
     return {"me": me, "waiting": waiting, "no_answer_yet": mine, "checkpoints": checkpoints(hub)}
 
@@ -455,7 +481,7 @@ def status(hub, key: str = "") -> dict:
             raise Refused(f"there is no request {key!r}")
         out = view(key, found[key], True, found)
         needs = found[key]["status"] in ("open", "expired") and out["to"] == "codex"
-        return {**out, "wake": wake(key, before(found, key))} if needs else out
+        return {**out, "wake": wake(key, before(found, key), found[key])} if needs else out
     return {"on": True, "mailbox": f"{DATASET}/advisor", "requests": [view(k, t, False) for k, t in found.items()]}
 
 

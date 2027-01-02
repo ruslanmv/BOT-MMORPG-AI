@@ -29,7 +29,7 @@ flowchart LR
 |---|---|
 | `advisor_ask` | one short question: `problem`, `measurements`, `tried`, `expected`, `topic`, `branch` |
 | `advisor_inbox` | what waits for me (`bot`, `codex`, `pc` or `studio`) |
-| `advisor_reply` | `answer` (adviser), `question` (ask back), `checked` (the asker tested it) |
+| `advisor_reply` | `answer` (adviser), `question` (ask back), `checked` (the asker tested it), `read` (a receipt for the files in `seen`, no answer needed) |
 | `advisor_checkpoint` | where I stand, for the session after me: goal, branch, commit, last test, next action |
 | `advisor_status` | all requests: open, answered, checked, expired (7 days) |
 
@@ -74,7 +74,8 @@ Nothing important lives only in a chat: every question and answer is a file in t
 | No adviser at all | Claude goes on alone. No task may wait for an answer. |
 
 **Read means named.** A message counts as read only when its reader names its file in `seen`. An answer that arrives while
-somebody is writing is therefore never closed unseen: it stays in the inbox under `unread`.
+somebody is writing is therefore never closed unseen: it stays in the inbox under `unread`, also when the request is already
+closed. Kind `read` clears it. A checkpoint is refused when a newer one of the same session is there, so an old state never takes over.
 
 ## Maybe later
 
