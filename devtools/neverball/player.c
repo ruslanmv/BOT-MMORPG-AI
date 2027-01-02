@@ -316,6 +316,7 @@ static void follow(float sp, int fresh_look, float *mx, float *mz)   /* the tilt
     *mx = x; *mz = z;
 }
 static long steps_done; static float last_mv[2];
+static double calm_now = 1;   /* fades when it gets nowhere: calm hands must never be a reason to stand still */
 static double future_(const struct plan *p, int *swapped)
 {
     int i, c0 = coins, k, took = 0, H = horizon; float *sw; double v = 0, w, turn = 0; int over = 0; float before = 1e9, t = 0, fx = 0, fz = 0; int moving; 
@@ -334,8 +335,8 @@ static double future_(const struct plan *p, int *swapped)
         if (coins > c0) { int left = need - c0; if (left > 0) v += num[N_COIN] * MIN(5, MIN(left, coins - c0)) * (1 - 0.4 * i / H); c0 = coins; }   /* coins count only until the goal opens */
     }
     *swapped = took;
-    if (p->line > 0) v -= 2 + p->back; else if (p->sp > 0) v -= num[N_CALM] * 0.4 * turn;
-    else { float x = last_mv[0], z = last_mv[1]; for (k = 0; k < SEG; k++) { float nx = p->m[k] * cosf(p->a[k]), nz = p->m[k] * sinf(p->a[k]); v -= num[N_CALM] * (k ? 0.5 : 1) * sqrtf((nx - x) * (nx - x) + (nz - z) * (nz - z)); x = nx; z = nz; } }   /* calm hands */
+    if (p->line > 0) v -= 2 + p->back; else if (p->sp > 0) v -= calm_now * num[N_CALM] * 0.4 * turn;
+    else { float x = last_mv[0], z = last_mv[1]; for (k = 0; k < SEG; k++) { float nx = p->m[k] * cosf(p->a[k]), nz = p->m[k] * sinf(p->a[k]); v -= calm_now * num[N_CALM] * (k ? 0.5 : 1) * sqrtf((nx - x) * (nx - x) + (nz - z) * (nz - z)); x = nx; z = nz; } }   /* calm hands */
     if (status == GAME_GOAL) return v + 5000 - num[N_TIME] * i;
     if (status != GAME_NONE) return v - 4000 + 0.5 * i;
     w = way(jump_b ? jump_p : vary.uv->p, NULL);
@@ -397,6 +398,8 @@ int main(int ac, char **av)
     while (status == GAME_NONE && n < 90 * 650) {
         float g[2] = { 0, 0 }, w, mv[2];
         if (coins != lastc || goal_e != lastg) { goal_mode = goal_e; sw_mode = 0; make_field(); lastc = coins; lastg = goal_e; stuck_w = 1e9; stuck_n = 0; }
+        {   int i, k = 0; static int lastk = 0; for (i = 0; i < vary.xc; i++) k += vary.xv[i].f != vary.xv[i].base->f;   /* a switch has just gone: use what it opened at once, it may close again */
+            if (k > lastk && sw_mode) { sw_mode = 0; make_field(); stuck_w = 1e9; stuck_n = 0; } lastk = k; }
         w = way(vary.uv->p, g);
         if (w < stuck_w - 0.3f) { stuck_w = w; stuck_n = 0; } else stuck_n += every;
         if (!jump_b && vary.xc && ((w >= FAR && !sw_mode) || (stuck_n > 90 * 12 && !sw_mode))) { sw_mode = 1; make_field(); stuck_w = 1e9; stuck_n = 0; if (way(vary.uv->p, NULL) >= FAR) { sw_mode = 0; make_field(); } w = way(vary.uv->p, g); }
@@ -423,6 +426,7 @@ int main(int ac, char **av)
             for (i = 0; i < every && status == GAME_NONE; i++) { float ax = tx - vary.uv->v[0], az = tz - vary.uv->v[2], q = sqrtf(ax * ax + az * az); if (q > 1) { ax /= q; az /= q; } step(ax, az); n++; }
             continue; }
         clock_gettime(CLOCK_MONOTONIC, &a);
+        calm_now = stuck_n > 180 ? 0 : 1 - stuck_n / 180.0;
         {   struct plan p, top = best; int k, usual = horizon; double v, vt, dir = atan2(g[1], g[0]); int wide = stuck_n > 90 * 4; save(&now); if (wide) horizon = horizon * 9 / 5;
             vt = future(&best) + 0.3; load(&now);
             for (i = 0; i < tries * (wide ? 2 : 1); i++) {
