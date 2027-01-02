@@ -1,2 +1,2 @@
-# the same program, all files together, fully optimised
+# official source 0.8.3, unpacked; then: patch -p1 < practice.patch, copy agent.inc to src/, and build all files together, fully optimised
 cd /dev/shm/etr/etr-0.8.3/src && mkdir -p ../o3 && ls *.cpp | sed 's/.cpp//' | xargs -P 4 -I{} g++ -O3 -flto -fno-semantic-interposition $X -std=c++14 -w -I/usr/include/freetype2 -DETR_DATA_DIR=\"/dev/shm/etr/share\" -c {}.cpp -o ../o3/{}.o && g++ -O3 -flto=4 $X ../o3/*.o -o ../etr-agent -lsfml-graphics -lsfml-window -lsfml-system -lsfml-audio -lGLU -lGL

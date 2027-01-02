@@ -1,5 +1,6 @@
---- a/src/main.cpp
-+++ b/src/main.cpp
+diff -ru -x '*.orig' -x '*.o' -x agent.inc -x o0 -x o3 -x 'etr-*' clean/etr-0.8.3/src/main.cpp etr-0.8.3/src/main.cpp
+--- a/etr-0.8.3/src/main.cpp	2023-06-19 19:53:25.000000000 +0000
++++ b/etr-0.8.3/src/main.cpp	2027-01-02 00:58:16.430510983 +0000
 @@ -33,6 +33,7 @@
  #include <cstring>
  
@@ -25,8 +26,9 @@
  	switch (g_game.argument) {
  		case 0:
  			State::manager.Run(SplashScreen);
---- a/src/physics.cpp
-+++ b/src/physics.cpp
+diff -ru -x '*.orig' -x '*.o' -x agent.inc -x o0 -x o3 -x 'etr-*' clean/etr-0.8.3/src/physics.cpp etr-0.8.3/src/physics.cpp
+--- a/etr-0.8.3/src/physics.cpp	2023-06-19 19:53:25.000000000 +0000
++++ b/etr-0.8.3/src/physics.cpp	2027-01-01 23:19:05.984429238 +0000
 @@ -28,6 +28,39 @@
  #include "game_over.h"
  #include <algorithm>
@@ -105,8 +107,9 @@
  	shape->AdjustJoints(turn_animation, is_braking, paddling_factor, speed,
  	                    local_force, flap_factor);
  }
---- a/src/racing.cpp
-+++ b/src/racing.cpp
+diff -ru -x '*.orig' -x '*.o' -x agent.inc -x o0 -x o3 -x 'etr-*' clean/etr-0.8.3/src/racing.cpp etr-0.8.3/src/racing.cpp
+--- a/etr-0.8.3/src/racing.cpp	2023-06-19 19:53:25.000000000 +0000
++++ b/etr-0.8.3/src/racing.cpp	2027-01-01 23:10:38.007132962 +0000
 @@ -44,6 +44,7 @@
  #define JUMP_MAX_START_HEIGHT 0.30
  
@@ -129,3 +132,26 @@
  }
 +
 +#include "agent.inc"
+diff -ru -x '*.orig' -x '*.o' -x agent.inc -x o0 -x o3 -x 'etr-*' clean/etr-0.8.3/src/racing.h etr-0.8.3/src/racing.h
+--- a/etr-0.8.3/src/racing.h	2023-06-19 19:53:25.000000000 +0000
++++ b/etr-0.8.3/src/racing.h	2027-01-01 23:11:10.389221726 +0000
+@@ -22,6 +22,7 @@
+ #include "states.h"
+ 
+ class CRacing : public State {
++public:
+ 	void Enter();
+ 	void Loop(float time_step);
+ 	void Keyb(sf::Keyboard::Key key, bool release, int x, int y);
+diff -ru -x '*.orig' -x '*.o' -x agent.inc -x o0 -x o3 -x 'etr-*' clean/etr-0.8.3/src/winsys.cpp etr-0.8.3/src/winsys.cpp
+--- a/etr-0.8.3/src/winsys.cpp	2023-06-19 19:53:25.000000000 +0000
++++ b/etr-0.8.3/src/winsys.cpp	2027-01-02 00:58:16.430475982 +0000
+@@ -47,7 +47,7 @@
+ 
+ 	sf::VideoMode desktopMode = sf::VideoMode::getDesktopMode();
+ 	resolutions[0] = TScreenRes(desktopMode.width, desktopMode.height);
+-	resolutions[1] = TScreenRes(800, 600);
++	resolutions[1] = getenv("ETR_FILM") ? TScreenRes(1920, 1080) : getenv("ETR_EYES") ? TScreenRes(640, 360) : TScreenRes(800, 600);
+ 	resolutions[2] = TScreenRes(1024, 768);
+ 	resolutions[3] = TScreenRes(1152, 864);
+ 	resolutions[4] = TScreenRes(1280, 960);
