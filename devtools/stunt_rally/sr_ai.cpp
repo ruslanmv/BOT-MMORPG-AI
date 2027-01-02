@@ -117,6 +117,9 @@ void build(App* app, const Vector3& pos, const Vector3& fwd)
 	for (int k = 0; k < (looped ? 2 : 1); ++k)
 	for (int i = N - 2; i >= 0; --i)
 		path[i].v = min(path[i].v, sqrtf(path[i+1].v * path[i+1].v + 2 * brake * STEP));
+	//  the simple comparison driver: one speed everywhere, never looks at the bends
+	if (getenv("SR_FIXED"))
+		for (auto& p : path)  p.v = envf("SR_FIXED", 15.f);
 	fprintf(out, "{\"ev\":\"start\",\"points\":%d,\"looped\":%d,\"start\":%d,\"off\":%.1f,\"checks\":%d}\n", N, looped, b, sqrtf(bd), (int)r->mChks.size());
 	fflush(out);
 }

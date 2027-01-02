@@ -31,3 +31,14 @@ Needs in `ogre.cfg`: `Render System=OpenGL 3+ Rendering Subsystem`; in `game.cfg
 1. Build the game from its source with a small control hook: steering, gas, brake in; position, speed and the road ahead out. **Running.**
 2. Driver: follow the middle of the road, brake for what comes, jump and loop speeds learned in practice.
 3. The game saves its own replays: drive first, film afterwards at 1080p with 30 or 60 pictures per second, however slowly this computer draws.
+
+## Practice log (practice tracks only)
+
+| Version | Tracks | Done | What changed |
+|---|---|---|---|
+| v1 | first 11 | 4 | looks at bends, brakes early, uses the game's own "last checkpoint" key |
+| v2 | first 24 | 17 | calmer: slower and earlier braking, run-up before climbs (one more run was lost to a memory problem on the test machine, not to the driver) |
+| v3 | first 24 | 17 | banked roads, remembers where it crashed and goes around |
+| v4 | all 154, running | | keeps to its own side of the road in hairpins |
+
+Runs repeat exactly: same program, same track, same time.
