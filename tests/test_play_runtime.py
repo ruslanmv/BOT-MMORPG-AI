@@ -237,7 +237,7 @@ def test_unknown_game_says_coming_soon(tmp_path):
 def test_download_button_stays_and_tells_the_next_step():
     js = (ROOT / "tauri-ui/js/modelstore.js").read_text(encoding="utf-8")
     assert '"Download")' in js  # the same Download button as in the tutorial videos
-    assert "afterRunnableDownload(m)" in js and "✓ AI downloaded." in js
+    assert "afterRunnableDownload(m, updated)" in js and "✓ AI downloaded." in js
 
 
 def test_the_app_never_installs_games():

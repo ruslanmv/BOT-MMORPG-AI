@@ -4,6 +4,7 @@ Made by `python docs/physics/log.py build` from the files in `entries/`. Do not 
 
 | Date | Result | In short |
 |---|---|---|
+| 2026-12-31 | ✅ helped | [The hybrid player crafted a wooden pickaxe in 40/40 worlds. The blind gatherer managed 22/40.](entries/2026-12-31-chatgpt-crafter-first-pickaxe.md) |
 | 2026-12-29 | ✅ helped | [Trying moves ahead in a saved football game: 70:0 goals instead of 18:3](entries/2026-12-29-studio-planning-with-saved-game.md) |
 | 2026-12-29 | 📐 found out | [Playing every game perfectly: impossible. One kind of game, with memory and retries: possible](entries/2026-12-29-studio-is-it-solvable.md) |
 | 2026-12-29 | 📐 found out | [Football repeats exactly, but a small mistake grows to 6 m in 5 seconds](entries/2026-12-29-studio-football-repeatable.md) |

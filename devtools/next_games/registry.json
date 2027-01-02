@@ -1,6 +1,6 @@
 {
  "schema": "game-scout.v2",
- "built": "2026-12-29T13:23Z",
+ "built": "2027-01-02T06:38Z",
  "counters": {
   "total_games": 100,
   "available_models": 24,
@@ -9,8 +9,8 @@
   "passed_evaluation": 38,
   "ready_for_recording": 1,
   "ready_for_studio": 3,
-  "published_tutorials": 6,
-  "runnable_games": 22,
+  "published_tutorials": 23,
+  "runnable_games": 24,
   "official_ai_license": 2,
   "research_only": 8,
   "restricted": 7
@@ -22,6 +22,7 @@
   "ruslanmv/autoteach-carracing-play",
   "ruslanmv/autoteach-carracing-smooth",
   "ruslanmv/autoteach-connectx-bot",
+  "ruslanmv/autoteach-crafter-play",
   "ruslanmv/autoteach-flightgear-play",
   "ruslanmv/autoteach-gfootball-bot",
   "ruslanmv/autoteach-gfootball-neural",
@@ -36,101 +37,12 @@
   "ruslanmv/autoteach-robocode-bot",
   "ruslanmv/autoteach-rps-bot",
   "ruslanmv/autoteach-screeps-bot",
+  "ruslanmv/autoteach-speed-dreams-driver",
   "ruslanmv/autoteach-starcraft2-bot",
   "ruslanmv/autoteach-supertuxkart-play"
  ],
  "active": [],
  "history": [
-  {
-   "time": "2026-12-24T20:01Z",
-   "game_id": "mindustry",
-   "event": "start",
-   "text": "feasibility PASS: headless server 61 FPS, JS console reads state; rule drafted (docs/mindustry-task.md)"
-  },
-  {
-   "time": "2026-12-24T20:50Z",
-   "game_id": "mindustry",
-   "event": "start",
-   "text": "design rounds 0-2: runner + miner bot v2 (Fortress 7, Labyrinth 9, Tendrils 8 waves; random 5 on Fortress); next v3 spends copper on more turrets"
-  },
-  {
-   "time": "2026-12-25T04:34Z",
-   "game_id": "flare",
-   "event": "start",
-   "text": "Flare quest M1: teacher 10/10 accepts; student (pictures only) reached the harbour 8/10 but accepted 0/10 (same-screen-different-goal); next: quest-step input"
-  },
-  {
-   "time": "2026-12-25T10:41Z",
-   "game_id": "carracing",
-   "event": "done",
-   "text": "CarRacing v2 (smooth) published: PASS, narrow"
-  },
-  {
-   "time": "2026-12-25T12:11Z",
-   "game_id": "luanti-minetest",
-   "event": "done",
-   "text": "Runnable wood player: final test PASS, 18 of 20 new worlds (draft video in review)"
-  },
-  {
-   "time": "2026-12-25T17:45Z",
-   "game_id": "mindustry",
-   "event": "done",
-   "text": "Final PASS: 10/10 vs random and idle on 5 new maps (2.77x)"
-  },
-  {
-   "time": "2026-12-25T19:10Z",
-   "game_id": "torcs",
-   "event": "start",
-   "text": "AI race driver: learns the racing line and speed by practice (docs/torcs-task.md)"
-  },
-  {
-   "time": "2026-12-25T20:09Z",
-   "game_id": "torcs",
-   "event": "done",
-   "text": "Race driver v1: final test FAIL (6/7 tracks finished); v2 with many generated practice tracks next"
-  },
-  {
-   "time": "2026-12-25T22:14Z",
-   "game_id": "mindustry",
-   "event": "done",
-   "text": "Bot, tutorial video and Game Library card published"
-  },
-  {
-   "time": "2026-12-25T23:57Z",
-   "game_id": "torcs",
-   "event": "done",
-   "text": "v2 final FAIL 26/27 (Ole Road 1 slower than before practice); nothing published"
-  },
-  {
-   "time": "2026-12-26T07:29Z",
-   "game_id": "beyond-all-reason",
-   "event": "done",
-   "text": "Tank Commander bot PASSED its final (13/20 vs BARb medium; AI Video Studio); runnable package ruslanmv/autoteach-bar-tank-commander published, tutorial published (owner 2026-12-26)"
-  },
-  {
-   "time": "2026-12-26T10:49Z",
-   "game_id": "xonotic",
-   "event": "start",
-   "text": "Review temporal fighter prototype and test teammate crossings in offline fixtures"
-  },
-  {
-   "time": "2026-12-26T10:50Z",
-   "game_id": "xonotic",
-   "event": "done",
-   "text": "Temporal prototype validated on synthetic fixtures, including teammate crossings. Training and match evaluation pending."
-  },
-  {
-   "time": "2026-12-26T16:32Z",
-   "game_id": "luanti-minetest",
-   "event": "start",
-   "text": "Add bounded recovery to the picture-only walking student and test the controls offline."
-  },
-  {
-   "time": "2026-12-26T16:35Z",
-   "game_id": "luanti-minetest",
-   "event": "done",
-   "text": "Tested visual stall recovery, backing labels and late arrivals offline. 3D practice remains unmeasured."
-  },
   {
    "time": "2026-12-27T12:14Z",
    "game_id": "naev",
@@ -220,6 +132,96 @@
    "game_id": "google-research-football",
    "event": "done",
    "text": "Neural network player passed its final: 19/20 vs easy, +33 goals vs medium"
+  },
+  {
+   "time": "2026-12-31T07:53Z",
+   "game_id": "crafter",
+   "event": "start",
+   "text": "Learn to find trees and craft a pickaxe in local worlds"
+  },
+  {
+   "time": "2026-12-31T08:11Z",
+   "game_id": "crafter",
+   "event": "done",
+   "text": "Local hybrid crafted a wooden pickaxe on 40/40 reserved worlds vs 22/40 blind. Awaiting review."
+  },
+  {
+   "time": "2026-12-31T08:53Z",
+   "game_id": "crafter",
+   "event": "start",
+   "text": "Package the verified player for the public Game Library"
+  },
+  {
+   "time": "2026-12-31T08:59Z",
+   "game_id": "crafter",
+   "event": "done",
+   "text": "Published the pickaxe player and both tutorials on Hugging Face. Verified the public download on two demo worlds."
+  },
+  {
+   "time": "2026-12-31T09:18Z",
+   "game_id": "crafter",
+   "event": "start",
+   "text": "Learn actions from the existing offline teacher and compare on separate practice worlds."
+  },
+  {
+   "time": "2026-12-31T09:39Z",
+   "game_id": "crafter",
+   "event": "done",
+   "text": "Action model passed 19 of 20 practice worlds. Tested Play, Stop and restart in a local preview."
+  },
+  {
+   "time": "2026-12-31T09:39Z",
+   "game_id": "minigrid",
+   "event": "start",
+   "text": "Check the shared action trainer on MiniGrid DoorKey."
+  },
+  {
+   "time": "2026-12-31T09:39Z",
+   "game_id": "minigrid",
+   "event": "done",
+   "text": "Private DoorKey practice passed on both room sizes with full map observations."
+  },
+  {
+   "time": "2026-12-31T10:08Z",
+   "game_id": "crafter",
+   "event": "start",
+   "text": "Neural action student from offline demonstrations"
+  },
+  {
+   "time": "2026-12-31T10:08Z",
+   "game_id": "minigrid",
+   "event": "start",
+   "text": "Neural DoorKey student and offline Play preview"
+  },
+  {
+   "time": "2026-12-31T10:23Z",
+   "game_id": "crafter",
+   "event": "done",
+   "text": "Teacher-free neural factory and local preview code tested. Training pending plan approval."
+  },
+  {
+   "time": "2026-12-31T10:23Z",
+   "game_id": "minigrid",
+   "event": "done",
+   "text": "DoorKey neural training path and preview code tested. No new game score yet."
+  },
+  {
+   "time": "2027-01-01T22:19Z",
+   "game_id": "speed-dreams",
+   "event": "start",
+   "text": "port the TORCS driver, then practice"
+  },
+  {
+   "time": "2027-01-02T00:32Z",
+   "game_id": "speed-dreams",
+   "event": "done",
+   "text": "driver v1 passed its final: 26 of 26 finished, 5 of 6 game tracks, 20 of 20 new roads"
+  },
+  {
+   "time": "2027-01-02T06:38Z",
+   "game_id": "speed-dreams",
+   "event": "done",
+   "text": "Passed its final test and published as a download, Linux only"
   }
  ],
  "games": [
@@ -1200,7 +1202,7 @@
     "verdict": "164/240 on new maps"
    },
    "media": {
-    "status": "SCREENSHOTS_READY",
+    "status": "VIDEO_COMPLETED",
     "screenshots": [
      {
       "path": "docs/images/catalog/openttd.jpg",
@@ -1299,11 +1301,11 @@
     "replays": [],
     "event_logs": [],
     "final_results": [],
-    "tutorial": false,
+    "tutorial": true,
     "in_studio_handoff": true
    },
    "release": {
-    "status": "AVAILABLE",
+    "status": "PUBLISHED",
     "estimated_date": null
    },
    "notes": "",
@@ -2398,7 +2400,7 @@
     "verdict": "104/108 in new star systems"
    },
    "media": {
-    "status": "SCREENSHOTS_READY",
+    "status": "VIDEO_COMPLETED",
     "screenshots": [
      {
       "path": "docs/images/catalog/endless-sky.jpg",
@@ -2499,11 +2501,11 @@
     "replays": [],
     "event_logs": [],
     "final_results": [],
-    "tutorial": false,
+    "tutorial": true,
     "in_studio_handoff": false
    },
    "release": {
-    "status": "AVAILABLE",
+    "status": "PUBLISHED",
     "estimated_date": null
    },
    "notes": "no official bot input",
@@ -2775,7 +2777,7 @@
     "verdict": "197/364 on new maps (wasteland is hard)"
    },
    "media": {
-    "status": "SCREENSHOTS_READY",
+    "status": "VIDEO_COMPLETED",
     "screenshots": [
      {
       "path": "docs/images/catalog/widelands.jpg",
@@ -2876,11 +2878,11 @@
     "replays": [],
     "event_logs": [],
     "final_results": [],
-    "tutorial": false,
+    "tutorial": true,
     "in_studio_handoff": false
    },
    "release": {
-    "status": "AVAILABLE",
+    "status": "PUBLISHED",
     "estimated_date": null
    },
    "notes": "screen model",
@@ -2927,7 +2929,7 @@
     "verdict": "93% right on new maps"
    },
    "media": {
-    "status": "SCREENSHOTS_READY",
+    "status": "VIDEO_COMPLETED",
     "screenshots": [
      {
       "path": "docs/images/catalog/metadrive.jpg",
@@ -3028,11 +3030,11 @@
     "replays": [],
     "event_logs": [],
     "final_results": [],
-    "tutorial": false,
+    "tutorial": true,
     "in_studio_handoff": false
    },
    "release": {
-    "status": "AVAILABLE",
+    "status": "PUBLISHED",
     "estimated_date": null
    },
    "notes": "test world",
@@ -3079,7 +3081,7 @@
     "verdict": "2880/2959 on new tracks"
    },
    "media": {
-    "status": "SCREENSHOTS_READY",
+    "status": "VIDEO_COMPLETED",
     "screenshots": [
      {
       "path": "docs/images/catalog/carracing.jpg",
@@ -3180,11 +3182,11 @@
     "replays": [],
     "event_logs": [],
     "final_results": [],
-    "tutorial": false,
+    "tutorial": true,
     "in_studio_handoff": false
    },
    "release": {
-    "status": "AVAILABLE",
+    "status": "PUBLISHED",
     "estimated_date": null
    },
    "notes": "test world",
@@ -3231,7 +3233,7 @@
     "verdict": "300/300 on new drives"
    },
    "media": {
-    "status": "SCREENSHOTS_READY",
+    "status": "VIDEO_COMPLETED",
     "screenshots": [
      {
       "path": "docs/images/catalog/highway.jpg",
@@ -3335,11 +3337,11 @@
     "replays": [],
     "event_logs": [],
     "final_results": [],
-    "tutorial": false,
+    "tutorial": true,
     "in_studio_handoff": false
    },
    "release": {
-    "status": "AVAILABLE",
+    "status": "PUBLISHED",
     "estimated_date": null
    },
    "notes": "test world",
@@ -3370,23 +3372,23 @@
     "stage": "COMPLETED",
     "current_task": null,
     "active_job": null,
-    "last_activity": null,
-    "latest_milestone": null,
+    "last_activity": "2026-12-31T10:23Z",
+    "latest_milestone": "Teacher-free neural factory and local preview code tested. Training pending plan approval.",
     "next_action": "test world",
     "blockers": []
    },
    "evaluation": {
     "status": "PASSED",
-    "verdict": "3601/3610 in new worlds",
+    "verdict": "40 of 40 new worlds",
     "evidence": "docs/games/catalog.json"
    },
    "model": {
-    "repo": "ruslanmv/autoteach-crafter-facing",
-    "audience": "dev",
-    "verdict": "3601/3610 in new worlds"
+    "repo": "ruslanmv/autoteach-crafter-play",
+    "audience": "public",
+    "verdict": "40 of 40 new worlds Median of 16 actions to craft a wooden pickaxe."
    },
    "media": {
-    "status": "SCREENSHOTS_READY",
+    "status": "VIDEO_COMPLETED",
     "screenshots": [
      {
       "path": "docs/images/catalog/crafter.jpg",
@@ -3489,11 +3491,11 @@
     "replays": [],
     "event_logs": [],
     "final_results": [],
-    "tutorial": false,
+    "tutorial": true,
     "in_studio_handoff": false
    },
    "release": {
-    "status": "AVAILABLE",
+    "status": "PUBLISHED",
     "estimated_date": null
    },
    "notes": "test world",
@@ -3540,7 +3542,7 @@
     "verdict": "1564/1611 in new games"
    },
    "media": {
-    "status": "SCREENSHOTS_READY",
+    "status": "VIDEO_COMPLETED",
     "screenshots": [
      {
       "path": "docs/images/catalog/vizdoom.jpg",
@@ -3641,11 +3643,11 @@
     "replays": [],
     "event_logs": [],
     "final_results": [],
-    "tutorial": false,
+    "tutorial": true,
     "in_studio_handoff": false
    },
    "release": {
-    "status": "AVAILABLE",
+    "status": "PUBLISHED",
     "estimated_date": null
    },
    "notes": "test world",
@@ -3692,7 +3694,7 @@
     "verdict": "3384/3473 in new dungeons"
    },
    "media": {
-    "status": "SCREENSHOTS_READY",
+    "status": "VIDEO_COMPLETED",
     "screenshots": [
      {
       "path": "docs/images/catalog/nethack.jpg",
@@ -3793,11 +3795,11 @@
     "replays": [],
     "event_logs": [],
     "final_results": [],
-    "tutorial": false,
+    "tutorial": true,
     "in_studio_handoff": false
    },
    "release": {
-    "status": "AVAILABLE",
+    "status": "PUBLISHED",
     "estimated_date": null
    },
    "notes": "test world",
@@ -3844,7 +3846,7 @@
     "verdict": "1345/1346 in new rooms"
    },
    "media": {
-    "status": "SCREENSHOTS_READY",
+    "status": "VIDEO_COMPLETED",
     "screenshots": [
      {
       "path": "docs/images/catalog/miniworld.jpg",
@@ -3945,11 +3947,11 @@
     "replays": [],
     "event_logs": [],
     "final_results": [],
-    "tutorial": false,
+    "tutorial": true,
     "in_studio_handoff": false
    },
    "release": {
-    "status": "AVAILABLE",
+    "status": "PUBLISHED",
     "estimated_date": null
    },
    "notes": "test world",
@@ -3996,7 +3998,7 @@
     "verdict": "1674/1687 in new games"
    },
    "media": {
-    "status": "SCREENSHOTS_READY",
+    "status": "VIDEO_COMPLETED",
     "screenshots": [
      {
       "path": "docs/images/catalog/kaz.jpg",
@@ -4097,11 +4099,11 @@
     "replays": [],
     "event_logs": [],
     "final_results": [],
-    "tutorial": false,
+    "tutorial": true,
     "in_studio_handoff": false
    },
    "release": {
-    "status": "AVAILABLE",
+    "status": "PUBLISHED",
     "estimated_date": null
    },
    "notes": "test world",
@@ -4148,7 +4150,7 @@
     "verdict": "1704/1705 on new flights"
    },
    "media": {
-    "status": "SCREENSHOTS_READY",
+    "status": "VIDEO_COMPLETED",
     "screenshots": [
      {
       "path": "docs/images/catalog/lunar.jpg",
@@ -4249,11 +4251,11 @@
     "replays": [],
     "event_logs": [],
     "final_results": [],
-    "tutorial": false,
+    "tutorial": true,
     "in_studio_handoff": false
    },
    "release": {
-    "status": "AVAILABLE",
+    "status": "PUBLISHED",
     "estimated_date": null
    },
    "notes": "control failed; screen model ok",
@@ -4300,7 +4302,7 @@
     "verdict": "90/90 on a new play session"
    },
    "media": {
-    "status": "SCREENSHOTS_READY",
+    "status": "VIDEO_COMPLETED",
     "screenshots": [
      {
       "path": "docs/images/catalog/flare.jpg",
@@ -4401,11 +4403,11 @@
     "replays": [],
     "event_logs": [],
     "final_results": [],
-    "tutorial": false,
+    "tutorial": true,
     "in_studio_handoff": false
    },
    "release": {
-    "status": "AVAILABLE",
+    "status": "PUBLISHED",
     "estimated_date": null
    },
    "notes": "test world",
@@ -4452,7 +4454,7 @@
     "verdict": "130/130 ice & forest on new levels (night: weak)"
    },
    "media": {
-    "status": "SCREENSHOTS_READY",
+    "status": "VIDEO_COMPLETED",
     "screenshots": [
      {
       "path": "docs/images/catalog/supertux.jpg",
@@ -4551,11 +4553,11 @@
     "replays": [],
     "event_logs": [],
     "final_results": [],
-    "tutorial": false,
+    "tutorial": true,
     "in_studio_handoff": false
    },
    "release": {
-    "status": "AVAILABLE",
+    "status": "PUBLISHED",
     "estimated_date": null
    },
    "notes": "test world",
@@ -4847,7 +4849,7 @@
     "verdict": "91% right on 15 new falls (1,022 of 1,125 pictures)"
    },
    "media": {
-    "status": "SCREENSHOTS_READY",
+    "status": "VIDEO_COMPLETED",
     "screenshots": [
      {
       "kind": "external_reference",
@@ -4874,11 +4876,11 @@
     "replays": [],
     "event_logs": [],
     "final_results": [],
-    "tutorial": false,
+    "tutorial": true,
     "in_studio_handoff": false
    },
    "release": {
-    "status": "AVAILABLE",
+    "status": "PUBLISHED",
     "estimated_date": null
    },
    "notes": "'AI learns to walk' videos go viral",
@@ -5206,8 +5208,8 @@
     "stage": "PLANNED",
     "current_task": null,
     "active_job": null,
-    "last_activity": null,
-    "latest_milestone": null,
+    "last_activity": "2027-01-02T06:38Z",
+    "latest_milestone": "Passed its final test and published as a download, Linux only",
     "next_action": null,
     "blockers": []
    },
@@ -6417,7 +6419,7 @@
     "verdict": "68% right in 3 new game sessions (421 of 619 pictures)"
    },
    "media": {
-    "status": "SCREENSHOTS_READY",
+    "status": "VIDEO_COMPLETED",
     "screenshots": [
      {
       "kind": "external_reference",
@@ -6441,11 +6443,11 @@
     "replays": [],
     "event_logs": [],
     "final_results": [],
-    "tutorial": false,
+    "tutorial": true,
     "in_studio_handoff": false
    },
    "release": {
-    "status": "AVAILABLE",
+    "status": "PUBLISHED",
     "estimated_date": null
    },
    "notes": "light cycles",
@@ -6492,7 +6494,7 @@
     "verdict": "66% right in 5 new matches (506 of 764 pictures)"
    },
    "media": {
-    "status": "SCREENSHOTS_READY",
+    "status": "VIDEO_COMPLETED",
     "screenshots": [
      {
       "kind": "external_reference",
@@ -6516,11 +6518,11 @@
     "replays": [],
     "event_logs": [],
     "final_results": [],
-    "tutorial": false,
+    "tutorial": true,
     "in_studio_handoff": false
    },
    "release": {
-    "status": "AVAILABLE",
+    "status": "PUBLISHED",
     "estimated_date": null
    },
    "notes": "",

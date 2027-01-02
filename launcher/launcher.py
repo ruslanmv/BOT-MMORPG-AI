@@ -51,7 +51,7 @@ else:
     print("[Warning] No .env file found. Creating new one with defaults.")
     with open(ENV_PATH, "w", encoding="utf-8") as f:
         f.write("# BOT-MMORPG-AI Configuration\n")
-        f.write('AI_PROVIDER="gemini"\n')
+        f.write('AI_PROVIDER="ollabridge_cloud"\n')
 
 # Ensure repo root is on sys.path so "import modelhub" works from any cwd
 if str(PROJECT_ROOT) not in sys.path:
@@ -271,13 +271,22 @@ def _resolve_model_arg(game_id: str | None, model_path: str | None) -> str | Non
     return None
 
 
+def _chosen_provider() -> str:
+    """OllaBridge is the default. Older versions wrote "gemini" into every new .env, so "gemini" without a key
+    means that nobody has chosen yet (same rule as chosen_provider in src-tauri/src/main.rs)."""
+    saved = os.environ.get("AI_PROVIDER", "").strip().lower()
+    if not saved or (saved == "gemini" and not os.environ.get("GEMINI_API_KEY", "").strip()):
+        return "ollabridge_cloud"
+    return saved
+
+
 # --- EEL EXPOSED FUNCTIONS ---
 
 @eel.expose
 def get_ai_config():
     """Which provider is chosen and whether a key is saved. The keys themselves never leave Python."""
     return {
-        "provider": os.environ.get("AI_PROVIDER", "gemini"),
+        "provider": _chosen_provider(),
         "gemini_set": bool(os.environ.get("GEMINI_API_KEY", "").strip()),
         "openai_set": bool(os.environ.get("OPENAI_API_KEY", "").strip()),
         "ollabridge_set": True,  # OllaBridge Local needs no key
@@ -413,7 +422,7 @@ def _ai_request(provider: str, key: str, prompt: str, system: str) -> urllib.req
 
 
 def _ask_ai(prompt: str, system: str) -> dict:
-    chosen = os.environ.get("AI_PROVIDER", "gemini")
+    chosen = _chosen_provider()
     provider = chosen if chosen in ("openai", "ollabridge", "ollabridge_cloud") else "gemini"
     if provider == "ollabridge":
         key = "local"  # no key: the server is on this PC
@@ -423,7 +432,7 @@ def _ask_ai(prompt: str, system: str) -> dict:
         key = os.environ.get("OPENAI_API_KEY" if provider == "openai" else "GEMINI_API_KEY", "").strip()
     if not key:
         if provider == "ollabridge_cloud":
-            return {"ok": False, "error": "OllaBridge Cloud: pair this PC in Settings → AI Teacher (or paste the pairing code from app.ollabridge.com), or save your key in Settings."}
+            return {"ok": False, "error": "OllaBridge: pair this PC in Settings with the code from app.ollabridge.com."}
         return {"ok": False, "error": "API Key missing. Please configure settings."}
     try:
         request = _ai_request(provider, key, str(prompt), str(system))

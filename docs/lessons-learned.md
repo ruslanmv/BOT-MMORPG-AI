@@ -8,6 +8,18 @@ type of game"): update both together.
 
 ## 1. The process that keeps results honest
 
+- [Forward camera on Test 01](../devtools/outdoor_map/CAMERA_FOLLOW.md), 2026-12-31.
+  Bright roads can hide the minimap view cone. Subtract the clean map
+  and steer toward the road interior. Keep scoring on the drawing.
+  A to B passed on the third attempt, with 84/86 views within 30
+  degrees of travel. There was no live fight on that leg.
+
+- [Minimap practice](../devtools/outdoor_map/checks/ROCK_RISK.md), 2026-12-31.
+  Remembering visual evidence alone raised arrivals from 18 to 41 out
+  of 60 but also raised falls from 6 to 17. Pricing a fall as a lost
+  attempt gave 47 arrivals and 4 falls. Track bumps separately, as
+  they rose from 24 to 53 even with zero exact repeats.
+
 1. **Write the pass rule first** (`docs/<game>-task.md`): opponent/baseline, design
    seeds or maps, final seeds or maps, the exact bar. Commit it before any test.
 2. **Tune only on design seeds/maps/tracks.** Choose between variants on a
@@ -38,6 +50,9 @@ the full-throttle rule 2/5 and the teacher 5/5. Keep the time limit visible.
 | Fewer than ~40 pictures of a class means a weak class | Luanti sand 0.06; Widelands wasteland; SuperTux night |
 | Re-estimate BatchNorm after short training (MobileNetV3 BN momentum 0.01), or eval collapses to one answer | `runner.recalibrate_batchnorm`; Smart Base B0 first run was an artefact |
 | Always compare with guessing (most common answer) | every model card |
+| Teach the model to find walkable tiles and trees, then plan the route and apply the recipe | [Crafter](crafter-play.md) crafted a pickaxe on 40/40 new worlds vs 22/40 for the blind gatherer |
+| Learn action scores from the script and test on new worlds. Record the inventory before each move. | [Crafter](crafter-student-task.md) 19/20, one death. [DoorKey](minigrid-ranker-task.md) 80/80 with full maps and separate weights. |
+| Verify neural players without their teachers. Test the saved inputs and weights in isolation. | [Two-game factory](neural-student-factory.md) checks parity, control order and exports with no scripts. Game success still requires fresh trials. |
 | Driving: let a simple rule set the speed, learn only steering | CarRacing student 58% of new tracks, never on grass |
 | Warm up the model before a real-time control loop, or the safety watchdog stops it | CarRacing G05 |
 | Shared "Smart Base" models did not help (18/18 runs worse than from zero); gentler training on top of the base made it worse, so the base features themselves are the problem | `docs/genre-base-models.md` (three tries, all FAIL) |
@@ -512,6 +527,10 @@ Made-up lands with seven long walls of rock, four minutes each. About 4 of 10 hi
 - **Stop must let go of keys.** The bot now watches the stop file; before, it was ended while keys were still held down.
 - **Don't ask for an exact patch version from two different servers.** PyPI had torchvision 0.29.2, the graphics-card pages only 0.29.1.
 
+## Survival at low health
+
+Check health before deciding whether a threat is close. A distant bar blocked recovery while the explorer still walked at 9% HP. Verify healing on the injured slot across switches and count handoffs separately. [Replaying the same 560 cases](unified-survival-engine.md#offline-p0-replay) cut new falls from three to zero, with handoffs up from 58 to 136.
+
 ## Trigger Rally on Warm Up
 
 - Changing when a car gets knocked off course tests recovery on that road.
@@ -520,3 +539,39 @@ Made-up lands with seven long walls of rock, four minutes each. About 4 of 10 hi
   to drive new roads.
 - Keep one complete trajectory with the frozen result. The factory can
   make a labelled replay without reusing the spent comparison schedules.
+
+## Verify the download, 31 December 2026
+
+- A player can work inside a repository because it imports files missing from the ZIP. Run a downloaded copy in a fresh environment. The [Crafter release](playable-model-factory.md) completed two demo worlds in 15 and 33 actions.
+- Pin the whole revision. Identical weights can have different action rules or test reports. Match both videos to the exact player and give the Short its own captions.
+
+## MissionWorld action heads (2026-12-31)
+
+- [Sharing passed the speed and ranking checks but failed in play](mission-experts.md).
+  The three players completed 84, 99 and 71 of 180 missions, below archived
+  v2 at 105. Computing all three answers used 36.4% of the time of three
+  separate networks. One mission was slightly slower than v2.
+- Check **when the lesson should end**. Of 5,400 initial travel frames,
+  3,929 came after the last flag. The [follow-up](mission-active-results.md)
+  kept winning steps and padded short clips. Removing 11,828 post-goal
+  labels improved travel by 22, 6 and 2 wins on the same recordings.
+  Farming fell by 4, 14 and 27 wins. Check each skill and seed separately.
+  The stronger total against v2 did not satisfy the per-mission rule.
+
+## Dreaming players and old knowledge (SuperTux, Speed Dreams, 2027-01-02)
+
+- **A better forecast is not a better player** (`docs/supertux-player.md`). Enemy error 0.66 to 0.17 pixels, levels finished 6, 5, 7 of 84.
+  Measure the forecast where it decides (just before losing), not on average. First compare with the planner on a real copy of the
+  game: it tells which half is weak, planning or imagining.
+- **Set the number of rounds before you start.** Two rounds without a clear gain, then write it up and go on.
+- **One try on 84 levels is noisy:** differences under about 7 levels or 8 points of the way cannot be told from luck.
+- **Old knowledge starts worst and may learn faster** (`docs/speed-dreams-task.md`): TORCS weights lost every check race at first, then needed
+  about half the rounds of a silent start. One run each, so a hint. Control to add: the same numbers shuffled.
+- **Check that the game ran the race you asked for.** A wrong path in `version.xml` made Speed Dreams run its standard race; the times looked fine.
+- **Two learners on the same processor cores are many times slower than one after the other.** Give each its own cores (`taskset`).
+- **Ask what else the game draws by chance.** Speed Dreams picks the temperature from the start second and the month: one driver, one track, 253 s,
+  278 s or not finished. Repeat a few races before the rule is fixed, then practise and test over that chance (or fix it with `--norandom`).
+- **Look at what is missing before you tune (Hedgewars).** Our player imagined its shots exactly, and five versions still won one game in
+  three. Only then did we count that 57 % of its turns had no shot at all. Count that first: how often is there a good move to choose from?
+- **Shuffled numbers are a cheap, honest control.** Start from old knowledge, from nothing, and from the old numbers shuffled. Only the real
+  knowledge won all check tracks in Speed Dreams, so it was not luck with the starting numbers.

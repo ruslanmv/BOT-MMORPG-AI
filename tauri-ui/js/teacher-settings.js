@@ -1,8 +1,8 @@
 /* Settings -> AI Teacher (Premium AutoTeach only).
  *
- * Three choices: Built-in learning (offline, default), OllaBridge Local (your
- * own vision model on this PC) and OllaBridge Cloud (optional hosted routes for
- * your account). Only non-secret preferences are saved (route + model ids); keys
+ * Three choices: Built-in (offline, default), On this PC (OllaBridge Local with
+ * your own vision model) and Online (OllaBridge Cloud, the same pairing as the
+ * chat). Every field starts with a default, so most people only pick a card. Only non-secret preferences are saved (route + model ids); keys
  * stay in the sidecar. Tests use one synthetic image through the existing
  * gateway preflight; a Cloud test needs an explicit tick first. Saving never
  * starts any cloud activity, and AutoTeach still asks for consent per plan.
@@ -15,7 +15,7 @@
     loaded: false, prefs: null, local: null, route: "none", localModel: "", cloudModel: "",
     localModels: null, localMsg: "", localOk: null, testing: false,
     account: null, signin: null, signinTimer: null, cloud: null, cloudMsg: "", cloudOk: null,
-    cloudTestConsent: false, saved: "", busy: false,
+    cloudTestConsent: false, dirty: false, more: false,
   };
 
   async function api(method, path, payload) {
@@ -45,10 +45,13 @@
   }
 
   const ROUTES = [
-    ["none", "Built-in learning", "Offline · No account required"],
-    ["ollabridge_local", "OllaBridge Local", "Your own vision AI on this PC"],
-    ["ollabridge_cloud", "OllaBridge Cloud", "Optional hosted AI with your account"],
+    ["none", "⭐ Built-in", "Best to start · nothing to set up"],
+    ["ollabridge_local", "🏠 On this PC", "Your own AI with OllaBridge"],
+    ["ollabridge_cloud", "☁️ Online", "OllaBridge, paired once"],
   ];
+  const LOCAL_URL = "http://localhost:11435/v1"; // OllaBridge's own default, shown even before the sidecar answers
+  // Names that vision models usually have. Only used to suggest one: the test decides.
+  const SEES = /(^|[^a-z])(vl|vision|llava|moondream|minicpm-v|pixtral|gemma3)|vision|-vl|vl:/i;
 
   function render() {
     const r = $("tt-root"); if (!r) return;
@@ -56,7 +59,7 @@
     if (!st.loaded) { r.appendChild(h("p", { class: "tt-status" }, "Loading…")); return; }
     const group = h("div", { class: "tt-routes", role: "radiogroup", "aria-label": "AI Teacher" },
       ROUTES.map(([id, name, sub]) => h("button", { type: "button", role: "radio", class: "tt-route" + (st.route === id ? " selected" : ""), "aria-checked": st.route === id ? "true" : "false", tabindex: st.route === id ? "0" : "-1", "data-route": id,
-        onclick: () => { if (st.route !== id) { st.route = id; st.saved = ""; if (id === "ollabridge_cloud") loadCloud(); render(); } } },
+        onclick: () => { if (st.route !== id) { st.route = id; st.dirty = true; render(); load(); } } },
         h("strong", {}, name), h("span", {}, sub))));
     group.addEventListener("keydown", (e) => {
       if (!["ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp"].includes(e.key)) return;
@@ -65,44 +68,46 @@
       setTimeout(() => r.querySelector(`[data-route="${n.dataset.route}"]`)?.focus(), 0);
     });
     r.appendChild(group);
-    if (st.route === "none") r.appendChild(h("div", { class: "tt-box" }, h("h4", {}, "Built-in learning"),
-      h("p", { class: "tt-status" }, "AutoTeach learns from the examples it collects on this PC. No external AI, no account, no internet.")));
+    if (st.route === "none") r.appendChild(h("div", { class: "tt-box" },
+      h("p", { class: "tt-status ok" }, "✓ Ready. Your AI learns on this PC from your own recordings. No account and no internet.")));
     if (st.route === "ollabridge_local") r.appendChild(localBox());
     if (st.route === "ollabridge_cloud") r.appendChild(cloudBox());
-    r.appendChild(h("p", { class: "tt-status" }, "Offline learning always stays available. AutoTeach never switches to the cloud by itself."));
-    r.appendChild(h("div", { class: "tt-foot" },
-      h("span", { class: "tt-status" + (st.saved ? " ok" : ""), role: "status", "aria-live": "polite" }, st.saved),
-      h("button", { type: "button", class: "pm-btn pm-btn--primary", disabled: st.busy, onclick: save }, "Save preferences")));
+  }
+
+  // What the chosen card needs: the account and its models, or the models on this PC.
+  function load() {
+    if (st.route === "ollabridge_cloud") loadCloud();
+    if (st.route === "ollabridge_local" && !st.localModels && !st.testing) discoverLocal();
   }
 
   // ------------------------------------------------------------ local
   function localBox() {
-    const ep = st.local || {};
-    const box = h("div", { class: "tt-box" }, h("h4", {}, "Local connection"));
-    box.appendChild(h("label", { for: "tt-endpoint" }, "Endpoint"));
-    box.appendChild(h("input", { id: "tt-endpoint", type: "text", value: ep.base_url || "", readonly: true, "aria-describedby": "tt-ep-hint" }));
-    box.appendChild(h("p", { class: "tt-status", id: "tt-ep-hint" }, ep.source === "environment" ? "Set by BOTMMO_OLLABRIDGE_LOCAL_URL." : "Default OllaBridge Local address. Change it with BOTMMO_OLLABRIDGE_LOCAL_URL. It must be on this PC."));
-    box.appendChild(h("label", { for: "tt-local-model" }, "Vision model"));
-    const input = h("input", { id: "tt-local-model", type: "text", list: "tt-local-list", value: st.localModel, placeholder: "Type a model id (e.g. a Qwen-VL, LLaVA or Gemma 3 model) or press Discover",
-      oninput: (e) => {
-        st.localModel = e.target.value.trim(); st.localOk = null; st.localMsg = ""; st.saved = "";
-        const b = $("tt-local-test"); if (b) b.disabled = st.testing || !st.localModel; // no re-render: keep focus
-      } });
-    box.appendChild(input);
-    box.appendChild(h("datalist", { id: "tt-local-list" }, (st.localModels || []).map((m) => h("option", { value: m.id }, m.name))));
-    if (st.localModels) box.appendChild(h("p", { class: "tt-status" }, st.localModels.length ? `${st.localModels.length} models found. Not every model can read pictures: test before you use it.` : "OllaBridge Local listed no models."));
+    const list = st.localModels || [];
+    const box = h("div", { class: "tt-box" });
+    box.appendChild(h("label", { for: "tt-local-model" }, "AI model that can see pictures"));
+    const sel = h("select", { id: "tt-local-model", disabled: !list.length && !st.localModel, onchange: (e) => { st.localModel = e.target.value; st.localOk = null; st.localMsg = ""; st.dirty = true; render(); } },
+      list.length || st.localModel ? null : h("option", { value: "" }, st.testing ? "Looking for OllaBridge…" : "Start OllaBridge, then press Try again"),
+      st.localModel && !list.some((m) => m.id === st.localModel) ? h("option", { value: st.localModel, selected: true }, st.localModel) : null,
+      list.map((m) => h("option", { value: m.id, selected: m.id === st.localModel }, m.name + (SEES.test(m.id) ? " 👁" : ""))));
+    box.appendChild(sel);
     box.appendChild(h("div", { class: "tt-row" },
-      h("button", { type: "button", class: "pm-btn", onclick: discoverLocal, disabled: st.testing }, "Discover models"),
-      h("button", { type: "button", id: "tt-local-test", class: "pm-btn pm-btn--primary", onclick: () => testVision("local"), disabled: st.testing || !st.localModel }, st.testing ? "Testing…" : "Test connection & vision")));
+      h("button", { type: "button", id: "tt-local-test", class: "pm-btn pm-btn--primary", onclick: () => (st.localModel && st.localModels ? testVision("local") : discoverLocal()), disabled: st.testing }, st.testing ? "Please wait…" : st.localModel && st.localModels ? "Test it" : "Try again")));
     box.appendChild(h("p", { class: "tt-status" + (st.localOk === true ? " ok" : st.localOk === false ? " bad" : ""), role: "status" },
-      st.localMsg || "Connection not tested · Image input not tested"));
+      st.localMsg || "Press “Test it”: the AI gets one made-up picture to look at."));
+    box.appendChild(h("details", { class: "ap-more", open: st.more, ontoggle: (e) => { st.more = e.target.open; } }, h("summary", {}, "More options"),
+      h("label", { for: "tt-endpoint" }, "Address"),
+      h("input", { id: "tt-endpoint", type: "text", value: (st.local && st.local.base_url) || LOCAL_URL, readonly: true }),
+      h("button", { type: "button", class: "pm-link", onclick: discoverLocal, disabled: st.testing }, "Look for models again")));
     return box;
   }
 
   async function discoverLocal() {
-    st.testing = true; st.localMsg = "Looking for models…"; render();
-    try { const r = await api("POST", "/premium/teacher/local/models"); st.localModels = r.models || []; st.localMsg = "Connected to OllaBridge Local · image input not tested"; st.localOk = null; }
-    catch (e) { st.localModels = null; st.localOk = false; st.localMsg = errText(e) + " You can still choose Built-in learning."; }
+    st.testing = true; st.localMsg = "Looking for OllaBridge on this PC…"; st.localOk = null; render();
+    try {
+      const r = await api("POST", "/premium/teacher/local/models");
+      st.localModels = r.models || []; st.localMsg = st.localModels.length ? "" : "OllaBridge runs, but it has no AI model yet. Add one in OllaBridge, for example with Ollama.";
+      if (!st.localModel && st.localModels.length) { st.localModel = (st.localModels.find((m) => SEES.test(m.id)) || st.localModels[0]).id; st.dirty = true; }
+    } catch (e) { st.localModels = null; st.localOk = false; st.localMsg = errText(e) + " Or choose Built-in: it always works."; }
     st.testing = false; render();
   }
 
@@ -110,14 +115,14 @@
     const model = route === "local" ? st.localModel : st.cloudModel;
     if (route === "cloud" && !st.cloudTestConsent) return;
     st.testing = true;
-    if (route === "local") st.localMsg = "Testing with one synthetic picture…"; else st.cloudMsg = "Testing with one synthetic picture…";
+    if (route === "local") st.localMsg = "Showing the AI one made-up picture…"; else st.cloudMsg = "Showing the AI one made-up picture…";
     render();
     let ok = false, msg = "";
     try {
       const r = await api("POST", "/premium/gateway/preflight", { route, model, cloud_consent: route === "cloud" ? st.cloudTestConsent : false });
       const p = r.preflight || {};
       ok = !!r.ok && p.image_input === "verified";
-      msg = r.ok ? (p.image_input === "verified" ? `Connected · reads pictures ✓ (${p.served_model || model})` : `Connected · image input ${p.image_input || "not verified"}`) : "Not ready: " + (p.blockers || []).join(" • ");
+      msg = r.ok ? (p.image_input === "verified" ? `✅ It works! This AI can see pictures. (${p.served_model || model})` : "Connected, but this AI could not read the picture. Choose another model.") : "Not ready: " + (p.blockers || []).join(" • ");
     } catch (e) { msg = errText(e); }
     if (route === "local") { st.localOk = ok; st.localMsg = msg; } else { st.cloudOk = ok; st.cloudMsg = msg; st.cloudTestConsent = false; }
     st.testing = false; render();
@@ -126,7 +131,7 @@
   // ------------------------------------------------------------ cloud
   function cloudBox() {
     const a = st.account;
-    const box = h("div", { class: "tt-box" }, h("h4", {}, "OllaBridge Cloud account"));
+    const box = h("div", { class: "tt-box" });
     if (!a) { box.appendChild(h("p", { class: "tt-status" }, "Checking your account…")); return box; }
     if (st.signin) {
       box.appendChild(h("p", { class: "tt-status" }, "Approve on app.ollabridge.com with this code:"));
@@ -137,55 +142,53 @@
       return box;
     }
     if (!a.signed_in && !a.env_key) {
-      box.appendChild(h("p", { class: "tt-status" }, "Connect to discover the hosted AI your account can use. Optional: everything else works without it."));
-      box.appendChild(h("button", { type: "button", class: "pm-btn pm-btn--primary", onclick: signIn }, "Connect account"));
-      // or: app.ollabridge.com → "Pair a device" shows a code; paste it here
-      const code = h("input", { id: "tt-pair-code", type: "text", maxlength: "9", placeholder: "ABCD-1234", autocomplete: "off", "aria-label": "Pairing code from app.ollabridge.com" });
-      box.appendChild(h("label", { for: "tt-pair-code" }, "Or paste a pairing code from app.ollabridge.com"));
-      box.appendChild(h("div", { class: "tt-row" }, code,
-        h("button", { type: "button", class: "pm-btn", onclick: () => pairWithCode(code.value) }, "Pair")));
-      box.appendChild(h("label", { for: "tt-cloud-model" }, "Hosted service / vision model"));
-      box.appendChild(h("select", { id: "tt-cloud-model", disabled: true }, h("option", {}, "Connect your account to discover options")));
-      box.appendChild(h("p", { class: "tt-status" }, "Vision not tested · Cost not yet known"));
-      box.appendChild(h("p", { class: "tt-status" }, "Sending game pictures to the cloud needs a separate OK for each plan."));
+      // One pairing for the chat and for this page: whoever pairs in AI Provider is already connected here.
+      const code = h("input", { id: "tt-pair-code", type: "text", maxlength: "9", placeholder: "ABCD-1234", autocomplete: "off" });
+      box.appendChild(h("label", { for: "tt-pair-code" }, "Pair this PC once. The chat uses the same pairing."));
+      box.appendChild(h("div", { class: "tt-row tt-pair" }, code,
+        h("button", { type: "button", class: "pm-btn pm-btn--primary", onclick: () => pairWithCode(code.value) }, "Pair")));
+      box.appendChild(h("p", { class: "tt-status" + (st.cloudMsg ? " bad" : ""), role: "status" }, st.cloudMsg || "Get the code on app.ollabridge.com: sign in and choose “Pair a device”."));
+      box.appendChild(h("div", { class: "tt-row" },
+        h("button", { type: "button", class: "pm-btn", onclick: () => openExternal("https://app.ollabridge.com") }, "Get a code"),
+        h("button", { type: "button", class: "pm-link", onclick: signIn }, "No code? Sign in on the website")));
       return box;
     }
-    box.appendChild(h("div", { class: "tt-row" },
-      h("span", { class: "tt-status ok" }, a.env_key ? "Connected with BOTMMO_OLLABRIDGE_CLOUD_KEY" : `Connected${a.device_id ? " · this PC is " + a.device_id : ""}`),
-      a.env_key ? null : h("button", { type: "button", class: "pm-link", onclick: signOut }, "Sign out")));
-    box.appendChild(h("label", { for: "tt-cloud-model" }, "Hosted service / vision model"));
+    box.appendChild(h("div", { class: "ap-paired" },
+      h("div", {}, h("strong", {}, "✅ Paired — no code needed"), a.device_id ? h("small", {}, "Device " + a.device_id) : null),
+      a.env_key ? null : h("button", { type: "button", class: "pm-btn", onclick: signOut }, "Unpair")));
     const models = st.cloud || [];
-    if (!st.cloud) box.appendChild(h("p", { class: "tt-status" }, st.cloudMsg || "Loading your account's services…"));
+    if (!st.cloud) box.appendChild(h("p", { class: "tt-status" }, st.cloudMsg || "Loading the AI models…"));
     else {
-      const kinds = {};
-      models.forEach((m) => { (kinds[m.kind === "route" ? "Hosted services (OllaBridge routes)" : "Models"] = kinds[m.kind === "route" ? "Hosted services (OllaBridge routes)" : "Models"] || []).push(m); });
-      const sel = h("select", { id: "tt-cloud-model", onchange: (e) => { st.cloudModel = e.target.value; st.cloudOk = null; st.cloudMsg = ""; st.saved = ""; render(); } },
-        h("option", { value: "" }, "Choose…"),
-        Object.entries(kinds).map(([label, list]) => h("optgroup", { label }, list.map((m) => h("option", { value: m.id, disabled: !m.selectable, selected: m.id === st.cloudModel },
-          `${m.name}${m.cost === "free" ? " · free" : ""}${m.vision_checked ? " · seen reading pictures" : ""}${m.selectable ? "" : " · " + m.reason}`)))));
-      box.appendChild(sel);
-      const m = models.find((x) => x.id === st.cloudModel);
-      if (m) box.appendChild(h("p", { class: "tt-status" }, [m.description, m.status ? "status " + m.status : "", m.candidates ? `${m.candidates} providers behind it` : ""].filter(Boolean).join(" · ")));
-      box.appendChild(h("p", { class: "tt-status" }, "OllaBridge doesn't report costs or plans, so only routes marked free can be used while AutoTeach spending is $0."));
+      const free = models.filter((m) => m.selectable);
+      box.appendChild(h("label", { for: "tt-cloud-model" }, "AI model that can see pictures"));
+      box.appendChild(h("select", { id: "tt-cloud-model", disabled: !free.length, onchange: (e) => { st.cloudModel = e.target.value; st.cloudOk = null; st.cloudMsg = ""; st.dirty = true; render(); } },
+        free.length ? null : h("option", { value: "" }, "No free model right now"),
+        free.map((m) => h("option", { value: m.id, selected: m.id === st.cloudModel }, m.name + " · free" + (m.vision_checked ? " 👁" : "")))));
+      if (models.length > free.length) box.appendChild(h("p", { class: "tt-status" }, "Only free models are shown, so this never costs you money."));
     }
     box.appendChild(h("label", { class: "tt-consent" },
       h("input", { type: "checkbox", checked: st.cloudTestConsent, onchange: (e) => { st.cloudTestConsent = e.target.checked; render(); } }),
-      " Send one synthetic test picture (not from your game) to OllaBridge Cloud for this test."));
+      " OK to send one made-up test picture (not from your game)."));
     box.appendChild(h("div", { class: "tt-row" },
-      h("button", { type: "button", class: "pm-btn pm-btn--primary", disabled: st.testing || !st.cloudModel || !st.cloudTestConsent, onclick: () => testVision("cloud") }, st.testing ? "Testing…" : "Test vision")));
-    box.appendChild(h("p", { class: "tt-status" + (st.cloudOk === true ? " ok" : st.cloudOk === false ? " bad" : ""), role: "status" },
-      st.cloudMsg || "Vision not tested. Signing in doesn't prove a model can read pictures."));
-    box.appendChild(h("p", { class: "tt-status" }, "Sending game pictures to the cloud needs a separate OK for each plan."));
+      h("button", { type: "button", class: "pm-btn pm-btn--primary", disabled: st.testing || !st.cloudModel || !st.cloudTestConsent, onclick: () => testVision("cloud") }, st.testing ? "Please wait…" : "Test it")));
+    if (st.cloudMsg && st.cloud) box.appendChild(h("p", { class: "tt-status" + (st.cloudOk === true ? " ok" : st.cloudOk === false ? " bad" : ""), role: "status" }, st.cloudMsg));
+    box.appendChild(h("p", { class: "tt-status" }, "🔒 Pictures of your game are sent only after you say OK to each plan."));
     return box;
   }
 
   async function loadCloud() {
     try { st.account = await api("GET", "/premium/ollabridge/account"); } catch (_) { st.account = { signed_in: false }; }
     if (st.account.signed_in || st.account.env_key) {
-      try { const r = await api("GET", "/premium/ollabridge/models"); st.cloud = r.models || []; st.cloudMsg = ""; }
+      try { const r = await api("GET", "/premium/ollabridge/models"); st.cloud = r.models || []; st.cloudMsg = ""; suggestCloud(); }
       catch (e) { st.cloud = null; st.cloudMsg = errText(e) + " Try again, or choose another teacher."; }
     }
     render();
+  }
+  // Start with a free model, one already seen reading pictures if there is one. A saved choice that is no longer free is replaced.
+  function suggestCloud() {
+    const free = st.cloud.filter((m) => m.selectable);
+    if (free.some((m) => m.id === st.cloudModel)) return;
+    st.cloudModel = ((free.find((m) => m.vision_checked) || free[0]) || { id: "" }).id; st.dirty = true;
   }
   async function signIn() {
     try {
@@ -220,26 +223,27 @@
   }
 
   // ------------------------------------------------------------ save / open
+  // Called by the one Save button of the Settings window (js/aiprovider.js).
   async function save() {
-    st.busy = true; render();
+    if (!st.prefs) throw new Error("The app is still starting. Try again in a moment.");
     try {
       const r = await api("POST", "/premium/teacher/settings", { route: st.route, local_model: st.localModel, cloud_model: st.cloudModel });
-      st.prefs = r.prefs; st.saved = "✓ Saved";
+      st.prefs = r.prefs; st.dirty = false;
       window.dispatchEvent(new CustomEvent("teacher-prefs-changed", { detail: r.prefs }));
-    } catch (e) { st.saved = ""; st.cloudMsg = st.localMsg = "Could not save: " + errText(e); }
-    st.busy = false; render();
+    } catch (e) { throw new Error("Could not save: " + errText(e)); }
   }
 
   async function open() {
-    try {
-      const r = await api("GET", "/premium/teacher/settings");
-      st.prefs = r.prefs; st.local = r.local;
-      st.route = r.prefs.route; st.localModel = r.prefs.local_model; st.cloudModel = r.prefs.cloud_model;
-    } catch (e) { st.prefs = null; st.local = null; }
-    st.loaded = true; st.saved = "";
-    if (st.route === "ollabridge_cloud") loadCloud();
-    render();
+    if (!st.dirty) {
+      try {
+        const r = await api("GET", "/premium/teacher/settings");
+        st.prefs = r.prefs; st.local = r.local;
+        st.route = r.prefs.route; st.localModel = r.prefs.local_model; st.cloudModel = r.prefs.cloud_model;
+      } catch (e) { st.prefs = null; st.local = null; }
+    }
+    st.loaded = true; st.cloudMsg = "";
+    render(); load();
   }
 
-  window.teacherSettings = { open };
+  window.teacherSettings = { open, save, changed: () => st.dirty, reset: () => { st.dirty = false; } };
 })();

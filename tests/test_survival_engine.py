@@ -211,6 +211,25 @@ def test_eyes_mind_and_hands_together_on_pictures(face, group):
     assert not w.foes and not w.fell and e.finish() == "safe"
 
 
+def test_busy_eyes_keep_full_and_partial_bars_separate():
+    im = np.full((1080, 1920, 3), 60, np.uint8)
+    im[500:506, 800:880] = (60, 60, 230)
+    im[500:506, 1200:1220] = (60, 60, 230)
+    eyes = en.Eyes(
+        lambda: im,
+        lambda f: 1.0,
+        lambda f: 1.0,
+        heading=lambda f: 40,
+        seen=lambda f: 37,
+    )
+    first = eyes(0)
+    assert first.seen_heading == 37 and first.short == []
+    second = eyes(0.2, busy=True)
+    assert len(second.boxes) == len(second.short) == 1
+    assert second.boxes[0][0] == pytest.approx(800 / 1920)
+    assert second.short[0][0] == pytest.approx(1200 / 1920)
+
+
 def test_an_enemy_beside_the_team_list_is_seen():
     im = np.full((1080, 1920, 3), 60, np.uint8)
     im[700:706, 1580:1660] = (

@@ -1,0 +1,101 @@
+Candidate,Game or environment,Player objective,"Local ML use screening, independent action weights"
+1,Miniworld,Find the red box in a new room,General checks
+2,CarRacing,Follow the track from pixels,General checks
+3,CarRacing,Steer smoothly through corners,General checks
+4,FlightGear,Recover level flight after a gust,General checks
+5,SuperTuxKart,Complete a lap on an unseen track,General checks
+6,Google Research Football,Win against a fixed opponent,General checks
+7,Luanti (Minetest),Find a destination in an unknown maze,General checks
+8,Luanti (Minetest),Collect logs in new worlds,General checks
+9,Naev,Win a one-on-one space duel,General checks
+10,Stunt Rally 3,Reach checkpoints without leaving the course,General checks
+11,Pioneer Space Sim,Approach a waypoint and brake safely,General checks
+12,Unity ML-Agents examples,Walker maintains balance and moves forward,Check use terms
+13,Red Eclipse 2,Reach an objective in a local arena,General checks
+14,Battlecode,Defeat the example team,Check use terms
+15,Mindustry,Defend the core while building production,General checks
+16,0 A.D.,Keep a squad together and win skirmishes,General checks
+17,Battle for Wesnoth,Capture a village and defend it,General checks
+18,Widelands,Establish a working resource chain,General checks
+19,SuperTux,Reach the end of a new level,General checks
+20,Flare,Find a quest giver and accept a quest,General checks
+21,Crafter,Collect resources and craft a tool,General checks
+22,NetHack,Reach stairs while conserving health,General checks
+23,Shattered Pixel Dungeon,Clear a floor and find the exit,General checks
+24,Dungeon Crawl Stone Soup,Reach the next floor safely,General checks
+25,Brogue CE,Find the exit around hazards,General checks
+26,Cataclysm: DDA,Gather supplies and reach shelter,General checks
+27,MiniGrid,Find a key and unlock a door,General checks
+28,MiniHack,Navigate a maze containing hazards,General checks
+29,Craftax,Collect materials and craft a tool,General checks
+30,Frogatto,Cross a level with moving platforms,Check use terms
+31,highway-env,Change lanes without crashes,General checks
+32,LunarLander,Land upright within the pad,General checks
+33,Speed Dreams,Finish a circuit at a controlled speed,General checks
+34,TORCS,Complete laps on unfamiliar tracks,General checks
+35,Rigs of Rods,Navigate terrain without overturning,General checks
+36,Yorg,Follow a sequence of racing gates,General checks
+37,PyFlyt drones,Fly through waypoint gates,General checks
+38,gym-pybullet-drones,Hold a stable formation,General checks
+39,CARLA,Navigate a simulated intersection,Check use terms
+40,Colosseum (AirSim),Follow a simulated route around obstacles,Check use terms
+41,OpenTTD,Build a profitable rail route,General checks
+42,Beyond All Reason,Manage an economy and defend the base,General checks
+43,Warzone 2100,Build production and win a skirmish,General checks
+44,OpenRA,Scout and defend a base,Check use terms
+45,Freeciv,Develop a productive city,General checks
+46,Unciv,Manage production and expansion,General checks
+47,MegaGlest,Gather resources and defend a settlement,General checks
+48,Simutrans,Serve a transport route profitably,General checks
+49,FreeCol,Maintain a trading colony,General checks
+50,shapez (community edition),Automate a production chain,General checks
+51,ConnectX,Beat a fixed search opponent,General checks
+52,Hungry Geese,Survive and finish first,General checks
+53,Battlesnake,Escape traps and outlast rivals,General checks
+54,Planet Wars,Allocate fleets between defense and attack,General checks
+55,Lux AI 2021,Keep cities alive overnight,General checks
+56,Lux AI S3,Discover scoring tiles and coordinate units,General checks
+57,Neural MMO,Survive while gathering resources,General checks
+58,Screeps,Sustain a colony on a local server,General checks
+59,Robocode Tank Royale,Track an opponent and win duels,General checks
+60,Rock Paper Scissors,Adapt to opponents that change behavior,General checks
+61,Xonotic,Track opponents and win an offline duel,General checks
+62,OpenArena,Control a local arena using item routes,General checks
+63,ViZDoom (Freedoom),Find targets and avoid damage,Check use terms
+64,Unvanquished,Defend an objective with teammates,General checks
+65,AssaultCube,Capture a flag against local bots,Commercial restriction
+66,Cube 2 Sauerbraten,Navigate between objectives,Check use terms
+67,Teeworlds / DDNet,Use the hook to complete a course,General checks
+68,Hypersomnia,Coordinate a local team to capture an objective,General checks
+69,Armagetron Advanced,Avoid enclosing trails and survive,General checks
+70,Hedgewars,Aim accurately under varying wind,General checks
+71,Knights Archers Zombies,Protect teammates and survive waves,General checks
+72,MuJoCo humanoid (Gymnasium),Walk and recover after disturbances,General checks
+73,Pistonball,Coordinate pistons to move the ball,General checks
+74,Cooperative Pong,Keep the rally going together,General checks
+75,Godot RL Agents examples,Complete a selected navigation challenge,General checks
+76,Techmino,Plan placements and clear lines,General checks
+77,OpenClonk,Collect materials and construct an object,General checks
+78,Oolite,Complete a short trade route,General checks
+79,Vega Strike,Travel between stations,General checks
+80,Unity ML-Agents examples,Soccer Twos coordinates a pass and a goal,Check use terms
+81,Procgen / CoinRun,Reach the coin,General checks
+82,Procgen / StarPilot,Survive enemy waves,General checks
+83,Procgen / CaveFlyer,Fly through a cave to the goal,General checks
+84,Procgen / Dodgeball,Win a round while avoiding incoming balls,General checks
+85,Procgen / FruitBot,Collect fruit and avoid penalties,General checks
+86,Procgen / Chaser,Collect pellets while avoiding enemies,General checks
+87,Procgen / Miner,Collect gems and escape,General checks
+88,Procgen / Jumper,Reach the goal by jumping between platforms,General checks
+89,Procgen / Leaper,Cross lanes of hazards,General checks
+90,Procgen / Maze,Reach the goal in an unseen maze,General checks
+91,Procgen / BigFish,Grow by eating smaller fish,General checks
+92,Procgen / Heist,Collect keys and reach the gem,General checks
+93,Procgen / Climber,Climb platforms and collect stars,General checks
+94,Procgen / Plunder,Identify and hit the indicated ships,General checks
+95,Procgen / Ninja,Reach the goal using charged jumps,General checks
+96,Procgen / BossFight,Defeat the boss while dodging projectiles,General checks
+97,MiniGrid,Follow an instruction across several rooms,General checks
+98,Miniworld,Choose the correct object from several rooms,General checks
+99,Google Research Football,Train a goalkeeper to save shots,General checks
+100,Luanti (Minetest),Return to a known place after the route is blocked,General checks

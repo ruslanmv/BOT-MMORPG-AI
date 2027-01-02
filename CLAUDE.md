@@ -48,7 +48,8 @@ come from `BOTMMO_OLLABRIDGE_CLOUD_KEY` or a device paired into
 optional **Sign in with OllaBridge** (`plugins/ai_training/account.py`,
 `/premium/ollabridge/*`) writes that file (two ways: approve the app's code on the website, or paste the
 website's "Pair a device" code, `POST /device/pair-simple`); it only adds Cloud features, and nothing offline depends
-on it. The simple AI chat (launcher + desktop app) offers OllaBridge Local first (loopback only, no key), OllaBridge
+on it. The simple AI chat (launcher + desktop app) starts on OllaBridge (owner, 2027-01-01: one simple
+setup in `tauri-ui/js/aiprovider.js`, Online or On this PC, every field with a default value): OllaBridge Local (loopback only, no key), OllaBridge
 Cloud (the same pair file), Gemini and OpenAI, and **never hard-codes model versions** (Gemini `gemini-flash-latest`,
 OpenAI newest from `/v1/models`, OllaBridge first listed; `*_MODEL` overrides). Requests to OllaBridge Cloud need a
 User-Agent (Cloudflare answers 403 without one). Voice tools call
@@ -105,6 +106,11 @@ for models of good, modern free games, and only on the owner's word. Models for
 commercial games (GTA, Genshin Impact, …) are never published: players train those
 themselves on their own PC with the same pipeline.
 
+**New games (owner, 2027-01-01):** "In our app only we share premium games only" / "On internet all" / "Keep as it is
+now but for future versions". The games in the app today stay. From now on only good-looking (premium) games are
+added to the app. Simple-looking ones (Crafter, MiniGrid, …) go online only: Hugging Face, videos, website. Do not
+approve those, and leave the tag `bot-mmorpg-ai` off their model card, because the app lists every model with that tag.
+
 **Our aim (owner, 2026-12-26):** "Create your own gaming AI. Teach it. Train it. Challenge it. Share it." A platform a
 15-year-old can use without code, honest enough for researchers: [docs/vision.md](docs/vision.md). Public results page
 (wins and fails, built from evidence): `devtools/benchmarks/build.py` -> `docs/benchmarks/results.json` ->
@@ -112,7 +118,7 @@ themselves on their own PC with the same pipeline.
 
 **No models or logs in this repository (owner, 2026-12-29):** they go to Hugging Face. Here only the essentials: short results in the task doc and small final scores that the website reads. See `docs/archive.md`; `tests/test_repo_stays_small.py` checks it.
 
-**Start here in a new session:** `docs/PROGRESS.md` (who does what, goals, state now), then `docs/physics/README.md` (shared research history: physics and maths for an autonomous player; add every result there, failures too), then `docs/lessons-learned.md` (what worked, what failed, the honest-test process; add to it whenever you learn something), then `docs/claude-session-handoff.md` (rebuild the sandbox,
+**Start here in a new session:** `docs/PROGRESS.md` (who does what, goals, state now), then `docs/physics/README.md` (shared research history: physics and maths for an autonomous player; add every result there, failures too), then `docs/lessons-learned.md` (what worked, what failed, the honest-test process; add to it whenever you learn something), then `docs/world-model-kit.md` (an AI that thinks ahead: steps, reusable parts, when to stop), then `docs/claude-session-handoff.md` (rebuild the sandbox,
 gotchas, what works and what failed). To add a free game: `docs/adding-a-free-game.md`. First-person games: `docs/first-person-ai-kit.md` (reusable eyes, mouse, test runner; `devtools/first_person_kit/new_game.py`). Saved scripts: `devtools/ui_checks/` (Playwright
 UI checks and screenshots), `devtools/sim_games/batch/` (recording batches, AI-label
 measurements), `devtools/sim_games/{demo_video,gallery,fg_pilot}.py`.
@@ -192,3 +198,13 @@ Read [docs/next-generation-model-factory.md](docs/next-generation-model-factory.
 **Game Scout / Mission Control (2026-12-20):** `devtools/next_games/` is the dashboard of all 100 games. When you start or finish real work on a game, run `python3 devtools/next_games/registry.py activity start|done <game_id> "..."`, then rebuild (`registry.py build`, `mission.py`, `public_roadmap.py`). Statuses come from evidence only; never type a status by hand. See `devtools/next_games/README.md`.
 
 **Publishing guardrail (owner, 2026-12-20):** before publishing any video, model, screenshot, page or promotion, check the game's rights category in `devtools/next_games/rights.py`: 🟢 distribution_eligible (normal rules), 🔵 official_ai_license (e.g. StarCraft II: develop and train freely, publish only after the owner reviews each item), 🟡 research_only (local work fine; nothing public until the owner approves the exact material), 🔴 restricted (we publish nothing for it). It only limits what we publish: the app keeps working with every game, which players use on their own PC at their own responsibility; our sessions send bot input to games whose rules forbid bots only as the owner decided on 2026-12-26 (above: the owner names the exact game on their own PC; single player; never published). See `docs/publishing-guardrails.md`.
+
+For a new ML player or handoff between Codex, ChatGPT and Claude Code,
+start with [the shared student factory](docs/student-factory.md).
+Run `python -m devtools.play.student_factory status` with `src` on PYTHONPATH.
+Verify saved scores without repeating held-out worlds.
+
+For new playable models, follow [Release the student](docs/neural-student-factory.md).
+Use full game scripts for lessons and baselines only. Ship the tested neural
+action model as data on Hugging Face. Keep executable teachers out of player
+downloads. Preserve the existing release gates and historical packages.

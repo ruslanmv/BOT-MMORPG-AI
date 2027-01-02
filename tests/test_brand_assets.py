@@ -3,6 +3,7 @@
 import hashlib
 import json
 from pathlib import Path
+from xml.etree import ElementTree
 
 import pytest
 
@@ -25,8 +26,32 @@ def test_original_and_both_offline_copies():
         == (ROOT / "tauri-ui/images/logo-a.png").read_bytes()
     )
     ui = (ROOT / "tauri-ui/index.html").read_text(encoding="utf-8")
-    assert 'class="brand-icon" src="./images/logo-a.png"' in ui
-    assert 'rel="icon" type="image/png" href="./images/logo-a.png"' in ui
+    assert 'class="brand-icon" src="./images/logo-a.svg"' in ui
+    assert 'rel="icon" type="image/svg+xml" href="./images/logo-a.svg"' in ui
+
+
+def test_one_svg_robot_in_every_app_window():
+    svg = ROOT / "assets/images/brand/logo-a.svg"
+    for folder in ("tauri-ui", "launcher/web"):
+        assert (ROOT / folder / "images/logo-a.svg").read_bytes() == svg.read_bytes()
+    assert 'src="./images/logo-a.svg"' in (ROOT / "launcher/web/main.html").read_text(
+        encoding="utf-8"
+    )
+    root = ElementTree.fromstring(svg.read_bytes())
+    names = {node.tag.rsplit("}", 1)[1] for node in root.iter()}
+    # Real shapes only: no picture inside, nothing that runs or loads from elsewhere.
+    assert "path" in names and not names & {"image", "script", "foreignObject", "style"}
+    for node in root.iter():
+        for key, value in node.attrib.items():
+            assert not key.endswith("href") or value.startswith("#")
+
+
+def test_menu_icons_are_one_set():
+    ui = (ROOT / "tauri-ui/index.html").read_text(encoding="utf-8")
+    menu = ui.split('<nav class="nav-menu">', 1)[1].split("</nav>", 1)[0]
+    assert menu.count("<svg") == menu.count("data-tab=") == 8
+    assert "fill: none; stroke: currentColor" in ui
+    assert (ROOT / "tauri-ui/images/LUCIDE-LICENSE.txt").is_file()
 
 
 @pytest.mark.parametrize(

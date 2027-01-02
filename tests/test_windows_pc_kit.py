@@ -1031,6 +1031,33 @@ def test_config_json_that_must_be_committed_is_not_hidden_by_gitignore():
         assert not ignored, f"{path} is hidden by .gitignore"
 
 
+@pytest.mark.parametrize(
+    "code,data,ok", [(0, b"video", True), (1, b"video", False), (0, b"", False)]
+)
+def test_game_record_reports_a_broken_recording(tmp_path, monkeypatch, code, data, ok):
+    """A file is there even when ffmpeg failed: that is no recording."""
+    import importlib.util
+    import types
+
+    spec = importlib.util.spec_from_file_location(
+        "game_record_f", ROOT / "devtools" / "windows_pc" / "game_record.py"
+    )
+    gr = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(gr)
+    out = tmp_path / "a.mp4"
+
+    def popen(*_a, **_k):
+        out.write_bytes(data)
+        return types.SimpleNamespace(
+            wait=lambda timeout: code, poll=lambda: code, returncode=code
+        )
+
+    monkeypatch.setattr(gr.subprocess, "Popen", popen)
+    args = ["--title", "x", "--exe", "x.exe", "--seconds", "1", "--out", str(out)]
+    assert (gr.main(args) == 0) == ok
+    assert json.loads(out.with_suffix(".json").read_text())["usable"] is ok
+
+
 def test_game_record_high_quality_uses_the_graphics_card():
     import importlib.util
 

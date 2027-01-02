@@ -54,7 +54,7 @@ TASK = {"StarCraft II": "starcraft2", "0 A.D.": "0ad", "Screeps": "screeps", "Ba
 CATALOG = {"SuperTuxKart": "supertuxkart", "FlightGear": "flightgear", "MetaDrive": "metadrive-traffic",
            "Flare": "flare-screens", "SuperTux": "supertux-world", "OpenTTD": "openttd-climate",
            "Luanti (Minetest)": "luanti-look", "Endless Sky": "endless-sky-screens", "Widelands": "widelands-world",
-           "Crafter": "crafter-facing", "ViZDoom (Freedoom)": "vizdoom-monster", "CarRacing": "carracing-road",
+           "Crafter": "crafter-play", "ViZDoom (Freedoom)": "vizdoom-monster", "CarRacing": "carracing-road",
            "NetHack": "nethack-neighbours", "Knights Archers Zombies": "kaz-danger", "Miniworld": "miniworld-box",
            "LunarLander": "lunar-pad", "Google Research Football": "gfootball-ball", "MuJoCo humanoid (Gymnasium)": "mujoco-pose", "Armagetron Advanced": "armagetron-phase", "OpenArena": "openarena-arena", "Xonotic": "xonotic-arena", "Veloren": "veloren-time", "highway-env": "highway-lanes", "Beyond All Reason": "bar-tank-commander"}  # fmt: skip
 EXTRA_DOCS = {"Xonotic": "docs/xonotic-task.md", "Google Research Football": "docs/gfootball-task.md",
@@ -249,7 +249,12 @@ def build() -> dict:
         {
             g.get("repo")
             for g in cat.values()
-            if g.get("badge") == "🎮 Runnable" and g.get("repo")
+            if g.get("repo")
+            and g.get("listed", True)
+            and (
+                g.get("badge") == "🎮 Runnable"
+                or (g.get("standalone") and g.get("kind") == "runnable")
+            )
         }
     )
     count = lambda f: sum(1 for g in games if f(g))  # noqa: E731
@@ -279,6 +284,10 @@ def activity_cmd(args: list[str]) -> None:
     op, gid, text = args[0], args[1], args[2]
     opts = dict(zip(args[3::2], args[4::2]))
     if op == "start":
+        import held_out
+
+        if held_out.held_out(gid):
+            raise SystemExit(f"{gid} is a held-out game: no AI is built for it (held_out.py)")
         a["active"][gid] = {"task": text, "job": opts.get("--job", f"{gid}-{now()}"), "stage": opts.get("--stage", "DEVELOPING"),
                             "started": now(), "heartbeat": now()}  # fmt: skip
         a["history"].append(

@@ -13,6 +13,7 @@ consoles; those stay observation-only.
 
 from __future__ import annotations
 
+import re
 import threading
 import time
 from dataclasses import dataclass, field
@@ -68,6 +69,9 @@ class PlayManager:
         self.root = Path(data_root)
         self.stop_timeout_s = stop_timeout_s
         self._policies: Dict[str, PlayPolicy] = {}
+        self.store_versions: set = (
+            set()
+        )  # (policy_id, revision) registered from the store
         self._run: Optional[_Run] = None
         self._lock = threading.Lock()
 
@@ -82,6 +86,9 @@ class PlayManager:
                 "a play policy needs the evidence of its passed closed-loop test"
             )
         self._policies[p.policy_id] = p
+
+    def unregister(self, policy_id: str) -> None:
+        self._policies.pop(policy_id, None)
 
     def policies(self) -> List[Dict[str, Any]]:
         return [
@@ -106,15 +113,19 @@ class PlayManager:
             self._run = run
         log_dir = self.root / "play"
         log_dir.mkdir(parents=True, exist_ok=True)
-        rec = EventRecorder(log_dir / f"{policy_id}-{int(time.time())}.jsonl")
+        # Store policy IDs contain a colon, which Windows forbids in filenames.
+        log_name = re.sub(r"[^a-zA-Z0-9._-]", "_", policy_id)
+        rec = EventRecorder(log_dir / f"{log_name}-{time.time_ns()}.jsonl")
 
         def work() -> None:
             try:
                 run.adapter = p.adapter_factory()
                 run.loop = ControlLoop(run.adapter, p.policy_factory(run.adapter), p.source, rec,
                                        max_steps=p.max_steps, max_decision_s=p.max_decision_s)  # fmt: skip
-                if run.state == "stopping":  # Stop pressed while the game was starting
+                # Stop may arrive before the adapter is ready.
+                if run.state == "stopping":
                     run.loop.cancel()
+                    _cancel_startup(run.adapter)
                 run.state = "running" if run.state == "starting" else run.state
                 run.result = run.loop.run(run.seed, "play")
                 run.state = (
@@ -139,6 +150,7 @@ class PlayManager:
         run.state = "stopping"
         if run.loop is not None:
             run.loop.cancel()
+            _cancel_startup(run.adapter)
         if run.thread is not None:
             run.thread.join(self.stop_timeout_s)
         if run.thread is not None and run.thread.is_alive():
@@ -167,6 +179,16 @@ class PlayManager:
         if run.error:
             out["error"] = run.error
         return out
+
+
+def _cancel_startup(adapter: Optional[GameAdapter]) -> None:
+    # Only opt-in adapters. Preserve the timeout and neutral release for all games.
+    cancel = getattr(adapter, "cancel_startup", None)
+    if callable(cancel):
+        try:
+            cancel()
+        except Exception:  # noqa: BLE001 -- still enforce the timeout and neutral release
+            pass
 
 
 def _release(adapter: Optional[GameAdapter]) -> None:

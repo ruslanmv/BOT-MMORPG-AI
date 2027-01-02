@@ -1,0 +1,167 @@
+{
+ "circuit/aalborg": {
+  "dandroid_sc": 294.424,
+  "shadow_sc": 276.678,
+  "simplix_sc": 283.66
+ },
+ "circuit/braga": {
+  "dandroid_sc": 271.438,
+  "shadow_sc": 259.484,
+  "simplix_sc": 255.542
+ },
+ "circuit/brondehach": {
+  "dandroid_sc": 302.976,
+  "shadow_sc": 308.318,
+  "simplix_sc": 309.44
+ },
+ "circuit/chemisay": {
+  "dandroid_sc": 205.164,
+  "shadow_sc": 209.75,
+  "simplix_sc": 199.108
+ },
+ "circuit/corkscrew": {
+  "dandroid_sc": 320.794,
+  "shadow_sc": 307.092,
+  "simplix_sc": 311.144
+ },
+ "circuit/dijon": {
+  "dandroid_sc": 276.862,
+  "shadow_sc": 272.014,
+  "simplix_sc": 261.61
+ },
+ "circuit/espie": {
+  "dandroid_sc": 317.814,
+  "shadow_sc": 321.734,
+  "simplix_sc": 312.906
+ },
+ "circuit/forza": {
+  "dandroid_sc": 328.85,
+  "shadow_sc": 330.59,
+  "simplix_sc": 324.028
+ },
+ "circuit/goldstone-sand": {
+  "dandroid_sc": 437.81,
+  "shadow_sc": 422.708,
+  "simplix_sc": 418.59
+ },
+ "circuit/hidden-valley": {
+  "dandroid_sc": 585.078,
+  "shadow_sc": 566.32,
+  "simplix_sc": 561.066
+ },
+ "circuit/karwada": {
+  "dandroid_sc": 420.89,
+  "shadow_sc": 425.5,
+  "simplix_sc": 424.356
+ },
+ "circuit/melbourne": {
+  "dandroid_sc": 406.542,
+  "shadow_sc": 387.93,
+  "simplix_sc": 375.588
+ },
+ "circuit/migrants": {
+  "dandroid_sc": 433.346,
+  "shadow_sc": 413.598,
+  "simplix_sc": 412.716
+ },
+ "circuit/ruudskogen": {
+  "dandroid_sc": 257.702,
+  "shadow_sc": 242.328,
+  "simplix_sc": 247.886
+ },
+ "circuit/sao-paulo": {
+  "dandroid_sc": 326.88,
+  "shadow_sc": 339.552,
+  "simplix_sc": 332.972
+ },
+ "circuit/tuna": {
+  "dandroid_sc": 319.592,
+  "shadow_sc": 311.418,
+  "simplix_sc": 317.206
+ },
+ "road/alicante": {
+  "dandroid_sc": 348.904,
+  "shadow_sc": 330.386,
+  "simplix_sc": 328.438
+ },
+ "road/allondaz": {
+  "dandroid_sc": 518.636,
+  "shadow_sc": 510.362,
+  "simplix_sc": 495.652
+ },
+ "road/auriac": {
+  "dandroid_sc": 353.854,
+  "shadow_sc": 333.272,
+  "simplix_sc": 334.818
+ },
+ "road/charmey": {
+  "dandroid_sc": 249.846,
+  "shadow_sc": 256.394,
+  "simplix_sc": 245.744
+ },
+ "road/e-track-4": {
+  "dandroid_sc": 428.278,
+  "shadow_sc": 431.116,
+  "simplix_sc": 412.644
+ },
+ "road/inuksuk": {
+  "dandroid_sc": 381.962,
+  "shadow_sc": 386.454,
+  "simplix_sc": 379.88
+ },
+ "road/lombaro": {
+  "dandroid_sc": 279.04,
+  "shadow_sc": 262.5,
+  "simplix_sc": 256.99
+ },
+ "road/longday": {
+  "dandroid_sc": 870.65,
+  "shadow_sc": 852.916,
+  "simplix_sc": 817.916
+ },
+ "road/nordschleife": {
+  "dandroid_sc": 1423.38,
+  "shadow_sc": 1368.24,
+  "simplix_sc": 1394.07
+ },
+ "road/ole-road-1": {
+  "dandroid_sc": 438.752,
+  "shadow_sc": 401.674,
+  "simplix_sc": 422.392
+ },
+ "road/peters": {
+  "dandroid_sc": 284.378,
+  "shadow_sc": 275.086,
+  "simplix_sc": 265.202
+ },
+ "road/pinabashi": {
+  "dandroid_sc": 172.512,
+  "shadow_sc": 159.71,
+  "simplix_sc": 159.462
+ },
+ "road/prenzlau": {
+  "dandroid_sc": 268.656,
+  "shadow_sc": 265.45,
+  "simplix_sc": 245.768
+ },
+ "road/salty": {
+  "dandroid_sc": 318.878,
+  "shadow_sc": 293.814,
+  "simplix_sc": 292.324
+ },
+ "road/spring": {
+  "dandroid_sc": 1720.69,
+  "shadow_sc": 1608.28,
+  "simplix_sc": 1645.41
+ },
+ "road/street-1": {
+  "dandroid_sc": 304.438,
+  "shadow_sc": 299.018,
+  "simplix_sc": 296.084
+ },
+ "road/torino": {
+  "dandroid_sc": 469.886,
+  "shadow_sc": 453.326,
+  "simplix_sc": 453.036
+ }
+}

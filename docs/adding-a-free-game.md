@@ -1,5 +1,8 @@
 # Adding a free game (for Claude Code sessions)
 
+For a downloadable player, follow the [playable model factory](playable-model-factory.md)
+to record teacher actions, check paired trials, and publish the player and tutorials.
+
 > **First-person game (block world, exploration)?** Start from the [first-person AI kit](first-person-ai-kit.md): working
 > eyes, mouse, keys, test runner and filming from the Luanti wood player.
 

@@ -98,7 +98,7 @@ def test_the_night_s_videos_from_find_to_count(tmp_path, monkeypatch, capsys):
 
 
 def test_lessons_before_a_real_edge_and_none_from_other_falls():
-    import lessons as q
+    from devtools.falls import lessons as q
 
     finds = [{"n": 1, "from": 20.0, "to": 21.5}, {"n": 2, "from": 22.2, "to": 23.4}, {"n": 3, "from": 60.0, "to": 61.0}]  # fmt: skip
     got = q.moments(finds, {"1": "edge", "2": "edge", "3": "rock"}, 100.0)
@@ -113,7 +113,7 @@ def test_lessons_before_a_real_edge_and_none_from_other_falls():
 
 
 def test_a_fall_is_warned_only_when_it_was_early_enough():
-    import lessons as q
+    from devtools.falls import lessons as q
 
     rows = [{"what": "edge", "fall": 1, "before_s": b} for b in (2.0, 0.4)] + [{"what": "edge", "fall": 2, "before_s": b} for b in (2.0, 0.4)]  # fmt: skip
     rows += [{"what": "free", "fall": None, "before_s": None}] * 4

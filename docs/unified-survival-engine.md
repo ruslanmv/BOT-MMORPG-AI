@@ -1,7 +1,7 @@
 # One survival engine (owner's order, 2026-12-29)
 
 **The rule:** fight above 40 % health → heal and shield from 40 % down to 10 % → get away only below 10 % → recover → go on with the mission.
-Switched on with `drive_explore.py --stand` (connector: `game_explore` with `survival_engine: true`). Off by default. Tested without the game; **not tried live yet.**
+Switched on with `drive_explore.py --stand` (connector: `game_explore` with `survival_engine: true`). Off by default. **This revision has only been checked offline.**
 
 ## Why the old code could not follow this rule
 Nine places decided about health, each with its own number:
@@ -59,7 +59,44 @@ stateDiagram-v2
 - **On a rock** she is never simply let go while enemies are there: step by step down.
 - **The mission is kept:** target, route and map stay; ways that led nowhere are remembered. Health lost with nobody seen: perhaps a fall, that way is closed.
 
-## Results (made-up fights, real decision code)
+## Offline P0 replay
+
+Low HP pauses walking and attacks while the reading is checked. A short enemy bar used to be
+too small to start a fight but large enough to prevent quiet recovery. At 9% HP this let the
+explorer keep walking into danger. The supervisor now checks every bar during protection.
+At exactly 10% and 40% it prioritizes protection and healing. Below 10% it retreats from a
+threat. When clear, it recovers in place.
+
+A successful heal needs a fresh gain of at least three percentage points on the intended
+living slot within four seconds of the confirmed cast. A healthy replacement in front
+cannot supply that evidence. A confirmed fall stays on the record. The engine deals with
+immediate danger and asks for help instead of resuming the trial.
+
+Run `python devtools/survival/check_560.py --jsonl cases.jsonl` from the repository root.
+For the comparison, use this same runner with the other survival files from `c435c317`.
+The practice world code and all 560 inputs are unchanged. These are known regression
+cases, including injuries and equipment failures. They are not independent validation.
+
+| Published cases | Runs | New falls before | New falls after | Handoffs before | Handoffs after |
+|---|---:|---:|---:|---:|---:|
+| Full team, 15 scenarios × 10 seeds | 150 | 0 | 0 | 40 | 40 |
+| Injured or down, 11 scenarios × 10 seeds | 110 | 2 | 0 | 12 | 20 |
+| Mixed faults 4001–4100 | 100 | 1 | 0 | 2 | 36 |
+| Mixed faults 5001–5200 | 200 | 0 | 0 | 4 | 40 |
+| **Total** | **560** | **3** | **0** | **58** | **136** |
+
+The earlier zero-fall result for the 26 named scenarios did not reproduce on `c435c317`.
+Both rock scenarios lost the fighter on seed 4. The third loss was mixed seed 4072.
+Resuming with someone down fell from 77 cases to zero. Neither version had a false win or
+a silent end in danger by the simulator's checks.
+
+**Handoffs are separate from wins.** All 92 cases starting with a member down now request
+help. Another 40 have unreadable health, a frozen image, a menu or lost focus. Four cannot
+heal. Three of the 560 finish with a simulated enemy still present, all with an explicit
+handoff on a frozen picture, menu or lost focus. The simulator counts only new losses.
+The team reader also reports 112 members who were already down across those 92 cases.
+
+## Earlier results (made-up fights, real decision code)
 100 rough worlds, one to three things going wrong at once (keys that do nothing, frozen picture, no bars in the dark, rocks, a fallen helper ...).
 Worlds 4001 to 4100 were used once, after all changes:
 
@@ -81,7 +118,7 @@ unknown screen was open (there no key is pressed on purpose).
 
 ## Not done, and what may go wrong
 - Damage, healing and speed in the practice world are made up. It shows which rule is better, **not** how often somebody really falls.
-- One person still fell in the last 100. Zero is the aim, not a promise.
+- The earlier mixed batch lost a character. Replaying it successfully does not establish safety in a live game.
 - Not known: how the team list looks at other sizes than 16:9, with other characters, or during bursts. Then it fights on without healing knowledge or calls a person.
 - `hunt_levelup.py`, `hunt_small.py`, `levelup_loop.py` have the right camera now but still their own health limits. Do not mix them with `--stand`.
 - No cliff detector has passed its test. While running below 10 % only the small map tells where she must not go.
@@ -89,14 +126,15 @@ unknown screen was open (there no key is pressed on purpose).
 
 ## For the worker on the PC
 1. Take this branch, run the tests below. No live run before the owner has said yes and sits at the PC.
-2. `game_explore` with `survival_engine: true` and `teleport: true`. Do **not** run `guarded_run.py` beside it with its own keys or its 35 % stop: only let it watch and write.
-3. Before each run: `restore_team.py` (the statue; everybody healthy), as you already do. The engine needs a healthy Barbara or Jean to follow the rule.
+2. Use the same revision of the engine and [PC worker](../devtools/learning_lab/README.md#pc-survival-reports). The worker starts one engine job and observes it. Never start a second controller or use the old 35% guard alongside it.
+3. The worker checks all four slots at the actual starting position after any restoration or relocation. A missing or 99% reading blocks the start. Incomplete evidence cannot pass a trial.
 4. First run 60 seconds near one small enemy. Read `summary.json` → `engine` (states, switches, healing) and `needs_person`. If that is set: stop, tell the owner, start nothing new.
 5. Send numbers, not pictures: `switched`, `switch_failed`, `used`, `healed`, `lowest_health`, `counts_per_degree`, `won`, `gone_unconfirmed`.
 
 ## Test it again without the game
 ```
-python -m pytest tests/test_survival_engine.py -q                 # about 2 minutes
+python -m pytest -q tests/test_survival_engine.py tests/test_guarded_run_report.py tests/test_survival_recovery.py tests/test_survival_heal_target.py
+python devtools/survival/check_560.py --jsonl cases.jsonl
 python devtools/survival/practice.py scenes                       # every situation, 10 worlds each
 python devtools/survival/practice.py rough 5001 5201              # prints only what went wrong
 python devtools/survival/practice.py compare 4001 4101            # the table above

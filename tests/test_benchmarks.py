@@ -90,3 +90,11 @@ def test_the_page_reads_the_generated_file_and_links_back():
     assert 'href="benchmarks.html"' in (ROOT / "docs/games.html").read_text(
         encoding="utf-8"
     )
+
+
+def test_standalone_keeps_original_evidence_and_single_benchmark():
+    rows = json.loads((ROOT / "docs/benchmarks/results.json").read_text())["entries"]
+    (player,) = [e for e in rows if e["id"] == "crafter-play"]
+    assert player["playable"] and "hybrid" in player["method"]
+    assert player["evidence"]["data"] == "docs/crafter-results/summary.json"
+    assert player["evidence"]["library"] == "games.html#game=crafter-play"

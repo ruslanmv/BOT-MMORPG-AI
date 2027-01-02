@@ -12,10 +12,12 @@ only when it is on that list AND the downloaded weights match the listed hash.
 Everything else is "community": still listed and installable, but only after the
 player confirms that it is not approved or signed by BOT-MMORPG-AI and that they
 install it at their own risk. If ``signing.TRUSTED_KEYS`` is set, the list must
-also carry a valid admin signature. A download fetches
+also carry a valid admin signature. For runnable packages, use the admin's
+pinned revision for the card, files and play instructions. A download fetches
 ``model.pth`` and ``student_manifest.json`` from one exact revision, checks the
-weights' SHA-256 and loads them with ``torch.load(weights_only=True)`` before
-anything is kept, then registers the model in ModelHub as a *testing* candidate
+weights' SHA-256 and loads them with ``torch.load(weights_only=True)`` or
+the Crafter player's JSON reader before anything is kept. The store registers
+the model in ModelHub as a *testing* candidate
 (never activated). The only host contacted is huggingface.co.
 """
 
@@ -31,7 +33,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from . import export as ex
 
@@ -226,7 +228,9 @@ def search(
 ) -> List[Dict[str, Any]]:
     """Models tagged bot-mmorpg-ai, best first. Developer test-world models are left
     out unless include_dev (the admin marks them "dev" on the approved list)."""
-    params = {"filter": TAG, "full": "true", "cardData": "true", "limit": "50"}
+    # Leave room for 100 players alongside watch models and test worlds. Keep
+    # the request and its response bounded (MAX_API_BYTES).
+    params = {"filter": TAG, "full": "true", "cardData": "true", "limit": "250"}
     q = (query or "").strip()[:60]
     if q:
         params["search"] = q
@@ -264,7 +268,11 @@ def _store_dir(data_root: Path) -> Path:
     return Path(data_root) / "premium" / "store"
 
 
-def _model_info(repo_id: str, fetch: Fetch) -> Dict[str, Any]:
+def _model_info(
+    repo_id: str, fetch: Fetch
+) -> Tuple[Dict[str, Any], Optional[Dict[str, Any]]]:
+    """Resolve the card and the download against one approval snapshot."""
+
     if not isinstance(repo_id, str) or not _REPO.match(repo_id):
         raise StoreError(
             "that does not look like a Hugging Face model name (owner/name)"
@@ -273,25 +281,36 @@ def _model_info(repo_id: str, fetch: Fetch) -> Dict[str, Any]:
         raise StoreError(
             f"compatible model names start with '{PREFIX}' (owner/{PREFIX}...)"
         )
-    info = _json(fetch, f"{HF_BASE}/api/models/{repo_id}")
+    entry = approved_list(fetch).get(repo_id)
+    url = f"{HF_BASE}/api/models/{repo_id}"
+    # A new HEAD can reuse approved weights with a different play manifest.
+    # Older approvals without a revision retain their hash-only check.
+    pin = None
+    if entry and kind_of(entry) == "runnable" and "revision" in entry:
+        pin = entry["revision"]
+        if not isinstance(pin, str) or not _SHA.fullmatch(pin):
+            raise StoreError("the approved player revision is invalid")
+        url += f"/revision/{pin}"
+    info = _json(fetch, url)
     if not isinstance(info, dict) or info.get("private"):
         raise StoreError("model not found")
+    if pin and (info.get("id") != repo_id or info.get("sha") != pin):
+        raise StoreError("Hugging Face did not return the approved player revision")
     if TAG not in (info.get("tags") or []):
         raise StoreError(f"only models tagged '{TAG}' can be added from the store")
-    return info
+    return info, entry
 
 
 def details(repo_id: str, fetch: Fetch = _fetch) -> Dict[str, Any]:
     """Card fields + the model's labels and scores + its example picture (base64)."""
     import base64
 
-    info = _model_info(repo_id, fetch)
+    info, entry = _model_info(repo_id, fetch)
     sha = str(info.get("sha") or "")
-    if not _SHA.match(sha):
+    if not _SHA.fullmatch(sha):
         raise StoreError("Hugging Face did not say which version to show")
     files = {s.get("rfilename") for s in info.get("siblings") or []}
     out = _card(info)
-    entry = approved_list(fetch).get(repo_id)
     if is_bot_package(files):
         return _bot_details(repo_id, sha, out, entry, info, fetch)
     url = f"{HF_BASE}/{repo_id}/resolve/{sha}/student_manifest.json"
@@ -302,6 +321,23 @@ def details(repo_id: str, fetch: Fetch = _fetch) -> Dict[str, Any]:
     metrics = man.get("metrics") or {}
     cand = metrics.get("candidate") or {}
     base = metrics.get("baseline_majority") or metrics.get("baseline_random") or {}
+    baseline_label = "Guessing"
+    # The play test measures success against the strongest tested controller.
+    # Leave picture scores and unrelated metrics alone.
+    if "success_rate" in cand:
+        base = {}
+        for key, result in metrics.items():
+            if not key.startswith("baseline_") or not isinstance(result, dict):
+                continue
+            rate = result.get("success_rate")
+            if type(rate) not in (int, float) or not 0 <= rate <= 1:
+                continue
+            if rate > base.get("success_rate", -1):
+                base = result
+                baseline_label = {
+                    "baseline_blind": "Blind gatherer",
+                    "baseline_random": "Guessing",
+                }.get(key, "Baseline")
     size = next(
         (
             int(s.get("size") or 0)
@@ -321,6 +357,7 @@ def details(repo_id: str, fetch: Fetch = _fetch) -> Dict[str, Any]:
             "metric": "success_rate" if "success_rate" in cand else "macro_f1",
             "candidate": cand.get("success_rate", cand.get("macro_f1")),
             "baseline": base.get("success_rate", base.get("macro_f1")),
+            "baseline_label": baseline_label,
             # success_rate counts test runs (episodes); macro_f1 counts pictures (samples)
             "samples": cand.get("episodes")
             if "success_rate" in cand
@@ -440,7 +477,7 @@ def _safe_unzip(zpath: Path, dest: Path) -> List[str]:
 
 
 def _download_bot(
-    repo_id, sha, info, data_root, fetch, accept_community
+    repo_id, sha, info, data_root, fetch, accept_community, entry
 ) -> Dict[str, Any]:
     man = _bot_manifest(repo_id, sha, fetch)
     if (man.get("evidence") or {}).get("verdict") != "PASS":
@@ -454,7 +491,6 @@ def _download_bot(
         digest = hashlib.sha256(raw).hexdigest()
         if digest != man["bot"]["sha256"]:
             raise StoreError("the bot file does not match its fingerprint")
-        entry = approved_list(fetch).get(repo_id)
         approved = bool(entry) and entry.get("weights_sha256") == digest
         if not approved and not accept_community:
             raise CommunityNotAccepted(COMMUNITY_NOTICE)
@@ -473,6 +509,7 @@ def _download_bot(
                     "approved": approved,
                     "kind": kind_of(entry) if approved else "watch",
                     "package": "bot",
+                    "weights_sha256": digest,
                     "community_notice_accepted": not approved,
                     "downloaded_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                 },
@@ -504,7 +541,6 @@ def try_image(repo_id: str, data_root: Path, image_bytes: bytes) -> Dict[str, An
     import io
 
     import numpy as np
-    import torch
     from PIL import Image
 
     if not compatible_name(repo_id):
@@ -526,7 +562,11 @@ def try_image(repo_id: str, data_root: Path, image_bytes: bytes) -> Dict[str, An
         img = Image.open(io.BytesIO(image_bytes)).convert("RGB")
     except Exception as e:  # noqa: BLE001 -- any decoding problem
         raise StoreError("that file is not a picture we can read (PNG or JPG)") from e
-    if man.get("architecture") in ("kart_pilot", "luanti_maze_explorer"):
+    if man.get("architecture") in (
+        "kart_pilot",
+        "luanti_maze_explorer",
+        "crafter_policy",
+    ):
         raise StoreError(
             "this AI drives the game itself: press ▶ Play to watch it (one picture is not enough)"
         )
@@ -535,6 +575,8 @@ def try_image(repo_id: str, data_root: Path, image_bytes: bytes) -> Dict[str, An
             "this AI plays the game itself, one picture is not enough. The app can't play Luanti yet: "
             "the model's page shows how to run it"
         )
+    import torch
+
     h, w = man["preprocessing"]["input_shape"][:2]
     x = np.asarray(img.resize((w, h)), np.float32) / 255.0
     with torch.no_grad():
@@ -563,14 +605,14 @@ def download(
     accept_community: bool = False,
 ) -> Dict[str, Any]:
     """Fetch, verify and register one model. Returns what was added to ModelHub."""
-    info = _model_info(repo_id, fetch)
+    info, entry = _model_info(repo_id, fetch)
     sha = str(info.get("sha") or "")
-    if not _SHA.match(sha):
+    if not _SHA.fullmatch(sha):
         raise StoreError("Hugging Face did not say which version to download")
     files = {s.get("rfilename") for s in info.get("siblings") or []}
     if is_bot_package(files):
         return _download_bot(
-            repo_id, sha, info, Path(data_root), fetch, accept_community
+            repo_id, sha, info, Path(data_root), fetch, accept_community, entry
         )
     missing = [f for f in REQUIRED if f not in files]
     if missing:
@@ -609,7 +651,6 @@ def download(
                 raise StoreError("the model's play manifest could not be read") from e
             (bundle / "play_manifest.json").write_bytes(raw)
         # Approved only if listed by the admin AND the list's hash is this exact file.
-        entry = approved_list(fetch).get(repo_id)
         approved = bool(entry) and entry.get("weights_sha256") == man["weights_sha256"]
         if not approved and not accept_community:
             raise CommunityNotAccepted(COMMUNITY_NOTICE)
@@ -635,6 +676,14 @@ def download(
         except ex.ExportError:
             already = True
             dest = register_root / "trained_models" / game_id / model_id
+            if _other_weights(dest, man["weights_sha256"]):
+                # an update: the older model stays in My models, the new one gets its own place
+                name = f"{model_id}-{sha[:7]}"
+                try:
+                    dest = ex.register_candidate(bundle, register_root, game_id, name)
+                    already = False
+                except ex.ExportError:  # this very update was added before
+                    dest = register_root / "trained_models" / game_id / name
         keep = store / repo_id.replace("/", "__")
         if keep.exists():
             shutil.rmtree(keep)
@@ -652,6 +701,14 @@ def download(
     }
 
 
+def _other_weights(folder: Path, sha256: str) -> bool:
+    try:
+        man = json.loads((folder / "student_manifest.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return man.get("weights_sha256") != sha256
+
+
 def installed(data_root: Path) -> List[Dict[str, Any]]:
     out = []
     store = _store_dir(data_root)
@@ -661,7 +718,16 @@ def installed(data_root: Path) -> List[Dict[str, Any]]:
         src = d / "store_source.json"
         if src.is_file():
             try:
-                out.append(json.loads(src.read_text(encoding="utf-8")))
+                got = json.loads(src.read_text(encoding="utf-8"))
             except ValueError:
                 continue
+            if isinstance(got, dict) and not got.get("weights_sha256"):
+                try:  # a model's fingerprint is in the manifest beside it
+                    man = json.loads(
+                        (d / "student_manifest.json").read_text(encoding="utf-8")
+                    )
+                    got["weights_sha256"] = str(man.get("weights_sha256") or "")
+                except (OSError, ValueError, AttributeError):
+                    pass
+            out.append(got)
     return out

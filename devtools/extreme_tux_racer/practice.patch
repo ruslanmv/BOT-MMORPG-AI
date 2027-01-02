@@ -1,0 +1,157 @@
+diff -ru -x '*.orig' -x '*.o' -x agent.inc -x o0 -x o3 -x 'etr-*' clean/etr-0.8.3/src/main.cpp etr-0.8.3/src/main.cpp
+--- a/etr-0.8.3/src/main.cpp	2023-06-19 19:53:25.000000000 +0000
++++ b/etr-0.8.3/src/main.cpp	2027-01-02 00:58:16.430510983 +0000
+@@ -33,6 +33,7 @@
+ #include <cstring>
+ 
+ TGameData g_game;
++void RunAgent();
+ 
+ void InitGame(int argc, char **argv) {
+ 	g_game.toolmode = NONE;
+@@ -67,6 +68,8 @@
+ 
+ 	std::srand(std::time(nullptr));
+ 	InitConfig();
++	if (getenv("ETR_EYES")) { param.fullscreen = false; param.res_type = 1; param.framerate = 0; param.language = 0; }
++	if (getenv("ETR_FILM")) { param.fullscreen = false; param.res_type = 1; param.perf_level = 4; if (getenv("ETR_Q")) sscanf(getenv("ETR_Q"), "%d,%d,%d", &param.forward_clip_distance, &param.tree_detail_distance, &param.course_detail_level); param.framerate = 0; param.language = 0; }
+ 	InitGame(argc, argv);
+ 	Winsys.Init();
+ 	InitOpenglExtensions();
+@@ -85,6 +88,7 @@
+ 	Music.LoadMusicList();
+ 	Music.SetVolume(param.music_volume);
+ 
++	if (getenv("ETR_AGENT")) { RunAgent(); std::_Exit((getenv("ETR_PROF") ? (std::exit(0), 0) : 0)); }
+ 	switch (g_game.argument) {
+ 		case 0:
+ 			State::manager.Run(SplashScreen);
+diff -ru -x '*.orig' -x '*.o' -x agent.inc -x o0 -x o3 -x 'etr-*' clean/etr-0.8.3/src/physics.cpp etr-0.8.3/src/physics.cpp
+--- a/etr-0.8.3/src/physics.cpp	2023-06-19 19:53:25.000000000 +0000
++++ b/etr-0.8.3/src/physics.cpp	2027-01-01 23:19:05.984429238 +0000
+@@ -28,6 +28,39 @@
+ #include "game_over.h"
+ #include <algorithm>
+ 
++extern bool g_coll_reset;
++// a map of the course in slices of 8 m, so that only things nearby are checked (same order, same result)
++static std::vector<std::vector<int>> tree_slice, item_slice;
++static int tree_reach = 1, item_reach = 1;
++template <class T> static int fill(const std::vector<T>& all, std::vector<std::vector<int>>& slice) {
++	slice.assign((int)(Course.GetDimensions().y / 8) + 3, std::vector<int>());
++	double big = 0;
++	for (std::size_t i = 0; i < all.size(); i++) {
++		slice[std::max(0, std::min((int)slice.size() - 1, (int)(-all[i].pt.z / 8)))].push_back(i);
++		big = std::max(big, all[i].diam);
++	}
++	return (int)((big / 2 + 1) / 8) + 1;
++}
++void map_course() { tree_reach = fill(Course.CollArr, tree_slice); item_reach = fill(Course.NocollArr, item_slice); }
++void around(const std::vector<std::vector<int>>& slice, double z, int reach, std::vector<int>& out) {
++	out.clear();
++	int m = (int)slice.size() - 1, c = std::max(0, std::min(m, (int)(-z / 8)));
++	for (int k = std::max(0, c - reach); k <= std::min(m, c + reach); k++) out.insert(out.end(), slice[k].begin(), slice[k].end());
++	std::sort(out.begin(), out.end());
++}
++static void near_trees(double z, std::vector<int>& out) { around(tree_slice, z, tree_reach, out); }
++static void near_items(double z, std::vector<int>& out) { around(item_slice, z, item_reach, out); }
++bool g_practice = false;
++static bool tree_close(const TVector3d& p) {
++	static std::vector<int> t; near_trees(p.z, t);
++	for (int i : t) {
++		const auto& q = Course.CollArr[i];
++		double dx = q.pt.x - p.x, dz = q.pt.z - p.z, r = q.diam / 2 + 6;
++		if (dx * dx + dz * dz < r * r) return true;
++	}
++	return false;
++}
++void things_ahead(double z, std::vector<int>& trees, std::vector<int>& items) { around(tree_slice, z, 6, trees); around(item_slice, z, 6, items); }
+ CControl::CControl() :
+ 	cnet_force(0, 0, 0) {
+ 	minSpeed = 0;
+@@ -108,6 +141,7 @@
+ 	static TVector3d last_collision_tree_loc(-999, -999, -999);
+ 	static TVector3d last_collision_pos(-999, -999, -999);
+ 
++	if (g_coll_reset) { g_coll_reset = false; last_collision = false; last_collision_pos = TVector3d(-999, -999, -999); }
+ 	TVector3d dist_vec = pos - last_collision_pos;
+ 	if (MAG_SQD(dist_vec) < COLL_TOLERANCE) {
+ 		if (last_collision && !cairborne) {
+@@ -120,7 +154,8 @@
+ 	bool hit = false;
+ 	TMatrix<4, 4> mat;
+ 
+-	for (std::size_t i = 0; i<Course.CollArr.size(); i++) {
++	static std::vector<int> close; near_trees(pos.z, close);
++	for (int i : close) {
+ 		double diam = Course.CollArr[i].diam;
+ 		double height = Course.CollArr[i].height;
+ 		loc = Course.CollArr[i].pt;
+@@ -179,9 +214,8 @@
+ }
+ 
+ void CControl::CheckItemCollection(const TVector3d& pos) {
+-	std::size_t num_items = Course.NocollArr.size();
+-
+-	for (std::size_t i=0; i<num_items; i++) {
++	static std::vector<int> close; near_items(pos.z, close);
++	for (int i : close) {
+ 		if (Course.NocollArr[i].collectable != 1) continue;
+ 
+ 		double diam = Course.NocollArr[i].diam;
+@@ -641,6 +675,7 @@
+ 	if (jumping)
+ 		flap_factor = (g_game.time - jump_start_time) / JUMP_FORCE_DURATION;
+ 
++	if (g_practice && !tree_close(cpos)) return;   // arms and legs only matter for the picture and for touching trees
+ 	shape->AdjustJoints(turn_animation, is_braking, paddling_factor, speed,
+ 	                    local_force, flap_factor);
+ }
+diff -ru -x '*.orig' -x '*.o' -x agent.inc -x o0 -x o3 -x 'etr-*' clean/etr-0.8.3/src/racing.cpp etr-0.8.3/src/racing.cpp
+--- a/etr-0.8.3/src/racing.cpp	2023-06-19 19:53:25.000000000 +0000
++++ b/etr-0.8.3/src/racing.cpp	2027-01-01 23:10:38.007132962 +0000
+@@ -44,6 +44,7 @@
+ #define JUMP_MAX_START_HEIGHT 0.30
+ 
+ CRacing Racing;
++void agent_frame();
+ 
+ static bool right_turn;
+ static bool left_turn;
+@@ -403,6 +404,7 @@
+ 	DrawHud(ctrl);
+ 
+ 	Reshape(Winsys.resolution.width, Winsys.resolution.height);
++	agent_frame();
+ 	Winsys.SwapBuffers();
+ 	if (g_game.finish == false) g_game.time += time_step;
+ }
+@@ -412,3 +414,5 @@
+ 	Sound.HaltAll();
+ 	break_track_marks();
+ }
++
++#include "agent.inc"
+diff -ru -x '*.orig' -x '*.o' -x agent.inc -x o0 -x o3 -x 'etr-*' clean/etr-0.8.3/src/racing.h etr-0.8.3/src/racing.h
+--- a/etr-0.8.3/src/racing.h	2023-06-19 19:53:25.000000000 +0000
++++ b/etr-0.8.3/src/racing.h	2027-01-01 23:11:10.389221726 +0000
+@@ -22,6 +22,7 @@
+ #include "states.h"
+ 
+ class CRacing : public State {
++public:
+ 	void Enter();
+ 	void Loop(float time_step);
+ 	void Keyb(sf::Keyboard::Key key, bool release, int x, int y);
+diff -ru -x '*.orig' -x '*.o' -x agent.inc -x o0 -x o3 -x 'etr-*' clean/etr-0.8.3/src/winsys.cpp etr-0.8.3/src/winsys.cpp
+--- a/etr-0.8.3/src/winsys.cpp	2023-06-19 19:53:25.000000000 +0000
++++ b/etr-0.8.3/src/winsys.cpp	2027-01-02 00:58:16.430475982 +0000
+@@ -47,7 +47,7 @@
+ 
+ 	sf::VideoMode desktopMode = sf::VideoMode::getDesktopMode();
+ 	resolutions[0] = TScreenRes(desktopMode.width, desktopMode.height);
+-	resolutions[1] = TScreenRes(800, 600);
++	resolutions[1] = getenv("ETR_FILM") ? TScreenRes(1920, 1080) : getenv("ETR_EYES") ? TScreenRes(640, 360) : TScreenRes(800, 600);
+ 	resolutions[2] = TScreenRes(1024, 768);
+ 	resolutions[3] = TScreenRes(1152, 864);
+ 	resolutions[4] = TScreenRes(1280, 960);

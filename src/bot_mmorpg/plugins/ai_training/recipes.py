@@ -73,12 +73,15 @@ GENRE_RECIPES: dict[str, dict[str, Any]] = {
     "survival": {
         "label": "Open world and survival (block worlds)",
         "effort": "balanced",
-        "teach": "What you are looking at (tree, water, stone, sky).",
+        "teach": "Find trees and open ground. Let a planner choose a path and "
+        "use a rule for each crafting step.",
         "avoid": "Rare ground types: sand and some trees stayed weak in Luanti "
         "because new worlds had almost none. Go and record them on purpose, or "
         "merge them into 'ground'.",
-        "record": "Many world seeds, including deserts and forests.",
+        "record": "Try different worlds. For crafting, keep the picture and wood count "
+        "together before each move. Include times when a move fails.",
         "evidence": [
+            "Crafter pickaxe with a planner and wood count on 40/40 new worlds",
             "Crafter facing: 3601/3610 in new worlds",
             "Luanti look: 376/713 in new worlds (sky and water good, sand weak)",
         ],
