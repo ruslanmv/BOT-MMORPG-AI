@@ -187,8 +187,9 @@ Game: **[Speed Dreams](https://www.speed-dreams.net/)**, a free 3D racing game. 
 ## Try it (Linux)
 
 1. Get the free game **Speed Dreams 2.3.0**.
-2. Unpack `bot.zip`, open a terminal there and type `python3 install.py`.
-3. In the game: **Race → Quick Race → Configure**, pick the driver **BOT-MMORPG-AI**, press Start.
+2. You need it as a normal folder: nothing can be added to an AppImage or Flatpak.
+3. Unpack `bot.zip`, open a terminal there and type `python3 install.py`.
+4. In the game: **Race → Quick Race → Configure**, pick the driver **BOT-MMORPG-AI**, press Start.
 
 `python3 install.py --remove` takes it out again. A Windows version does not exist yet.
 
@@ -204,7 +205,7 @@ Game: **[Speed Dreams](https://www.speed-dreams.net/)**, a free 3D racing game. 
 **Passed.** The rule was written before training: {RULE}.
 
 **Honest limits:** it drives alone, so it did not learn to overtake. One car (`{sd.CAR}`), asphalt, dry weather. The track Lombaro is its weak
-spot: in later drives at other temperatures it finished there only 13 of 16 times.
+spot: in later drives at other temperatures it finished there only 13 of 16 times, so "26 of 26" had some luck in it.
 
 Seconds for 3 laps:
 
@@ -216,7 +217,11 @@ Seconds for 3 laps:
 
 - `bot.zip`: driver source, its learned numbers, a ready-made Linux driver and the installer (sha256 `{sha}`).
 - `play_manifest.json`, `final-test/final.json`: every result of the final test.
-- `evidence.mp4`: our AI driving.
+- `evidence.mp4`: our AI driving the final-test track Inuksuk. One test drive, driven again for the film with the same result; three parts of it.
+
+Film credits: Speed Dreams 2.3.0 by the Speed Dreams team. Under the [Free Art License](https://artlibre.org/licence/lal/en/), shown unchanged:
+car SC Boxer 96 by Eric Espie, Jean-Christophe Durieu, Olaf Sassnick, Bernhard Wymann, Jean-Philippe Meuret, W.E.C and Eckhard M. Jaeger;
+track Inuksuk by Danny Schellhammer, Andrew Sumner and Eckhard M. Jaeger.
 
 Made with [BOT-MMORPG-AI](https://github.com/ruslanmv/BOT-MMORPG-AI) by Ruslan Magana Vsevolodovna (ruslanmv.com). Licence: GPL-2.0 or later, like the game.
 """, encoding="utf-8")  # fmt: skip
