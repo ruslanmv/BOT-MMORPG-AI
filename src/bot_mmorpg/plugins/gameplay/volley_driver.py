@@ -96,6 +96,10 @@ def render(state):
 
 
 class Session:
+    @staticmethod
+    def _checked_engine():
+        return checked_engine()
+
     def __init__(
         self,
         seed,
@@ -116,7 +120,7 @@ class Session:
         self.limit = 75 * 900 if points == 15 else MAX_TICKS
         self.cancel = cancel
         self.tick = 0
-        path = checked_engine()
+        path = self._checked_engine()
         self.process = subprocess.Popen(
             [
                 path,
