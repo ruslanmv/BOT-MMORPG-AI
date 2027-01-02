@@ -131,6 +131,10 @@ def publish(a) -> None:
                 )
             else:
                 shutil.copyfile(src, t / name)
+        sys.path.insert(0, str(REPO))
+        from devtools.stats.downloads import MARK, mark_file
+
+        (t / MARK).write_bytes(mark_file(repo_id))  # Hugging Face counts downloads by it
         api = _api()
         api.create_repo(repo_id, repo_type="model", private=False, exist_ok=True)
         api.upload_folder(
