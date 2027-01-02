@@ -22,7 +22,9 @@ def test_final_maps_are_not_named_in_the_code():
 
 
 def test_made_up_arenas_never_use_the_check_or_final_maps():
-    src = (ROOT / "devtools" / "teeworlds" / "maps.py").read_text(encoding="utf-8")
+    src = (Path(__file__).parents[1] / "devtools" / "teeworlds" / "maps.py").read_text(
+        encoding="utf-8"
+    )
     for name in ("dm7", "dm1", "ctf3", "dm3", "lms1", "dm9", "ctf5", "ctf4"):
         assert name not in src
     assert "PRACTICE[rng.integers(8)]" in src
