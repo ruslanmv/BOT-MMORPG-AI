@@ -33,3 +33,20 @@ The program and its numbers are frozen (sha256 written here and pushed) before t
 Before spending it: at least 60 % of the practice levels must be done under the same counting.
 
 Also reported, not part of the rule: how long one decision takes compared with the real time of the game.
+
+## Practice log (2027-01-02, practice levels only)
+
+| Version | What changed | Result |
+|---|---|---|
+| 2 | finer map, walls are not gaps, remembers where it got stuck | 43 of the first 61 levels |
+| 6 | the tilt was **mirrored**; its own "brake" sped the ball up. Found because the simple player finished almost nothing | 47 of the first 59 |
+| 9 | teleporters, lifts, moving platforms, low steps, steep sides, calm steering, fixed camera | 47 of the first 61; easy pack 20 of 20 |
+| 18 | run-ups: rolls back on a straight line, then full speed up the ramp; coins it cannot reach are left for later | bench of 24 short levels: 17 |
+| 20 | calm 1 instead of 3 (bench 17 against 14 and 15), calm again after the ramp | all 132 levels: running |
+
+The simple player (same route, calm speed, brakes, no looking ahead) finishes 18 of 132 at its best speed, 1.5.
+
+Lessons: compare with a simple player early (it uncovered the mirrored tilt). Draw the map and the rolled path as a picture (`mapview.py`): most mistakes were visible at once.
+A faster copy of the collision code (`faster.py`) gives the same results step for step, about 8 times faster on simple levels.
+
+Tools: `build.sh`, `practice.py`, `bench.py`, `mapview.py`; film: `film.py` + `film.sh` (replays a recorded run in the real game, 60 pictures a second).
