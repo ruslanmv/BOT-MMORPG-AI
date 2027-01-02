@@ -62,7 +62,7 @@ def fetch(url: str) -> bytes | None:
 def own_captures() -> dict[str, list[dict]]:
     """Our own real captures already in the repo, keyed by plan title."""
     out: dict[str, list[dict]] = {}
-    cat = json.loads((REPO / "docs" / "games" / "catalog.json").read_text())
+    cat = json.loads((REPO / "docs" / "games" / "catalog.json").read_text(encoding="utf-8"))
     games = cat.get("games", cat) if isinstance(cat, dict) else cat
     import registry
 

@@ -1094,6 +1094,91 @@ fn patch_embedded_python_pth(py_dir: &Path, site_packages: &Path) -> Result<(), 
     Ok(())
 }
 
+/// One unpack of the bundled Python at a time (app start, recording and Repair Runtime all ask for it).
+static RUNTIME_LOCK: Mutex<()> = Mutex::new(());
+/// A failed update is tried once per app start, not again at every recording. Repair Runtime tries again.
+static RUNTIME_UPDATE_TRIED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// Inside the unpacked Python: which installer it came from.
+const RUNTIME_MARK: &str = ".bot_runtime_from";
+
+/// The mark for the Python this installed app ships: app version and size of the archive.
+fn runtime_id(version: &str, archive: &Path) -> Option<String> {
+    Some(format!("{} {}", version, fs::metadata(archive).ok()?.len()))
+}
+
+/// True when the unpacked Python came from another version of the app. Python also holds our own `bot_mmorpg` code,
+/// so without this an updated app kept running the old version's code. No mark = unpacked before marks existed.
+fn runtime_is_from_another_version(py_dir: &Path, id: &str) -> bool {
+    fs::read_to_string(py_dir.join(RUNTIME_MARK)).map(|m| m.trim() != id).unwrap_or(true)
+}
+
+/// Carry a downloaded PyTorch (GPU build or repaired copy, in Lib\\site-packages) into the new Python. Returns the names.
+fn carry_downloaded_torch(old: &Path, new: &Path) -> Vec<String> {
+    let from = old.join("Lib").join("site-packages");
+    if !from.join("torch").is_dir() {
+        return Vec::new();
+    }
+    let to = new.join("Lib").join("site-packages");
+    let _ = fs::create_dir_all(&to);
+    let mut moved = Vec::new();
+    for e in fs::read_dir(&from).into_iter().flatten().flatten() {
+        let name = e.file_name().to_string_lossy().to_string();
+        let low = name.to_lowercase();
+        let ours = matches!(low.as_str(), "torch" | "torchvision" | "functorch" | "torchgen")
+            || ((low.starts_with("torch-") || low.starts_with("torchvision-")) && low.ends_with(".dist-info"));
+        if ours && !to.join(&name).exists() && fs::rename(e.path(), to.join(&name)).is_ok() {
+            moved.push(name);
+        }
+    }
+    moved
+}
+
+/// Replace the unpacked Python by the one of this version. `fill` unpacks it next to the old one, and the two are
+/// swapped only when it is complete: a full disk or a closed laptop never leaves the player without a working app.
+/// Short folder names ("new", "old"), because torch's paths come close to Windows' 260 characters.
+fn replace_runtime(
+    py_dir: &Path,
+    exe: &Path,
+    wait: Duration,
+    fill: impl FnOnce(&Path) -> Result<(), String>,
+) -> Result<Vec<String>, String> {
+    let root = py_dir.parent().ok_or("the Python folder has no parent")?;
+    let (new, old) = (root.join("new"), root.join("old"));
+    if old.exists() && py_dir.exists() {
+        carry_downloaded_torch(&old, py_dir); // an update that was cut off right after the swap
+    }
+    for left in [&new, &old] {
+        if left.exists() {
+            fs::remove_dir_all(left).map_err(|e| format!("cannot clear {}: {}", left.display(), e))?;
+        }
+    }
+    // Windows refuses this while a program still runs from the folder: find out before unpacking 1 GB.
+    let started = std::time::Instant::now();
+    while let Err(e) = fs::rename(py_dir, &old) {
+        if started.elapsed() >= wait {
+            return Err(format!("the app's Python is still in use ({})", e));
+        }
+        thread::sleep(Duration::from_millis(250));
+    }
+    fs::rename(&old, py_dir).map_err(|e| format!("cannot put {} back: {}", py_dir.display(), e))?;
+
+    let filled = fs::create_dir_all(&new).map_err(|e| e.to_string()).and_then(|_| fill(&new)).and_then(|_| {
+        if new.join(exe).exists() { Ok(()) } else { Err(format!("{} is missing in the new Python", exe.display())) }
+    });
+    if let Err(e) = filled {
+        let _ = fs::remove_dir_all(&new);
+        return Err(e);
+    }
+    fs::rename(py_dir, &old).map_err(|e| format!("the app's Python is still in use ({})", e))?;
+    if let Err(e) = fs::rename(&new, py_dir) {
+        let _ = fs::rename(&old, py_dir);
+        return Err(format!("cannot move the new Python into place: {}", e));
+    }
+    let kept = carry_downloaded_torch(&old, py_dir);
+    let _ = fs::remove_dir_all(&old);
+    Ok(kept)
+}
+
 /// Ensure embeddable python is present in LocalAppData and deps are installed into portable site-packages.
 /// Returns the python executable to run (base python).
 fn ensure_python_env(app: &AppHandle, window: &Window) -> Result<PathBuf, String> {
@@ -1101,6 +1186,7 @@ fn ensure_python_env(app: &AppHandle, window: &Window) -> Result<PathBuf, String
     // emit_with_buffer -- otherwise they're lost to the same
     // pre-listener gap that swallowed the [Sidecar stderr] block.
     let state_inner: Arc<AppStateInner> = app.state::<AppState>().inner.clone();
+    let _one_at_a_time = RUNTIME_LOCK.lock().unwrap_or_else(|e| e.into_inner());
 
     let py_root = managed_python_root(app);
     let local_py_dir = managed_embedded_python_dir(app);
@@ -1132,6 +1218,44 @@ fn ensure_python_env(app: &AppHandle, window: &Window) -> Result<PathBuf, String
     // In that case, we MUST recopy bundled python/runtime instead of trying ensurepip.
     let base_py_candidate = python_exe_path(&local_py_dir);
     let needs_repair_recopy = base_py_candidate.exists() && site_packages_empty();
+
+    // After an update: this app ships another Python (and our own code inside it) than the one unpacked here.
+    let shipped = bundled_python_archive(app)
+        .and_then(|a| runtime_id(&app.package_info().version.to_string(), &a).map(|id| (a, id)));
+    if let Some((archive, id)) = shipped.as_ref() {
+        if base_py_candidate.exists()
+            && !needs_repair_recopy
+            && runtime_is_from_another_version(&local_py_dir, id)
+            && !RUNTIME_UPDATE_TRIED.swap(true, std::sync::atomic::Ordering::SeqCst)
+        {
+            emit_with_buffer(
+                &state_inner,
+                Some(window),
+                "[System] The app was updated: unpacking its new Python (1-2 minutes, only this once). Your models, recordings and settings stay.".to_string(),
+            );
+            let exe = python_exe_path(Path::new(""));
+            let done = replace_runtime(&local_py_dir, &exe, Duration::from_secs(10), |new| extract_zip_to(archive, new));
+            match done {
+                Ok(kept) => {
+                    let _ = fs::write(local_py_dir.join(RUNTIME_MARK), id);
+                    // the next start is a cold one again: give it the long time limit
+                    let _ = fs::remove_file(local_data_root(app).join(".sidecar_warmed_once"));
+                    if !kept.is_empty() {
+                        emit_with_buffer(&state_inner, Some(window), format!("[System] Kept your downloaded PyTorch ({}).", kept.join(", ")));
+                        if let Err(e) = retire_shadowing_torch(&local_py_dir) {
+                            emit_with_buffer(&state_inner, Some(window), format!("[Warning] {}", e));
+                        }
+                    }
+                    emit_with_buffer(&state_inner, Some(window), "[System] The new Python is ready.".to_string());
+                }
+                Err(e) => emit_with_buffer(
+                    &state_inner,
+                    Some(window),
+                    format!("[Warning] The app still uses the Python of the older version: {}. Free 3 GB of disk space, close other copies of the app and click Repair Runtime.", e),
+                ),
+            }
+        }
+    }
 
     // 1) Ensure embedded python runtime copied to LocalAppData (install OR repair)
     if !base_py_candidate.exists() || needs_repair_recopy {
@@ -1171,6 +1295,9 @@ fn ensure_python_env(app: &AppHandle, window: &Window) -> Result<PathBuf, String
 
             extract_zip_to(archive_path, &local_py_dir)
                 .map_err(|e| format!("Failed to extract bundled python: {}", e))?;
+            if let Some((_, id)) = shipped.as_ref() {
+                let _ = fs::write(local_py_dir.join(RUNTIME_MARK), id);
+            }
         } else {
             let bundled_dir = bundled_python_dir(app).ok_or_else(|| {
                 "Bundled Python runtime not found in installed resources. \
@@ -3446,30 +3573,42 @@ async fn add_av_exclusion(
 /// the "Repair Runtime" button. Catches AV-quarantine and partial-
 /// extraction recoveries without a full reinstall.
 ///
-/// The actual heavy lifting is in ensure_python_env, which is idempotent
-/// and re-runs the extraction if the runtime directory is missing or
-/// the marker file is older than the bundled zip. Calling it explicitly
-/// (under the `force` flag this command sets) re-extracts unconditionally.
+/// Python cannot be replaced while the backend runs from it, so the backend is stopped first and started again after.
+/// Until 2027-01 this button removed a marker file that nothing read, and reported success without unpacking anything.
 #[tauri::command]
 async fn repair_runtime(
+    state: tauri::State<'_, AppState>,
     app: AppHandle,
     window: Window,
 ) -> Result<String, String> {
+    ensure_no_sidecar_job(&state.inner).await?;
     let _ = window.emit::<String>(
         "terminal_update",
         "[System] Repair Runtime: re-extracting python-runtime.zip...".to_string(),
     );
+    *state.inner.sidecar.lock().unwrap() = None;
+    stop_sidecar_inner(Some(&window), &state.inner);
 
-    // Force re-extraction by removing the marker file ensure_python_env
-    // uses to short-circuit. Don't remove the actual python tree --
-    // ensure_python_env will overwrite as needed and a partial state is
-    // safer than a deleted-and-failed-to-extract one.
-    let runtime_dir = managed_python_root(&app).join("python");
-    let marker = runtime_dir.join(".bot_extract_marker");
-    let _ = std::fs::remove_file(&marker);
+    let mark = managed_embedded_python_dir(&app).join(RUNTIME_MARK);
+    let _ = std::fs::remove_file(&mark);
+    RUNTIME_UPDATE_TRIED.store(false, std::sync::atomic::Ordering::SeqCst);
 
-    match ensure_python_env(&app, &window) {
+    let (app2, window2) = (app.clone(), window.clone());
+    let unpacked = tokio::task::spawn_blocking(move || ensure_python_env(&app2, &window2))
+        .await
+        .unwrap_or_else(|e| Err(format!("repair worker stopped: {}", e)))
+        .and_then(|py| {
+            // no mark = the old Python is still there (the warning above says why)
+            if mark.exists() || bundled_python_archive(&app).is_none() {
+                Ok(py)
+            } else {
+                Err("The Python files could not be replaced. Close other copies of the app, free 3 GB of disk space and try again.".to_string())
+            }
+        });
+    let restarted = restart_sidecar(state, app, window.clone()).await;
+    match unpacked {
         Ok(py) => {
+            restarted?;
             let _ = window.emit::<String>(
                 "terminal_update",
                 format!("[System] Repair Runtime: OK -- python at {}", py.display()),
@@ -3477,10 +3616,7 @@ async fn repair_runtime(
             Ok(format!("Runtime repaired. Python: {}", py.display()))
         }
         Err(e) => {
-            let _ = window.emit::<String>(
-                "terminal_update",
-                format!("[Fatal] Repair Runtime failed: {}", e),
-            );
+            let _ = window.emit::<String>("terminal_update", format!("[Fatal] Repair Runtime failed: {}", e));
             Err(e)
         }
     }
@@ -8230,6 +8366,73 @@ mod tests {
         let config: AiConfig = serde_json::from_str(json).unwrap();
         assert_eq!(config.provider, "openai");
         assert_eq!(config.openai_key, "sk-123");
+    }
+
+    // --- An update replaces the unpacked Python ---
+
+    fn old_python(name: &str) -> PathBuf {
+        let root = std::env::temp_dir().join(format!("bmo-runtime-{}-{}", name, std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let py = root.join("python");
+        fs::create_dir_all(py.join("site-packages").join("bot_mmorpg")).unwrap();
+        fs::write(py.join("python.exe"), "old").unwrap();
+        fs::write(py.join("site-packages").join("bot_mmorpg").join("code.py"), "old").unwrap();
+        py
+    }
+
+    fn unpack_new(new: &Path) -> Result<(), String> {
+        for d in ["bot_mmorpg", "torch"] {
+            fs::create_dir_all(new.join("site-packages").join(d)).map_err(|e| e.to_string())?;
+        }
+        fs::write(new.join("site-packages").join("bot_mmorpg").join("code.py"), "new").map_err(|e| e.to_string())?;
+        fs::write(new.join("python.exe"), "new").map_err(|e| e.to_string())
+    }
+
+    #[test]
+    fn test_runtime_mark_says_when_python_is_from_another_version() {
+        let py = old_python("mark");
+        let id = runtime_id("2.0.13", &py.join("python.exe")).unwrap();
+        assert_eq!(id, "2.0.13 3");
+        assert!(runtime_is_from_another_version(&py, &id)); // versions before the mark existed
+        fs::write(py.join(RUNTIME_MARK), &id).unwrap();
+        assert!(!runtime_is_from_another_version(&py, &id));
+        assert!(runtime_is_from_another_version(&py, "2.0.14 3"));
+        let _ = fs::remove_dir_all(py.parent().unwrap());
+    }
+
+    #[test]
+    fn test_update_brings_the_new_code_and_keeps_the_gpu_torch() {
+        let py = old_python("swap");
+        let gpu = py.join("Lib").join("site-packages");
+        for d in ["torch", "torch-2.9.0+cu128.dist-info", "numpy"] {
+            fs::create_dir_all(gpu.join(d)).unwrap();
+        }
+        fs::write(gpu.join("torch").join("cuda.dll"), "gpu").unwrap();
+        let mut kept = replace_runtime(&py, Path::new("python.exe"), Duration::ZERO, unpack_new).unwrap();
+        kept.sort();
+        assert_eq!(kept, ["torch", "torch-2.9.0+cu128.dist-info"]);
+        let code = py.join("site-packages").join("bot_mmorpg").join("code.py");
+        assert_eq!(fs::read_to_string(code).unwrap(), "new");
+        assert_eq!(fs::read_to_string(gpu.join("torch").join("cuda.dll")).unwrap(), "gpu");
+        assert!(!gpu.join("numpy").exists()); // only PyTorch is carried over
+        assert!(!py.parent().unwrap().join("old").exists() && !py.parent().unwrap().join("new").exists());
+        assert!(retire_shadowing_torch(&py).unwrap().contains(&"torch".to_string())); // the GPU build is the one loaded
+        let _ = fs::remove_dir_all(py.parent().unwrap());
+    }
+
+    #[test]
+    fn test_a_failed_update_leaves_the_old_python_working() {
+        let py = old_python("fail");
+        let full = replace_runtime(&py, Path::new("python.exe"), Duration::ZERO, |new| {
+            fs::write(new.join("half"), "x").unwrap();
+            Err("no space left".to_string())
+        });
+        assert!(full.unwrap_err().contains("no space left"));
+        let broken = replace_runtime(&py, Path::new("python.exe"), Duration::ZERO, |_| Ok(()));
+        assert!(broken.unwrap_err().contains("missing"));
+        assert_eq!(fs::read_to_string(py.join("python.exe")).unwrap(), "old");
+        assert!(!py.parent().unwrap().join("new").exists());
+        let _ = fs::remove_dir_all(py.parent().unwrap());
     }
 
     // --- AppState construction ---

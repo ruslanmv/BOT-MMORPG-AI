@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import functools
 import os
+import threading
 from pathlib import Path
 from typing import Any, Callable, Optional
 
@@ -715,9 +716,15 @@ def make_router(
         if store_fetch is not None:
             kw["fetch"] = store_fetch
         try:
-            return store_mod.download(
+            got = store_mod.download(
                 body.repo_id, _data_root(), get_mgr().register_root, **kw
             )
+            if not got.get("already_installed"):
+                count = functools.partial(store_mod.count_download, body.repo_id)
+                if store_fetch is not None:
+                    count = functools.partial(count, store_fetch)
+                threading.Thread(target=count, daemon=True).start()
+            return got
         except store_mod.CommunityNotAccepted as e:
             raise HTTPException(
                 status_code=409, detail={"code": "community_ok_needed", "error": str(e)}

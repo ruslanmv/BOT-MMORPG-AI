@@ -701,6 +701,15 @@ def download(
     }
 
 
+def count_download(repo_id: str, fetch: Fetch = _fetch) -> None:
+    """Hugging Face counts an AI's downloads by its ``config.json``. Asked for once after a finished download, from the
+    page's newest version (an approved version may be older than the file). Says nothing about the player; never fails."""
+    try:
+        fetch(f"{HF_BASE}/{repo_id}/resolve/main/config.json", 20_000)
+    except Exception:  # noqa: BLE001 -- a missing count must never disturb a player
+        pass
+
+
 def _other_weights(folder: Path, sha256: str) -> bool:
     try:
         man = json.loads((folder / "student_manifest.json").read_text(encoding="utf-8"))
