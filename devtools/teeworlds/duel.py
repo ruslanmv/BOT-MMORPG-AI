@@ -14,7 +14,7 @@ from devtools.teeworlds.build import LIB, MAPS
 
 PRACTICE = ["dm2", "dm6", "ctf6", "ctf2", "ctf8", "ctf7", "dm8", "ctf1"]
 CHECK = ["dm7", "dm1", "ctf3", "dm3"]
-HOLD = 4  # one decision every 4 ticks = 0.08 s
+HOLD = 2  # one decision every 2 ticks = 0.04 s (4 was too slow even for the scripted fighter: why.py)
 POINTS, SECONDS = 10, 300
 SCRIPT = "script"
 

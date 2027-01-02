@@ -21,7 +21,8 @@ from devtools.teeworlds.duel import CHECK, HOLD, PRACTICE, SCRIPT, Arena, match
 KINDS = [3, 2, 2, 2, 6]  # direction, jump, hook, fire, weapon (0 = keep)
 CUTS = np.cumsum(KINDS).tolist()
 WORKERS, PER, STEPS = 4, 32, 128
-GAMMA, LAM = 0.995, 0.95
+GAMMA, LAM = 0.9975, 0.97
+LONG = 12000 // HOLD  # decisions until an arena starts again (4 minutes)
 
 
 # the same place seen in a mirror (left and right swapped): which numbers swap places, which change their sign
@@ -46,6 +47,8 @@ def mirror_act(a):
 
 
 class Net(nn.Module):
+    maps = True  # False: leave the small map out (its weights stay zero)
+
     def __init__(self, size: int, wide: int = 256):
         super().__init__()
         size = 146
@@ -62,12 +65,15 @@ class Net(nn.Module):
     def forward(self, x):
         g, x = x[:, 146:], x[:, :146]
         t = g[:, 2:].view(-1, HIGH, WIDE)
-        t = torch.stack([(t == 1) | (t == 3), t == 2, t == 3], 1).float()
-        t = torch.relu(self.map2(torch.relu(self.map1(t)))).flatten(1)
-        t = torch.cat([t, g[:, :2]], 1)
-        h = torch.tanh(self.b(torch.tanh(self.a(x) + self.mapa(t))))
+        ma = mv = 0
+        if Net.maps:
+            t = torch.stack([(t == 1) | (t == 3), t == 2, t == 3], 1).float()
+            t = torch.relu(self.map2(torch.relu(self.map1(t)))).flatten(1)
+            t = torch.cat([t, g[:, :2]], 1)
+            ma, mv = self.mapa(t), self.mapv(t)
+        h = torch.tanh(self.b(torch.tanh(self.a(x) + ma)))
         m = self.aim(h)
-        v = torch.tanh(self.vb(torch.tanh(self.va(x) + self.mapv(t))))
+        v = torch.tanh(self.vb(torch.tanh(self.va(x) + mv)))
         return self.do(h), m[:, :2] + self.aim0(x), (m[:, 2] - 1.5).clamp(-4, 0), self.v(v)[:, 0]
 
 
@@ -116,7 +122,7 @@ class Crowd:
         for g, me, old in zip(self.g, self.me, self.old):
             g.mode[1 - me] = not old
             g.step(1)
-        self.age = self.rng.integers(0, 3000, PER)
+        self.age = self.rng.integers(0, LONG, PER)
         self.flips = flips
         self.flip = self.rng.random(PER) < (0.5 if flips else 0)
         self.tally = np.zeros(4)  # points for and against the script, seconds, falls
@@ -152,7 +158,7 @@ class Crowd:
             if not self.old[j]:
                 self.tally += max(0, mine), max(0, his), HOLD / 50, mine < 0
             self.age[j] += 1
-            if self.age[j] >= 3000:
+            if self.age[j] >= LONG:
                 self.age[j], over[j] = 0, 1
                 self.flip[j] = self.flips and self.rng.random() < 0.5
                 if self.made and j % 4 and self.rng.random() < 0.4:  # the game keeps 0.5 MB of every map it closes
@@ -166,7 +172,8 @@ class Crowd:
         return gain, over
 
 
-def worker(k, pipe, size, old_share, flips, made):
+def worker(k, pipe, size, old_share, flips, made, maps):
+    Net.maps = maps
     torch.set_num_threads(1)
     torch.manual_seed(k + int(time.time()))
     net, old = Net(size), Net(size)
@@ -205,7 +212,8 @@ def save(net, path):
     Path(str(path) + ".new").replace(path)
 
 
-def play(src, dst, minutes, flips=False, made=0, old_share=0.3, lr=3e-4):
+def play(src, dst, minutes, flips=False, made=0, maps=True, old_share=0.3, lr=3e-4):
+    Net.maps = maps
     size = Arena(PRACTICE[0], 1).obs.shape[1]
     net = Net(size)
     net.load_state_dict(torch.load(src, weights_only=True), strict=False)
@@ -213,7 +221,7 @@ def play(src, dst, minutes, flips=False, made=0, old_share=0.3, lr=3e-4):
     ctx, pipes = mp.get_context("spawn"), []
     for k in range(WORKERS):
         a, b = ctx.Pipe()
-        ctx.Process(target=worker, args=(k, b, size, old_share, flips, made), daemon=True).start()
+        ctx.Process(target=worker, args=(k, b, size, old_share, flips, made, maps), daemon=True).start()
         pipes.append(a)
     past = [{k: v.clone() for k, v in net.state_dict().items()}]
     t0, n, tally, learn = time.time(), 0, np.zeros(4), 0.0
@@ -339,6 +347,6 @@ if __name__ == "__main__":
     if what == "copy":
         copy(a[0], float(a[1]) if len(a) > 1 else 10)
     elif what == "play":
-        play(a[0], a[1], float(a[2]) if len(a) > 2 else 60, "mirror" in a, 560 if "made" in a else 0)
+        play(a[0], a[1], float(a[2]) if len(a) > 2 else 60, "mirror" in a, 560 if "made" in a else 0, "nomap" not in a)
     else:
         test(a[0], {"practice": PRACTICE, "check": CHECK, "made": [f"../made/{k}" for k in range(560, 584)]}[a[1]], int(a[2]) if len(a) > 2 else 3000)
