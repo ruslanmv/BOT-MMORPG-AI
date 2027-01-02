@@ -42,7 +42,9 @@ Also reported, not part of the rule: how long one decision takes compared with t
 | 6 | the tilt was **mirrored**; its own "brake" sped the ball up. Found because the simple player finished almost nothing | 47 of the first 59 |
 | 9 | teleporters, lifts, moving platforms, low steps, steep sides, calm steering, fixed camera | 47 of the first 61; easy pack 20 of 20 |
 | 18 | run-ups: rolls back on a straight line, then full speed up the ramp; coins it cannot reach are left for later | bench of 24 short levels: 17 |
-| 20 | calm 1 instead of 3 (bench 17 against 14 and 15), calm again after the ramp | all 132 levels: running |
+| 20 | calm 1 instead of 3 (bench 17 against 14 and 15), calm again after the ramp | stopped early: 14 of the first 40 in the hard packs |
+| 25 | the tested plan was not always the played plan (random numbers drawn twice by MIN/MAX): fixed; leaves a switch as soon as it is pressed | **70 of 131** (one level stopped by hand after 34 minutes, counted as not done): 53 %, **below the 80 needed, so no final yet**. In 19 of the misses the goal was open and not reached |
+| 26 | waits for moving bridges; notices when it stays around one place for 15 s and then looks for a switch or another coin | retest of the missed levels: running |
 
 The simple player (same route, calm speed, brakes, no looking ahead) finishes 18 of 132 at its best speed, 1.5.
 

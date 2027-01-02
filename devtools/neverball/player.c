@@ -287,7 +287,7 @@ static float way(const float p[3], float *grad)     /* metres to go from here; 1
 
 /* ---- looking ahead ---- */
 #define SEG 4
-struct plan { float a[SEG], m[SEG], t[SEG], sp, back, line, dx, dz, ox, oz; };   /* line: a run-up, straight back and then full speed ahead along one line */   /* sp > 0: follow the route at this speed instead of fixed directions */
+struct plan { float a[SEG], m[SEG], t[SEG], sp, back, line, dx, dz, ox, oz, wait; };   /* wait: stand still first, for a bridge or a lift that is on its way */   /* line: a run-up, straight back and then full speed ahead along one line */   /* sp > 0: follow the route at this speed instead of fixed directions */
 static struct snap now;
 static unsigned rs = 1;
 static double rnd(void) { rs = rs * 1664525u + 1013904223u; return (rs >> 8) / 16777216.0; }
@@ -307,6 +307,7 @@ static void ahead(float dist, float *dx, float *dz)   /* the direction of the ro
             for (j = col[cz * W + cx]; j >= 0; j = nd[j].next) if (fabsf(nd[j].y - nd[c].y) < 1 && field[j] < field[t]) t = j; } if (t == c) break; c = t; }
     *dx = *dz = 0; if (c >= 0) { x = X0 + (nd[c].cx + .5f) * CELL - x; z = Z0 + (nd[c].cz + .5f) * CELL - z; dist = sqrtf(x * x + z * z); if (dist > 0.3f) { *dx = x / dist; *dz = z / dist; } }
 }
+static void stand(float *mx, float *mz) { float x = -vary.uv->v[0] * 2, z = -vary.uv->v[2] * 2, q = sqrtf(x * x + z * z); if (q > 1) { x /= q; z /= q; } *mx = x; *mz = z; }   /* brake and stay */
 static void follow(float sp, int fresh_look, float *mx, float *mz)   /* the tilt that follows the route at speed sp */
 {
     float l, x, z, q;
@@ -321,6 +322,7 @@ static double future_(const struct plan *p, int *swapped)
 {
     int i, c0 = coins, k, took = 0, H = horizon; float *sw; double v = 0, w, turn = 0; int over = 0; float before = 1e9, t = 0, fx = 0, fz = 0; int moving; 
     if (p->back > 0) H = (int) (p->back * UPS) + 640;
+    if (p->wait > 0) H = (int) (p->wait * UPS) + 270;
     for (i = 0; i < H && status == GAME_NONE; i++, t += DT) {
         if (!took && near_hv >= 0 && vary.hv[near_hv].t != ITEM_COIN) { took = 1; sw = field; field = field2; field2 = sw; }
         float s = t + 0.001f; for (k = 0; k < SEG - 1 && s > p->t[k]; k++) s -= p->t[k];
@@ -329,12 +331,13 @@ static double future_(const struct plan *p, int *swapped)
                     if (c >= 0 && q < 1e8 && before < 1e8 && before - q > 8) over = 1; if (c >= 0) before = q;
                     if (over == 1 && c >= 0 && nd[c].ny > 0.88f && vary.uv->p[1] - br - nd[c].y < 0.15f) over = 2, H = MIN(H, i + 200); }
                 if (over == 2) follow(3, 1, &fx, &fz); else on_line(p, i < p->back * UPS, &fx, &fz); } step(fx, fz); }
-        else if (p->sp > 0) { if (i % 9 == 0) { float ox = i ? fx : last_mv[0], oz = i ? fz : last_mv[1]; follow(i < p->back * UPS ? -p->sp : p->sp, 1, &fx, &fz); turn += sqrtf((fx - ox) * (fx - ox) + (fz - oz) * (fz - oz)); } step(fx, fz); }
+        else if (p->sp > 0) { if (i % 9 == 0) { float ox = i ? fx : last_mv[0], oz = i ? fz : last_mv[1]; if (i < p->wait * UPS) stand(&fx, &fz); else follow(i < p->back * UPS ? -p->sp : p->sp, 1, &fx, &fz); turn += sqrtf((fx - ox) * (fx - ox) + (fz - oz) * (fz - oz)); } step(fx, fz); }
         else step(p->m[k] * cosf(p->a[k]), p->m[k] * sinf(p->a[k]));
         steps_done++;
         if (coins > c0) { int left = need - c0; if (left > 0) v += num[N_COIN] * MIN(5, MIN(left, coins - c0)) * (1 - 0.4 * i / H); c0 = coins; }   /* coins count only until the goal opens */
     }
     *swapped = took;
+    v -= 0.5 * p->wait;
     if (p->line > 0) v -= 2 + p->back; else if (p->sp > 0) v -= calm_now * num[N_CALM] * 0.4 * turn;
     else { float x = last_mv[0], z = last_mv[1]; for (k = 0; k < SEG; k++) { float nx = p->m[k] * cosf(p->a[k]), nz = p->m[k] * sinf(p->a[k]); v -= calm_now * num[N_CALM] * (k ? 0.5 : 1) * sqrtf((nx - x) * (nx - x) + (nz - z) * (nz - z)); x = nx; z = nz; } }   /* calm hands */
     if (status == GAME_GOAL) return v + 5000 - num[N_TIME] * i;
@@ -360,17 +363,17 @@ static float within(float lo, float x, float hi) { return x < lo ? lo : x > hi ?
 static float tenths(float t) { return 0.1f * (int) (within(0.1f, t, 3) * 10 + 0.5f); }   /* a part of a plan lasts whole decisions: what it tests is what it plays */
 static void mutate(struct plan *p, double k)
 {
-    int i; if (p->line > 0) { float b = p->back + k * (rnd() - 0.5); p->back = b > 0 ? b : 0; return; } if (p->sp > 0) { p->sp *= 1 + k * (rnd() - 0.5); return; } for (i = 0; i < SEG; i++) { if (rnd() < 0.6) p->a[i] += k * (rnd() + rnd() - 1) * 2.5; if (rnd() < 0.4) p->m[i] = within(0, p->m[i] + k * (rnd() * 2 - 1), 1); if (rnd() < 0.3) p->t[i] = tenths(p->t[i] + k * (rnd() - 0.5)); }
+    int i; if (p->line > 0) { float b = p->back + k * (rnd() - 0.5); p->back = b > 0 ? b : 0; return; } if (p->sp > 0) { p->sp *= 1 + k * (rnd() - 0.5); if (p->wait > 0) { p->wait = tenths(p->wait + k * (rnd() - 0.5)); } return; } for (i = 0; i < SEG; i++) { if (rnd() < 0.6) p->a[i] += k * (rnd() + rnd() - 1) * 2.5; if (rnd() < 0.4) p->m[i] = within(0, p->m[i] + k * (rnd() * 2 - 1), 1); if (rnd() < 0.3) p->t[i] = tenths(p->t[i] + k * (rnd() - 0.5)); }
 }
 static void fresh(struct plan *p, double dir)
 {
-    int i; p->sp = p->back = p->line = 0; for (i = 0; i < SEG; i++) { p->a[i] = i && rnd() < 0.4 ? p->a[i - 1] : dir + (rnd() + rnd() + rnd() - 1.5) * 2.5; p->m[i] = rnd() < 0.6 ? 1 : rnd(); p->t[i] = tenths(0.15 + 0.7 * rnd()); }
+    int i; p->sp = p->back = p->line = p->wait = 0; for (i = 0; i < SEG; i++) { p->a[i] = i && rnd() < 0.4 ? p->a[i - 1] : dir + (rnd() + rnd() + rnd() - 1.5) * 2.5; p->m[i] = rnd() < 0.6 ? 1 : rnd(); p->t[i] = tenths(0.15 + 0.7 * rnd()); }
 }
 
 int main(int ac, char **av)
 {
     int i, T = 6000, seed = 1, straight = 0, trace = 0, tries = 60, every = 9, n = 0, lastc = -1, lastg = -1; const char *out = NULL, *moves = NULL, *replay = NULL, *shot = ""; FILE *fo = NULL;
-    struct plan best = { { 0 } }; struct timespec a, b; double think = 0, worst = 0; int decisions = 0; double wild = 0; float stuck_w = 1e9; int stuck_n = 0;
+    struct plan best = { { 0 } }; struct timespec a, b; double think = 0, worst = 0; int decisions = 0; double wild = 0; float stuck_w = 1e9; int stuck_n = 0, home_n = 0; float home[3] = { 1e9, 1e9, 1e9 };
     for (i = 2; i < ac; i++) {
         if (!strcmp(av[i], "--time")) T = (int) (atof(av[++i]) * 100); else if (!strcmp(av[i], "--coins")) need = atoi(av[++i]);
         else if (!strcmp(av[i], "--seed")) seed = atoi(av[++i]); else if (!strcmp(av[i], "--straight")) straight = 1; else if (!strcmp(av[i], "--trace")) trace = 1;
@@ -399,16 +402,17 @@ int main(int ac, char **av)
     for (i = 0; i < (int) (30 * rnd()); i++) { float z[2] = { 0, 0 }; step(0, 0); n++; if (fo) fwrite(z, 4, 2, fo); }
     while (status == GAME_NONE && n < 90 * 650) {
         float g[2] = { 0, 0 }, w, mv[2];
-        if (coins != lastc || goal_e != lastg) { goal_mode = goal_e; sw_mode = 0; make_field(); lastc = coins; lastg = goal_e; stuck_w = 1e9; stuck_n = 0; }
+        if (coins != lastc || goal_e != lastg) { goal_mode = goal_e; sw_mode = 0; make_field(); lastc = coins; lastg = goal_e; stuck_w = 1e9; stuck_n = home_n = 0; }
         {   int i, k = 0; static int lastk = 0; for (i = 0; i < vary.xc; i++) k += vary.xv[i].f != vary.xv[i].base->f;   /* a switch has just gone: use what it opened at once, it may close again */
             if (k > lastk && sw_mode) { sw_mode = 0; make_field(); stuck_w = 1e9; stuck_n = 0; } lastk = k; }
         w = way(vary.uv->p, g);
+        {   float d[3]; v_sub(d, vary.uv->p, home); if (v_len(d) > 4) { v_cpy(home, vary.uv->p); home_n = 0; } else home_n += every; }   /* how long it has been around the same place, whatever the map says */
         if (w < stuck_w - 0.3f) { stuck_w = w; stuck_n = 0; } else stuck_n += every;
-        if (!jump_b && vary.xc && ((w >= FAR && !sw_mode) || (stuck_n > 90 * 12 && !sw_mode))) { sw_mode = 1; make_field(); stuck_w = 1e9; stuck_n = 0; if (way(vary.uv->p, NULL) >= FAR) { sw_mode = 0; make_field(); } w = way(vary.uv->p, g); }
-        else if (sw_mode && stuck_n > 90 * 6) { sw_mode = 0; make_field(); stuck_w = 1e9; stuck_n = 0; }
+        if (!jump_b && vary.xc && ((w >= FAR && !sw_mode) || ((stuck_n > 90 * 12 || home_n > 90 * 15) && !sw_mode))) { sw_mode = 1; make_field(); stuck_w = 1e9; stuck_n = home_n = 0; if (way(vary.uv->p, NULL) >= FAR) { sw_mode = 0; make_field(); } w = way(vary.uv->p, g); }
+        else if (sw_mode && (stuck_n > 90 * 6 || home_n > 90 * 15)) { sw_mode = 0; make_field(); stuck_w = 1e9; stuck_n = home_n = 0; }
         if (getenv("PATHOUT")) fprintf(stderr, "p %.2f %.2f %.2f\n", vary.uv->p[0], vary.uv->p[2], vary.uv->p[1]);
         if (trace && n % 90 < every) fprintf(stderr, "%5.1f s at %.1f %.1f %.1f speed %.1f coins %d/%d goal %d way %.1f sw %d\n", n / 90.0, vary.uv->p[0], vary.uv->p[1], vary.uv->p[2], v_len(vary.uv->v), coins, need, goal_e, w, sw_mode);
-        if (stuck_n >= 90 * 6 && w < 1.5f && near_hv >= 0 && near_hv < 2000 && !ban[near_hv]) { ban[near_hv] = 1; make_field(); stuck_n = 0; stuck_w = w = way(vary.uv->p, g); }   /* give this coin up for now */
+        if (((stuck_n >= 90 * 6 && w < 1.5f) || (home_n >= 90 * 12 && w < 4)) && near_hv >= 0 && near_hv < 2000 && !ban[near_hv]) { ban[near_hv] = 1; make_field(); stuck_n = 0; home_n = 90 * 6; stuck_w = w = way(vary.uv->p, g); }   /* give this coin up for now */
         if (stuck_n >= 90 * 5 && stuck_n % 450 < every && w < 1e8) {   /* this way does not work: make it expensive */
             int c = floor_at(vary.uv->p[0], vary.uv->p[1] - br, vary.uv->p[2]), R = (int) (1.25f / CELL) + 1, x, z, j;
             for (j = 0; c >= 0 && j < nn; j++) if (nd[j].mov && abs(nd[j].cx - nd[c].cx) < 3 / CELL && abs(nd[j].cz - nd[c].cz) < 3 / CELL && stuck_n < 90 * 25) c = -1;   /* a moving part is near: wait for it */
@@ -433,17 +437,18 @@ int main(int ac, char **av)
             vt = future(&best) + 0.3; load(&now);
             static double was = 0; static struct plan wp; if (getenv("DBG2") && vt < -900 && was > -900) fprintf(stderr, "LOST %.2f s: was %.1f (sp %.1f line %.0f t %.2f %.2f m %.2f coins %d) now %.1f\n", n / 90.0, was, wp.sp, wp.line, wp.t[0], wp.t[1], wp.m[0], coins, vt);
             for (i = 0; i < tries * (wide ? 2 : 1) || (vt < -900 && i < tries * 5); i++) {   /* in danger it thinks harder */
-                if (i < 8) { p.sp = 1 + 1.3f * i; p.back = p.line = 0; } else if (stuck_n > 90 * 2 && i < 20 && n % 45 < every) { float q = ((i - 8) % 3 - 1) * 0.2f, dx, dz; ahead(4, &dx, &dz); if (dx == 0 && dz == 0) continue; p.sp = 0; p.line = 1; p.back = 1.5f * ((i - 8) / 3); p.dx = dx * cosf(q) - dz * sinf(q); p.dz = dx * sinf(q) + dz * cosf(q); p.ox = vary.uv->p[0]; p.oz = vary.uv->p[2]; } else if (i < tries / 2 || (i >= tries * 2 && i % 2)) { fresh(&p, wide || i >= tries * 2 ? 6.283 * rnd() : dir); if (wide) for (k = 0; k < SEG; k++) p.t[k] = tenths(p.t[k] * 1.6f); } else { p = top; mutate(&p, i < tries * 3 / 4 ? 0.8 : 0.3); }
+                if (i < 8) { p.sp = 1 + 1.3f * i; p.back = p.line = p.wait = 0; }
+                else if (home_n > 90 * 3 && i >= 20 && i < 38 && n % 27 < every) { static const float ws[6] = { 0.5, 1, 1.6, 2.4, 3.4, 4.6 }, ss[3] = { 1.5, 3, 6 }; p.back = p.line = 0; p.wait = ws[(i - 20) / 3]; p.sp = ss[i % 3]; } else if (stuck_n > 90 * 2 && i < 20 && n % 45 < every) { float q = ((i - 8) % 3 - 1) * 0.2f, dx, dz; ahead(4, &dx, &dz); if (dx == 0 && dz == 0) continue; p.sp = p.wait = 0; p.line = 1; p.back = 1.5f * ((i - 8) / 3); p.dx = dx * cosf(q) - dz * sinf(q); p.dz = dx * sinf(q) + dz * cosf(q); p.ox = vary.uv->p[0]; p.oz = vary.uv->p[2]; } else if (i < tries / 2 || (i >= tries * 2 && i % 2)) { fresh(&p, wide || i >= tries * 2 ? 6.283 * rnd() : dir); if (wide) for (k = 0; k < SEG; k++) p.t[k] = tenths(p.t[k] * 1.6f); } else { p = top; mutate(&p, i < tries * 3 / 4 ? 0.8 : 0.3); }
                 v = future(&p); load(&now); if (v > vt) { vt = v; top = p; } }
             if (getenv("DBG") && n % 45 < every) fprintf(stderr, "dbg %.1f s best %.1f (sp %.1f line %.0f back %.1f) wide %d z %.1f y %.1f\n", n / 90.0, vt, top.sp, top.line, top.back, wide, vary.uv->p[2], vary.uv->p[1]);
             was = vt; wp = top; best = top; horizon = usual; }
         clock_gettime(CLOCK_MONOTONIC, &b); { double s = b.tv_sec - a.tv_sec + (b.tv_nsec - a.tv_nsec) / 1e9; think += s; decisions++; worst = MAX(worst, s); }
-        if (best.line > 0) on_line(&best, best.back > 0, mv, mv + 1); else if (best.sp > 0) follow(best.back > 0 ? -best.sp : best.sp, 1, mv, mv + 1); else { mv[0] = best.m[0] * cosf(best.a[0]); mv[1] = best.m[0] * sinf(best.a[0]); }
+        if (best.line > 0) on_line(&best, best.back > 0, mv, mv + 1); else if (best.sp > 0 && best.wait > 0) stand(mv, mv + 1); else if (best.sp > 0) follow(best.back > 0 ? -best.sp : best.sp, 1, mv, mv + 1); else { mv[0] = best.m[0] * cosf(best.a[0]); mv[1] = best.m[0] * sinf(best.a[0]); }
         wild += sqrtf((mv[0] - last_mv[0]) * (mv[0] - last_mv[0]) + (mv[1] - last_mv[1]) * (mv[1] - last_mv[1])); last_mv[0] = mv[0]; last_mv[1] = mv[1];
         float guess[3] = { 0 }; if (getenv("DBG2")) { save(&now); for (i = 0; i < every; i++) step(mv[0], mv[1]); v_cpy(guess, vary.uv->p); for (; i < 120; i++) step(0.7f, 0.7f); load(&now); }
         for (i = 0; i < every && status == GAME_NONE; i++) { step(mv[0], mv[1]); n++; if (fo) fwrite(mv, 4, 2, fo); }
         if (getenv("DBG2") && (fabsf(guess[0] - vary.uv->p[0]) + fabsf(guess[1] - vary.uv->p[1]) + fabsf(guess[2] - vary.uv->p[2]) > 1e-5f)) fprintf(stderr, "WRONG %.2f s by %.5f %.5f %.5f\n", n / 90.0, guess[0] - vary.uv->p[0], guess[1] - vary.uv->p[1], guess[2] - vary.uv->p[2]);
-        best.back = MAX(0, best.back - every * DT); best.t[0] -= every * DT; if (best.t[0] <= 0.05f) { for (i = 0; i + 1 < SEG; i++) { best.a[i] = best.a[i + 1]; best.m[i] = best.m[i + 1]; best.t[i] = best.t[i + 1]; } best.t[SEG - 1] = 0.5f; }
+        best.back = MAX(0, best.back - every * DT); best.wait = best.wait > every * DT + 0.01f ? best.wait - every * DT : 0; best.t[0] -= every * DT; if (best.t[0] <= 0.05f) { for (i = 0; i + 1 < SEG; i++) { best.a[i] = best.a[i + 1]; best.m[i] = best.m[i + 1]; best.t[i] = best.t[i + 1]; } best.t[SEG - 1] = 0.5f; }
     }
     if (fo) fclose(fo);
     if (getenv("MAPOUT")) { FILE *m = fopen(getenv("MAPOUT"), "w"); int c, j; for (c = 0; c < W * H; c++) { for (j = col[c]; j >= 0; j = nd[j].next) fprintf(m, "f %d %d %.2f %.1f\n", c % W, c / W, nd[j].y, field[j]); for (j = wall[c]; j >= 0; j = nd[j].next) fprintf(m, "w %d %d %.2f 0\n", c % W, c / W, nd[j].y); }
