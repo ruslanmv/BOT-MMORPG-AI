@@ -84,15 +84,29 @@ def encode(states, output, start=0, seconds=180):
 
 def capture(work, config, output, start=0, seconds=180):
     # Replays can include the failure of a frozen student. No public release.
-    ready()
+    book, run, infer, load = BOOK, match, predict, load_model
+    if work.name == "blobby_volley_v2":
+        from . import attacks
+        from bot_mmorpg.plugins.gameplay import (
+            volley_attack,
+            volley_second,
+            volley_render,
+        )
+
+        volley_second.checked_engine()
+        volley_render.ready()
+        book, run = BOOK.with_name("review-v2.json"), attacks.match
+        infer, load = volley_attack.predict, volley_attack.load_model
+    else:
+        ready()
     student = work / "student.json"
     freeze = work / "freeze.json"
-    if require(BOOK)["freeze_sha256"] != sha(freeze) or require(freeze)[
+    if require(book)["freeze_sha256"] != sha(freeze) or require(freeze)[
         "weights_sha256"
     ] != sha(student):
         raise ValueError("Use the original frozen student")
     states = []
-    row = match(config, partial(predict, load_model(require(student))), trace=states)
+    row = run(config, partial(infer, load(require(student))), trace=states)
     timing = encode(states, output, start, seconds)
     events = [
         dict(tick=s["tick"], score=s["score"], rival=s["rival"])

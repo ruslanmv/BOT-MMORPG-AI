@@ -15,7 +15,7 @@ def test_new_draw_keeps_the_old_matrix_and_wins():
         c["opponent"] for c in matches.FINAL + matches.DEVELOPMENT + attacks.LESSONS
     }
     assert [c["seed"] for c in attacks.FINAL] == [
-        c["seed"] + 1100 for c in matches.FINAL
+        c["seed"] + 1200 for c in matches.FINAL
     ]
     assert len(attacks.FINAL) == 48 and len(attacks.LESSONS) == 36
     for old, new in zip(matches.FINAL, attacks.FINAL):
@@ -152,3 +152,37 @@ def test_v2_wins_on_both_opponents_and_keeps_timeout():
     assert not stages.passed(changed, attacks.FINAL)
     with pytest.raises(ValueError):
         stages.passed(scores)
+
+
+def test_replacement_does_not_replay_invalid_fixtures():
+    assert not set(attacks.OPPONENTS) & {"old/com_10hB1", "old/gintonicV8"}
+    assert {c["seed"] for c in attacks.FINAL} == {5201, 5202}
+    assert attacks.EXHIBITION["seed"] == 53
+    folder = stages.BOOK.parent
+    old = folder / "freeze-v2-aborted.json"
+    assert (
+        cli.sha(old) == cli.require(folder / "review-v2-aborted.json")["freeze_sha256"]
+    )
+    new = folder / "freeze-v2.json"
+    assert cli.sha(new) == cli.require(folder / "review-v2.json")["freeze_sha256"]
+    for field in ("weights_sha256", "untrained_sha256", "check"):
+        assert cli.require(old)[field] == cli.require(new)[field]
+
+
+def test_attack_capture_checks_pinned_student_before_start(monkeypatch, tmp_path):
+    from bot_mmorpg.plugins.gameplay import volley_render, volley_second
+    from devtools.blobby_volley import capture
+
+    work = tmp_path / second.ID
+    work.mkdir()
+    (work / "freeze.json").write_bytes(
+        (stages.BOOK.parent / "freeze-v2.json").read_bytes()
+    )
+    (work / "student.json").write_bytes(b"{}")
+    monkeypatch.setattr(volley_second, "checked_engine", lambda: None)
+    monkeypatch.setattr(volley_render, "ready", lambda: None)
+    monkeypatch.setattr(
+        attacks, "Session", lambda **kw: pytest.fail("launched a match")
+    )
+    with pytest.raises(ValueError, match="original frozen student"):
+        capture.capture(work, {}, tmp_path / "untrusted.mp4")
