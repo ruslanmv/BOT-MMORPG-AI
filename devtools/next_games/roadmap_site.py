@@ -23,7 +23,7 @@ GROUPS = [
 
 # The roadmap shows only these planned games; planned.html has them all.
 TOP_PICKS = {
-    "Speed Dreams": "Real-looking race cars",
+    "Teeworlds / DDNet": "Tiny fighters with grappling hooks",
     "CARLA": "A whole city to drive in",
     "Unvanquished": "Humans against aliens",
     "OpenRA": "Classic base building and tanks",
