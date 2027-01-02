@@ -6,6 +6,13 @@
    "stage": "DEVELOPING",
    "started": "2026-12-25T04:34Z",
    "heartbeat": "2026-12-25T04:34Z"
+  },
+  "teeworlds-ddnet": {
+   "task": "Duel player: one against one on maps it never saw",
+   "job": "teeworlds-ddnet-2027-01-02T10:16Z",
+   "stage": "DEVELOPING",
+   "started": "2027-01-02T10:16Z",
+   "heartbeat": "2027-01-02T10:16Z"
   }
  },
  "history": [
@@ -434,6 +441,12 @@
    "game_id": "speed-dreams",
    "event": "done",
    "text": "Passed its final test and published as a download, Linux only"
+  },
+  {
+   "time": "2027-01-02T10:16Z",
+   "game_id": "teeworlds-ddnet",
+   "event": "start",
+   "text": "Duel player: one against one on maps it never saw"
   }
  ]
 }

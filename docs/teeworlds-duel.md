@@ -1,0 +1,29 @@
+# Teeworlds: can an AI win a duel on a map it has never seen?
+
+Two round fighters, one map, six weapons and a grappling hook. Teeworlds 0.7.5 is free and open source
+(zlib licence, pictures CC-BY-SA 3.0): [teeworlds.com](https://www.teeworlds.com). All matches here are local, never on public servers.
+
+**This is also a test of working together.** Claude Code builds and measures; ChatGPT/Codex gives the maths and reviews the
+plan through the private mailbox. Start of the work: 2027-01-02 10:15 UTC. Hours and number of questions are written down below.
+
+## The rule (written before any practice)
+
+- **The player** is one neural network. It gets what a player can know: itself, the map around it, pickups near it and the
+  opponent only when nothing solid is in between. No look-ahead and no script help when it plays.
+- **The opponent** is one fixed scripted fighter. It counts only after it beats a fighter with random moves in at least
+  23 of 24 practice matches. Then it is frozen by its sha256, before the network is trained for the check.
+- **A match** ends at 10 points or after 5 minutes of game time. The one with more points wins; a tie is not a win.
+  Falling into spikes costs a point, as in the game.
+- **Maps** are split by sha256 of `teeworlds-duel-2027:<map>`, not by taste:
+  - practice: dm2, dm6, ctf6, ctf2, ctf8, ctf7, dm8, ctf1 (flags are ignored)
+  - check, for choosing between versions: dm7, dm1, ctf3, dm3
+  - **final, never opened before the final test: lms1, dm9, ctf5, ctf4**
+- **Final test, once, after the network is frozen by its sha256:** 24 matches, 6 on each final map, with seeds 9001 to 9024,
+  sides swapped every second match. **Passed** when the player wins at least 15 of 24 **and** at least 12 more than
+  the same network with random weights. Otherwise it failed and is written down as failed.
+
+## Log
+
+| When (UTC) | What | Result |
+|---|---|---|
+| 2027-01-02 10:16 | Game starts here, two players on dm1, 8 MB | works, no graphics card needed |
