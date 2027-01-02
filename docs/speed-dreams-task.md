@@ -110,3 +110,35 @@ Next version: practise at many temperatures (also summer ones), count a track on
 
 **What it does not show:** racing among other cars, other cars than `sc-boxer-96`, ovals, dirt roads or rain. The AI gets the shape of
 the road from the game, not a picture. The generated roads are like the ones it practised on; the six game tracks are not.
+
+## As a download (public since 2027-01-02)
+`devtools/speed_dreams/pack.py --video FILM` makes the store package: the driver's source, its learned numbers, its car setup, `install.py`, the
+card, all results and the film. It refuses without a PASS or when a frozen file changed. The installer builds the driver on the player's PC.
+
+The player's version drives like the frozen one. It differs in how it starts: it finds its numbers and car setup in its own folder, fills up for the
+number of laps the player chose, and says hello in the way both game versions understand. (In 2.4.2 the old hello cleared more memory than the
+game had reserved, and the game crashed.)
+
+| Tried like a player would, 3 laps | Seconds |
+|---|---|
+| 2.3.0, espie (practice track), our installer | 309.3 (frozen driver: 309.3) |
+| 2.4.2 (official Ubuntu files), espie with the 2.3.0 car and track | 310.0 |
+| 2.4.2, Jarama: a track it had never seen | 320.7, finished |
+
+Published on the owner's yes as [autoteach-speed-dreams-driver](https://huggingface.co/ruslanmv/autoteach-speed-dreams-driver). Not tested: the Boxer 96 from the 2.4.2 download menu; clicking through the game's menus;
+other drivers on the same track in 2.4.2. AppImage and Flatpak are locked: no driver can be added.
+
+### Windows (public since 2027-01-02)
+`devtools/speed_dreams/windows.py` builds the driver for the official 32-bit Windows game (2.4.2) here on Linux and races it in that game through Wine.
+The player right-clicks `INSTALL-windows.bat` (a second file takes the driver out again). No compiler needed.
+
+| 3 laps | Windows game (Wine) | Linux game |
+|---|---|---|
+| Jarama | 320.7 | 320.7 |
+| espie | 310.0 | 310.0 |
+
+**Found while testing, and fixed in the second version of 2027-01-02:** the first public version (Linux only) had this too. 2.4.2 makes up opponents when a car class has fewer than five drivers. It gives
+them a random driver program. When that was ours, our driver got a made-up name and sometimes another car (2 of 8 clean starts). Now the driver puts
+its own description back at every start: in 8 clean starts the game picked our program 5 times, and name, car and time stayed right each time.
+
+Not tested: a real Windows PC with the real game, and clicking through its menus. GitHub's Windows computers try the installer with a pretend game folder.

@@ -523,12 +523,12 @@
    "id": "speed-dreams",
    "title": "Speed Dreams",
    "genre": "racing",
-   "section": "planned",
+   "section": "available",
    "where": "PC (Linux & Windows)",
-   "headline": null,
+   "headline": "26 / 26 tracks finished every new track; faster than at least 2 of the game's 3 drivers on 25, and than all three on 19",
    "badge": null,
    "image": null,
-   "store": null
+   "store": "speed-dreams-driver"
   },
   {
    "id": "stunt-rally-3",
