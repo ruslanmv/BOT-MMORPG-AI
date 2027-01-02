@@ -94,7 +94,10 @@ An automatic adviser: Codex on the owner's PC, signed in by the owner, answers b
 the plan offers there, that Codex can be closed off from all other files, and that OpenAI's rules allow it
 ([sign-in for automation](https://learn.chatgpt.com/docs/auth/ci-cd-auth.md) is not meant for public projects).
 
-## Design: the doorbell (no more pasting; not built yet)
+## Design: the doorbell (no more pasting)
+
+**State (2027-01-02):** the ring is built (`advisor_ask` rings by itself; `BOTMMO_ADVISER_DOORBELL=0` switches it off). The bell is the
+draft pull request #573. Waiting for the owner's one-time setup and the first test ring.
 
 The mailbox keeps the messages. The doorbell only says "there is mail", because a file in the mailbox wakes nobody.
 

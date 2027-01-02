@@ -509,6 +509,37 @@ def test_one_text_wakes_the_chat_for_all_questions(hub):
     assert mail.inbox(hub, "bot")["wake"] == {}
 
 
+def test_the_doorbell_rings_once_and_says_only_the_id(hub, monkeypatch):
+    calls = []
+    good = types.SimpleNamespace(returncode=0)
+    monkeypatch.setattr(mail, "commit_here", lambda: "abc1234")
+    monkeypatch.setattr(mail.subprocess, "run", lambda a, **k: calls.append(a) or good)
+    sent = mail.rung(mail.ask(hub, dict(ASK)))
+    key = sent["message"]["id"]
+    assert sent["rang"] and len(calls) == 1
+    text = " ".join(calls[0])
+    assert f"body=mail: {key}\n" in text and "9 wins" not in text
+    assert "rang" not in mail.rung(mail.ask(hub, dict(ASK))) and len(calls) == 1
+    back = mail.reply(hub, {"id": key, "from": "codex", "text": "18.75 %"})
+    assert mail.rung(back)["rang"] and f"answered: {key}\n" in " ".join(calls[1])
+    done = {"id": key, "kind": "checked", "text": "ok", "seen": files(hub, key)}
+    mail.rung(mail.reply(hub, done))
+    assert len(calls) == 2  # a receipt wakes nobody
+
+
+def test_a_broken_doorbell_loses_nothing(hub, monkeypatch):
+    def gone(*a, **k):
+        raise OSError("no gh")
+
+    sent = mail.ask(hub, dict(ASK))
+    monkeypatch.setattr(mail.subprocess, "run", gone)
+    got = mail.rung(sent)
+    assert got["sent"] and not got["rang"] and got["wake"]["paste"]
+    monkeypatch.setattr(mail.subprocess, "run", lambda *a, **k: 1 / 0)
+    monkeypatch.setenv("BOTMMO_ADVISER_DOORBELL", "0")
+    assert mail.ring(sent["message"]["id"]) is False
+
+
 def test_read_is_not_an_answer(hub):
     key = mail.ask(hub, dict(ASK))["message"]["id"]
     sent = mail.reply(hub, {"id": key, "kind": "question", "text": "One more thing"})
