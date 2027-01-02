@@ -31,3 +31,6 @@ plan through the private mailbox. Start of the work: 2027-01-02 10:15 UTC. Hours
 | 2027-01-02 before 10:24 | Scripted fighter against a random mover, practice maps | first version 21 of 24 (fell into pits on ctf6), then 72 of 72 |
 | 2027-01-02 10:27 | Scripted fighter frozen | fingerprint in `tests/test_teeworlds_duel.py` |
 | 2027-01-02 10:25 | First lesson: the network copies the scripted fighter, one decision every 0.08 s | running |
+| 2027-01-02 11:27 | 50 minutes of practice on the eight practice maps | 17 of 48 on those maps, **0 of 48** on the check maps: it learned the maps by heart |
+| 2027-01-02 11:31 | 600 made-up arenas (`devtools/teeworlds/maps.py`): half pieces of the practice maps, half invented. 560 to practise, 24 kept unseen | the same network wins 1 of 48 on the unseen ones |
+| 2027-01-02 11:32 | 60 minutes of practice on them, also seen in a mirror | running |

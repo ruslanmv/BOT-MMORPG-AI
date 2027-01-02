@@ -1,7 +1,7 @@
 """One neural network learns to duel: first it copies the scripted fighter, then it practises and keeps what works.
 
     python -m devtools.teeworlds.learn copy  OUT.pt [minutes]
-    python -m devtools.teeworlds.learn play  IN.pt OUT.pt [minutes] [mirror]     practice matches against the scripted fighter and older selves
+    python -m devtools.teeworlds.learn play  IN.pt OUT.pt [minutes] [mirror] [made]     practice matches against the scripted fighter and older selves
     python -m devtools.teeworlds.learn test  NET.pt practice|check [first seed]
 """
 
@@ -94,9 +94,10 @@ def judge(net, x, i, angle):
 class Crowd:
     """Many arenas at once. Side `me` learns; the other is the scripted fighter or an older self."""
 
-    def __init__(self, k: int, old_share: float, flips: bool = False):
+    def __init__(self, k: int, old_share: float, flips: bool = False, made: int = 0):
+        self.made = made  # how many made-up arenas to draw from (0 = only the eight practice maps)
         self.rng = np.random.default_rng(1000 + k + int(time.time()) % 100000)
-        self.g = [Arena(PRACTICE[j % 8], int(self.rng.integers(1, 1 << 30))) for j in range(PER)]
+        self.g = [self.arena(j) for j in range(PER)]
         self.me = np.array([(j // 8 + k) % 2 for j in range(PER)])
         self.old = np.array([j < old_share * PER for j in self.rng.permutation(PER)])
         for g, me, old in zip(self.g, self.me, self.old):
@@ -106,6 +107,10 @@ class Crowd:
         self.flips = flips
         self.flip = self.rng.random(PER) < (0.5 if flips else 0)
         self.tally = np.zeros(4)  # points for and against the script, seconds, falls
+
+    def arena(self, j):
+        name = f"../made/{self.rng.integers(self.made)}" if self.made and j % 4 else PRACTICE[(j // (4 if self.made else 1)) % 8]
+        return Arena(name, int(self.rng.integers(1, 1 << 30)))
 
     def see(self, mine=True):
         x = np.stack([g.obs[m if mine else 1 - m] for g, m in zip(self.g, self.me)])
@@ -137,15 +142,22 @@ class Crowd:
             if self.age[j] >= 3000:
                 self.age[j], over[j] = 0, 1
                 self.flip[j] = self.flips and self.rng.random() < 0.5
-                g.reset()
+                if self.made and j % 4 and self.rng.random() < 0.4:  # the game keeps 0.5 MB of every map it closes
+                    mode = g.mode.copy()
+                    g.close()
+                    self.g[j] = Arena(f"../made/{self.rng.integers(self.made)}", int(self.rng.integers(1, 1 << 30)))
+                    self.g[j].mode[:] = mode
+                    self.g[j].step(1)
+                else:
+                    g.reset()
         return gain, over
 
 
-def worker(k, pipe, size, old_share, flips):
+def worker(k, pipe, size, old_share, flips, made):
     torch.set_num_threads(1)
     torch.manual_seed(k + int(time.time()))
     net, old = Net(size), Net(size)
-    c = Crowd(k, old_share, flips)
+    c = Crowd(k, old_share, flips, made)
     while True:
         try:
             msg = pipe.recv()
@@ -180,7 +192,7 @@ def save(net, path):
     Path(str(path) + ".new").replace(path)
 
 
-def play(src, dst, minutes, flips=False, old_share=0.3, lr=3e-4):
+def play(src, dst, minutes, flips=False, made=0, old_share=0.3, lr=3e-4):
     size = Arena(PRACTICE[0], 1).obs.shape[1]
     net = Net(size)
     net.load_state_dict(torch.load(src, weights_only=True))
@@ -188,7 +200,7 @@ def play(src, dst, minutes, flips=False, old_share=0.3, lr=3e-4):
     ctx, pipes = mp.get_context("spawn"), []
     for k in range(WORKERS):
         a, b = ctx.Pipe()
-        ctx.Process(target=worker, args=(k, b, size, old_share, flips), daemon=True).start()
+        ctx.Process(target=worker, args=(k, b, size, old_share, flips, made), daemon=True).start()
         pipes.append(a)
     past = [{k: v.clone() for k, v in net.state_dict().items()}]
     t0, n, tally, learn = time.time(), 0, np.zeros(4), 0.0
@@ -314,6 +326,6 @@ if __name__ == "__main__":
     if what == "copy":
         copy(a[0], float(a[1]) if len(a) > 1 else 10)
     elif what == "play":
-        play(a[0], a[1], float(a[2]) if len(a) > 2 else 60, "mirror" in a)
+        play(a[0], a[1], float(a[2]) if len(a) > 2 else 60, "mirror" in a, 560 if "made" in a else 0)
     else:
-        test(a[0], {"practice": PRACTICE, "check": CHECK}[a[1]], int(a[2]) if len(a) > 2 else 3000)
+        test(a[0], {"practice": PRACTICE, "check": CHECK, "made": [f"../made/{k}" for k in range(560, 584)]}[a[1]], int(a[2]) if len(a) > 2 else 3000)
