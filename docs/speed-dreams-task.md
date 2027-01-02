@@ -111,7 +111,7 @@ Next version: practise at many temperatures (also summer ones), count a track on
 **What it does not show:** racing among other cars, other cars than `sc-boxer-96`, ovals, dirt roads or rain. The AI gets the shape of
 the road from the game, not a picture. The generated roads are like the ones it practised on; the six game tracks are not.
 
-## As a download (prepared 2027-01-02, not public)
+## As a download (public since 2027-01-02, Linux only)
 `devtools/speed_dreams/pack.py --video FILM` makes the store package: the driver's source, its learned numbers, its car setup, `install.py`, the
 card, all results and the film. It refuses without a PASS or when a frozen file changed. The installer builds the driver on the player's PC.
 
@@ -125,5 +125,5 @@ game had reserved, and the game crashed.)
 | 2.4.2 (official Ubuntu files), espie with the 2.3.0 car and track | 310.0 |
 | 2.4.2, Jarama: a track it had never seen | 320.7, finished |
 
-**Open before it goes public:** the owner's yes. Not tested: Windows; the Boxer 96 from the 2.4.2 download menu; clicking through the game's menus;
+Published on the owner's yes as [autoteach-speed-dreams-driver](https://huggingface.co/ruslanmv/autoteach-speed-dreams-driver). Not tested: Windows; the Boxer 96 from the 2.4.2 download menu; clicking through the game's menus;
 other drivers on the same track in 2.4.2. AppImage and Flatpak are locked: no driver can be added.

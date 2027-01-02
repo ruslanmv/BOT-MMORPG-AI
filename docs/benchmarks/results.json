@@ -2,7 +2,7 @@
  "schema": "benchmark-results.v1",
  "about": "Every AI result we may publish, read from existing evidence by devtools/benchmarks/build.py. Each result belongs to its own game and test; results of different games are never added up into one score.",
  "counts": {
-  "passed": 52,
+  "passed": 53,
   "failed": 9,
   "improving": 2,
   "blocked": 1
@@ -893,6 +893,27 @@
    "video": "autoteach-screeps-bot.mp4",
    "evidence": {
     "library": "games.html#game=screeps-bot"
+   }
+  },
+  {
+   "id": "speed-dreams-driver",
+   "game": "Speed Dreams: the AI race driver",
+   "agent": "Speed Dreams: the AI race driver (Linux only)",
+   "source": "game-library",
+   "method": "learned AI",
+   "verdict": "passed",
+   "headline": "26 / 26 tracks",
+   "detail": "finished every new track; faster than at least 2 of the game's 3 drivers on 25, and than all three on 19",
+   "note": "(a real final test, run once; on the track Lombaro it later finished only 13 of 16 tries)",
+   "what_it_does": "Linux only. An AI that taught itself to race drives three laps and is often faster than the game's own drivers.",
+   "maturity": "ready",
+   "playable": true,
+   "download": "https://huggingface.co/ruslanmv/autoteach-speed-dreams-driver",
+   "game_link": "https://www.speed-dreams.net/",
+   "cover": "images/catalog/speed-dreams-driver.jpg",
+   "video": "autoteach-speed-dreams-driver.mp4",
+   "evidence": {
+    "library": "games.html#game=speed-dreams-driver"
    }
   },
   {

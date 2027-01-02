@@ -172,10 +172,10 @@ def main() -> int:
     table = "\n".join(f"| {r['track'].split('/')[1]}{' (new)' if '/gen-' in r['track'] else ''} | **{r['ours']:.1f}** | {format(r['before'], '.1f') if r['before'] else 'did not finish'} | "
                       + " | ".join(f"{r['game'][g]:.1f}" if r["game"].get(g) else "did not finish" for g in ("simplix_sc", "dandroid_sc", "shadow_sc")) + " |" for r in rows)  # fmt: skip
     (out / "README.md").write_text(f"""---
-title: "Speed Dreams race driver (runnable)"
+title: "Speed Dreams race driver (Linux only)"
 game_name: "Speed Dreams"
 game_genre: racing
-summary: "Drives a whole race by itself, and is often faster than the game's own drivers."
+summary: "Linux only. Drives a whole race by itself, and is often faster than the game's own drivers."
 score: "finished 26 of 26 new tracks, faster than all 3 game drivers on {best}"
 license: gpl-2.0
 tags:
@@ -184,8 +184,11 @@ tags:
   - autoteach
   - bot
   - racing
+  - linux
 ---
 # 🏎️ AutoTeach · Speed Dreams race driver (runnable)
+
+> 🐧 **Linux only for now.** It needs the Ubuntu or Debian version of the game. Windows is not ready yet.
 
 > 🎮 **Runnable:** this AI really drives the whole race by itself.
 > 🧠 Half learned, half code: {HOW}
@@ -200,7 +203,7 @@ Game: **[Speed Dreams](https://www.speed-dreams.net/)**, a free 3D racing game. 
 3. Unpack `bot.zip`, open a terminal there and type `sudo python3 install.py`.
 4. In the game: **Race → Quick Race → Configure**, pick the driver **BOT-MMORPG-AI**, press Start.
 
-`sudo python3 install.py --remove` takes it out again. A Windows version does not exist yet.
+`sudo python3 install.py --remove` takes it out again. A small warning: we have not clicked through the game's own menus in 2.4.2, we started the races by command.
 
 ## Score: the final test (run once)
 
