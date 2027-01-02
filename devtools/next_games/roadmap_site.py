@@ -23,7 +23,7 @@ GROUPS = [
 
 # The roadmap shows only these planned games; planned.html has them all.
 TOP_PICKS = {
-    "Speed Dreams": "Real-looking race cars",
+    "Teeworlds / DDNet": "Tiny fighters with grappling hooks",
     "CARLA": "A whole city to drive in",
     "Unvanquished": "Humans against aliens",
     "OpenRA": "Classic base building and tanks",
@@ -90,6 +90,7 @@ COMPLETED_IDS = {
     "Lux AI 2021": "lux-ai-2021-bot",
     "Lux AI S3": "lux-ai-s3-bot",
     "Mindustry": "mindustry-bot",
+    "Naev": "naev-bot",
     "Neural MMO": "neural-mmo-bot",
     "Planet Wars": "planet-wars-bot",
     "Robocode Tank Royale": "robocode-bot",

@@ -1,15 +1,15 @@
 {
  "schema": "game-scout.v2",
- "built": "2027-01-02T06:38Z",
+ "built": "2027-01-02T08:12Z",
  "counters": {
   "total_games": 100,
-  "available_models": 24,
+  "available_models": 25,
   "currently_developing": 0,
   "training": 0,
-  "passed_evaluation": 38,
+  "passed_evaluation": 39,
   "ready_for_recording": 1,
   "ready_for_studio": 3,
-  "published_tutorials": 23,
+  "published_tutorials": 24,
   "runnable_games": 24,
   "official_ai_license": 2,
   "research_only": 8,
@@ -5205,7 +5205,7 @@
    "viral": 3,
    "priority": 16,
    "development": {
-    "stage": "PLANNED",
+    "stage": "COMPLETED",
     "current_task": null,
     "active_job": null,
     "last_activity": "2027-01-02T06:38Z",
@@ -5214,17 +5214,17 @@
     "blockers": []
    },
    "evaluation": {
-    "status": "NOT_TESTED",
-    "verdict": null,
-    "evidence": null
+    "status": "PASSED",
+    "verdict": "26 / 26 tracks",
+    "evidence": "docs/games/catalog.json"
    },
    "model": {
-    "repo": null,
-    "audience": null,
-    "verdict": null
+    "repo": "ruslanmv/autoteach-speed-dreams-driver",
+    "audience": "public",
+    "verdict": "26 / 26 tracks finished every new track; faster than at least 2 of the game's 3 drivers on 25, and than all three on 19"
    },
    "media": {
-    "status": "SCREENSHOTS_NEEDED",
+    "status": "VIDEO_COMPLETED",
     "screenshots": [
      {
       "kind": "external_reference",
@@ -5243,11 +5243,11 @@
     "replays": [],
     "event_logs": [],
     "final_results": [],
-    "tutorial": false,
+    "tutorial": true,
     "in_studio_handoff": false
    },
    "release": {
-    "status": "INTERNAL",
+    "status": "PUBLISHED",
     "estimated_date": null
    },
    "notes": "",

@@ -6594,7 +6594,7 @@
         ],
         [
           "Credits",
-          "Speed Dreams by the Speed Dreams team (GPL-2 or later). Free Art License, shown unchanged: car SC Boxer 96 by Eric Espie, Jean-Christophe Durieu, Olaf Sassnick, Bernhard Wymann, Jean-Philippe Meuret, W.E.C and Eckhard M. Jaeger; track Inuksuk by Danny Schellhammer, Andrew Sumner and Eckhard M. Jaeger."
+          "Speed Dreams by the Speed Dreams team (GPL-2 or later). Free Art License, shown unchanged: car SC Boxer 96 by Eric Espie, Jean-Christophe Durieu, Olaf Sassnick, Bernhard Wymann, Jean-Philippe Meuret, W.E.C and Eckhard M. Jaeger; track Inuksuk by Danny Schellhammer, Andrew Sumner and Eckhard M. Jaeger. Also in the video: tracks Sao Paulo (remake by Xavier Bertaux), Prenzlau and Lombaro (Eric Espie, Bernhard Wymann, Eckhard M. Jaeger), and from TORCS the car car1-trb1 and the track Aalborg (Eric Espie, Jean-Christophe Durieu, Torben Thellefsen, Bernhard Wymann, Olaf Sassnick)."
         ]
       ],
       "tags": [
@@ -6630,7 +6630,56 @@
           "src": "autoteach-speed-dreams-driver.mp4"
         }
       ],
-      "tutorial": null,
+      "tutorial": {
+        "title": "We Put a Racing AI Into the Wrong Game",
+        "video": "tutorials/autoteach-speed-dreams-driver/tutorial-16x9.mp4",
+        "video_sha256": "3c6b2c4ac5d3a49a6dcc762bb80a950f58a1fbef717b601acfff709c0ae8f79b",
+        "duration": "2:24",
+        "thumbnail": "tutorials/autoteach-speed-dreams-driver/thumbnail.jpg",
+        "captions_vtt": "tutorials/autoteach-speed-dreams-driver/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "The question"
+          ],
+          [
+            16,
+            "Two games"
+          ],
+          [
+            27,
+            "Where it goes wrong"
+          ],
+          [
+            39,
+            "Practice"
+          ],
+          [
+            64,
+            "Before and after"
+          ],
+          [
+            77,
+            "The final test"
+          ],
+          [
+            104,
+            "The honest test"
+          ],
+          [
+            123,
+            "Good to know"
+          ],
+          [
+            134,
+            "Try it free"
+          ]
+        ],
+        "short": null,
+        "short_duration": null,
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template luanti_wood_tutorial",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our AI drives by itself: a small neural network chooses speed, braking and line, fixed code steers. It gets its speed and the shape of the road, not the picture, and it drove alone. The films are the test drives, driven again."
+      },
       "listed": true,
       "screenshots": [],
       "cover_small": "images/catalog/640/speed-dreams-driver.webp"
