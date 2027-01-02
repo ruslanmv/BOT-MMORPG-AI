@@ -11,7 +11,7 @@ import numpy as np
 import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from look import Net  # noqa: E402
+from look import TURNS, Net  # noqa: E402
 
 GAP = 2  # lessons keep ten pictures a second: a fifth of a second
 
@@ -23,36 +23,43 @@ def main() -> None:
     ap.add_argument("--minutes", type=float, default=10)
     ap.add_argument("--start")
     ap.add_argument("--keep", default="", help="lessons of this course are only used to check")
+    ap.add_argument("--use", default="", help="only lessons whose names begin so, for example r1,r2")
     ap.add_argument("--threads", type=int, default=4)
     a = ap.parse_args()
     torch.set_num_threads(a.threads)
     torch.manual_seed(0)
     rng = np.random.default_rng(0)
-    seen, say, now, old, held, n = [], [], [], [], [], 0
-    for f in sorted(Path(a.lessons).glob("*.npz")):
-        d = np.load(f, allow_pickle=False)
-        k = len(d["seen"])
+    seen, say, where, now, old, held, n = [], [], [], [], [], [], 0
+    for f in sorted(p for t in a.use.split(",") for p in Path(a.lessons).glob(f"{t}*.seen.npy")):
+        d = np.load(f, mmap_mode="r")  # stays on the disk: the lessons do not fit into the memory twice
+        k = len(d)
         if k < 10:
             continue
-        seen.append(d["seen"])
-        say.append(d["said"][:, :3])
+        where.append(np.stack([np.full(k, len(seen)), np.arange(k)], 1))
+        seen.append(d)
+        say.append(np.load(str(f).replace(".seen.", ".said."))[:, :3])
         i = np.arange(k)
         now.append(i + n)
         old.append(np.maximum(0, i - GAP) + n)
         held.append(np.full(k, (a.keep in f.name) if a.keep else rng.random() < 0.1))
         n += k
-    seen, say = np.concatenate(seen), np.concatenate(say)
+    say, where = np.concatenate(say), np.concatenate(where)
     now, old, held = np.concatenate(now), np.concatenate(old), np.concatenate(held)
     train, test = np.flatnonzero(~held), np.flatnonzero(held)
     print(n, "pictures,", len(test), "kept back; paddling", round(float(say[:, 1].mean()), 2), "braking", round(float(say[:, 2].mean()), 3), flush=True)  # fmt: skip
-    pix, says = torch.from_numpy(seen), torch.from_numpy(say)
+    says, turns = torch.from_numpy(say), torch.tensor(TURNS)
+
+    def pictures(index):
+        return torch.from_numpy(np.stack([seen[g][k] for g, k in where[index]]))
+
     net = Net()
     if a.start:
-        net.load_state_dict(torch.load(a.start, weights_only=True))
+        old_net, mine = torch.load(a.start, weights_only=True), net.state_dict()
+        net.load_state_dict(mine | {k: v for k, v in old_net.items() if v.shape == mine[k].shape})
     opt = torch.optim.AdamW(net.parameters(), 1e-3, weight_decay=1e-3)
 
     def batch(i, change):
-        x = torch.cat([pix[now[i]], pix[old[i]]], -1).movedim(-1, 1).float() / 127.5 - 1
+        x = torch.cat([pictures(now[i]), pictures(old[i])], -1).movedim(-1, 1).float() / 127.5 - 1
         y = says[now[i]].clone()
         if change:  # other light, other colours, mirrored
             m = torch.rand(len(i)) < 0.5
@@ -65,7 +72,9 @@ def main() -> None:
     def loss(out, y):
         t, p, b = out
         bce = torch.nn.functional.binary_cross_entropy_with_logits
-        return ((t - y[:, 0]) ** 2).mean() + 0.3 * bce(p, y[:, 1]) + 0.3 * bce(b, y[:, 2])
+        place = (y[:, :1] + 1) * 2  # between two of the five ways: both are a little right
+        want = (1 - (place - torch.arange(5)).abs()).clamp(0)
+        return -(want * torch.log_softmax(t, 1)).sum(1).mean() + 0.3 * bce(p, y[:, 1]) + 0.3 * bce(b, y[:, 2])
 
     def check():
         net.eval()
@@ -74,6 +83,7 @@ def main() -> None:
             for s in range(0, len(test), 512):
                 x, y = batch(test[s : s + 512], False)
                 t, p, _ = net(x)
+                t = (torch.softmax(t, 1) * turns).sum(1)
                 e += float((t - y[:, 0]).abs().sum())
                 zero += float(y[:, 0].abs().sum())
                 same += float(((p > 0) == (y[:, 1] > 0.5)).sum())
@@ -96,7 +106,7 @@ def main() -> None:
         step += 1
         if time.time() - last > 60:
             last = time.time()
-            print(f"{now_s / 60:.1f} min, step {step}, loss {float(l):.3f}, {check()}", flush=True)
+            print(f"{now_s / 60:.1f} min, step {step}, loss {float(l.detach()):.3f}, {check()}", flush=True)
     print("done:", step, "steps,", check(), flush=True)
     torch.save(net.state_dict(), a.out)
 

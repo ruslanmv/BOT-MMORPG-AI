@@ -137,7 +137,7 @@ static double hold(const CControl* c, double want) {
 	double yaw = std::atan2(h.fx, -h.fz), d = want - yaw;
 	while (d > PI) d -= 2 * PI;
 	while (d < -PI) d += 2 * PI;
-	return clamp(-1.0, 2.5 * d, 1.0);
+	return clamp(-1.0, 1.5 * d, 1.0);
 }
 static double future(const Look& k, double seconds, const CControl& c0, double t0, int herring0, double goal, bool wild) {
 	CControl* c = g_game.player->ctrl;
@@ -191,7 +191,7 @@ static Act plan() {
 		};
 		auto deg = [](double d) { return d * PI / 180; };
 		if (now < wild_until && best.t2 > 0) return {hold(c, best.t1 > 0 ? best.first : best.second), c->cvel.Length() < 14, false, false};
-		if (!fresh) attempt(best, 4, 1.0);                       // going on as planned is a little better than changing one's mind
+		if (!fresh) attempt(best, 4, 5.0);                       // going on as planned is a little better than changing one's mind
 		const double A[] = {-80, -50, -30, -15, 0, 15, 30, 50, 80}, B[] = {-40, 0, 40};
 		for (double a : A) for (double b : B) attempt({deg(a + 8 * r() - 4), deg(b + 10 * r() - 5), 0, 0.5 + 0.7 * r(), 2.4}, 4, 0);
 		if (now - far_at > 6) {

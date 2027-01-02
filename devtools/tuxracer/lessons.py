@@ -139,7 +139,8 @@ def main() -> None:
             r = np.random.default_rng(seed)
             t0 = time.time()
             seen, said, end = w.drive(course, mirror, shift, Student(a.student, r, a.share) if a.student else Teacher(r), a.limit, start)  # fmt: skip
-            np.savez(out / f"{a.tag}-{course[1]}-{k}.npz", seen=seen, said=said)
+            np.save(out / f"{a.tag}-{course[1]}-{k}.seen.npy", seen)
+            np.save(out / f"{a.tag}-{course[1]}-{k}.said.npy", said)
             print(json.dumps({"course": course[1], "mirror": mirror, "pictures": len(seen), "s": round(time.time() - t0), **end}), flush=True)  # fmt: skip
         w.say("quit")
 

@@ -82,3 +82,7 @@ looks ahead: ten times a second it copies the state of the game, tries about thi
 (`agent.inc`, `plan`). It uses the game's numbers, so it is only a teacher and never a player in the test. Without training it finished bunny_hill (23 fish, 27 s),
 this_means_something (49 fish, 42 s), chinese_wall (15 fish, 51 s) and also the three choosing courses (11, 17 and 27 fish in 74 to 88 s). It still gets caught in
 holygrail. It was not run on a final course.
+
+**First picture player (2027-01-02):** after one lesson round (52,000 pictures, 9 minutes of training) the network alone finished 22 of 32 courses in the lesson
+world, but none of the three choosing courses. Its teacher swung hard from side to side, so the labels were noisy; the teacher now steers more calmly and
+the network chooses between five ways to steer instead of averaging them (left or right around a tree, never the middle).

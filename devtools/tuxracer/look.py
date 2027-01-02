@@ -17,8 +17,11 @@ def small(img) -> np.ndarray:
     return cv2.resize(img, (W, H), interpolation=cv2.INTER_AREA)[TOP:]
 
 
+TURNS = (-1.0, -0.5, 0.0, 0.5, 1.0)
+
+
 class Net(nn.Module):
-    """Two pictures (now and a fifth of a second ago) -> steer, paddle, brake."""
+    """Two pictures (now and a fifth of a second ago) -> how sure about five ways to steer, paddle, brake."""
 
     def __init__(self):
         super().__init__()
@@ -27,11 +30,19 @@ class Net(nn.Module):
             return nn.Sequential(nn.Conv2d(a, b, k, 2, k // 2), nn.BatchNorm2d(b), nn.ReLU())
 
         self.eyes = nn.Sequential(layer(6, 24, 5), layer(24, 40, 3), layer(40, 64, 3), layer(64, 80, 3))  # 80 x 5 x 10
-        self.head = nn.Sequential(nn.Flatten(), nn.Dropout(0.3), nn.Linear(80 * 5 * 10, 128), nn.ReLU(), nn.Linear(128, 3))  # fmt: skip
+        self.head = nn.Sequential(nn.Flatten(), nn.Dropout(0.3), nn.Linear(80 * 5 * 10, 128), nn.ReLU(), nn.Linear(128, 7))  # fmt: skip
 
     def forward(self, x):
         y = self.head(self.eyes(x))
-        return torch.tanh(y[:, 0]), y[:, 1], y[:, 2]
+        return y[:, :5], y[:, 5], y[:, 6]
+
+
+def steer(sure: np.ndarray) -> float:
+    """Left around a tree or right around it, never the middle: the surest way and its neighbours count, the far side does not."""
+    p = np.exp(sure - sure.max())
+    k = int(p.argmax())
+    near = slice(max(0, k - 1), k + 2)
+    return float((p[near] * np.array(TURNS)[near]).sum() / p[near].sum())
 
 
 def ready(now, before) -> torch.Tensor:
@@ -69,4 +80,4 @@ class Eye:
         self.old.append(img)
         with torch.inference_mode():
             t, p, b = self.net(ready(img, self.old[0])[None])
-        return float(t[0]), bool(p[0] > 0), bool(b[0] > 0)
+        return steer(t[0].numpy()), bool(p[0] > 0), bool(b[0] > 0)
