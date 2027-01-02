@@ -69,3 +69,6 @@ Freeze first (checksum written here), one run, no repeats. Four runs on one cour
   then more fish. The two versions of the adjusted rule stay in this comparison.
 - **When the final is spent:** only on a version that finishes at least 5 of its 6 choosing runs. Otherwise practice goes on, or the task ends without a final.
 - Courses, other players and the rule for passing stay as they are.
+
+**Choosing between the two versions of the adjusted rule (2027-01-02):** after round 4: 1 of 6 finishes, 60 fish; after round 10: 1 of 6 finishes, 47 fish.
+Equal finishes, more fish: round 4 is the better one, but neither comes near 5 of 6, so no final was run.

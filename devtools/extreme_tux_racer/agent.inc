@@ -172,19 +172,37 @@ static Act choose(const std::string& who, const float* w, const CControl* c, dou
 	return a;
 }
 
-struct Result { int finished; double time, dist, length; int fish; std::string why; };
+struct Result { int finished; double time, dist, length; int fish; std::string why; int back = 0; };
 
-static void press(const Act& a) {
+static void press(Act a) {
+	static const bool nojump = getenv("ETR_NOJUMP");   // the picture player may not use the jump key
+	if (nojump) a.charge = false;
 	stick_turn = std::fabs(a.turn) > 0.2; stick_turnfact = stick_turn ? (float)a.turn : 0.f;    // the joystick's own dead zone
 	key_paddling = a.paddle; key_braking = a.brake; key_charging = a.charge;
 }
 
-static void restart(double shift) {
+// The game's own "put me back" key (R), as in reset.cpp: a second passes, then the last reset place behind, or 10 m back in the middle.
+static void put_back() {
+	CControl* c = g_game.player->ctrl;
+	int b = -1;
+	for (size_t i = 0; i < Course.NocollArr.size(); i++)
+		if (Course.NocollArr[i].type.reset_point && Course.NocollArr[i].pt.z > c->cpos.z && (b == -1 || Course.NocollArr[i].pt.z < Course.NocollArr[b].pt.z)) b = (int)i;
+	if (b == -1) { c->cpos.x = Course.GetDimensions().x / 2; c->cpos.z = std::min(c->cpos.z + 10, -1.0); }
+	else { c->cpos.x = Course.NocollArr[b].pt.x; c->cpos.z = Course.NocollArr[b].pt.z; }
+	c->view_init = false; c->Init(); g_game.time += 1;
+}
+struct Still {        // the same idea as Lost in devtools/tuxracer/eyes.py: nearly standing for 3 seconds
+	double ok = 0;
+	bool step(double speed, double t) { if (t < 4 || speed > 2.5) ok = t; if (t - ok > 3) { ok = t + 2; return true; } return false; }
+};
+
+static void restart(double shift, double from = 0) {
 	CControl* c = g_game.player->ctrl;
 	const TVector2d& p = Course.GetStartPoint();
 	g_coll_reset = true;
 	Course.FindYCoord(1.2345, -1.2345); Course.FindCourseNormal(1.2345, -1.2345);
 	c->cpos.x = p.x + shift; c->cpos.z = p.y;
+	if (from > 0) { c->cpos.x = Course.GetDimensions().x / 2 + shift; c->cpos.z = -from; }
 	g_game.herring = 0; g_game.score = 0; g_game.time = 0; g_game.race_result = -1; g_game.raceaborted = false; g_game.finish = false;
 	for (auto& it : Course.NocollArr) if (it.collectable != -1) it.collectable = 1;
 	c->begin_jump = false; c->jump_start_time = 0; c->paddle_time = 0; c->view_init = false; c->is_paddling = false;
@@ -193,16 +211,17 @@ static void restart(double shift) {
 	Act none = {0, false, false, false}; press(none); trick_modifier = left_turn = right_turn = false; charge_start_time = 0;
 }
 
-static Result play(const std::string& who, const float* w, double shift, bool film, std::ostream* log, double patience = 15, double limit = 900) {
+static Result play(const std::string& who, const float* w, double shift, bool film, std::ostream* log, double patience = 15, double limit = 900, double from = 0, bool back = false) {
 	CControl* c = g_game.player->ctrl;
 	param.perf_level = film ? 4 : 1;
 	g_practice = !film;
-	restart(shift);
+	restart(shift, from);
+	Still still;
 	if (film) {
 		clear_particles(); set_view_mode(c, FOLLOW); SetCameraDistance(4.0); SetStationaryCamera(false); update_view(c, EPS);
 		InitSnow(c); InitWind(); param.show_hud = true;
 	}
-	double goal = Course.GetPlayDimensions().y, best = 0, mark = 0, last = 0;
+	double goal = Course.GetPlayDimensions().y, best = from, mark = 0, last = 0;
 	unsigned rng = 7 + (unsigned)std::lround(std::fabs(shift) * 1000);
 	Result r = {0, 0, 0, goal, 0, "time"};
 	for (int n = 0; n < (getenv("ETR_TICKS") ? atoi(getenv("ETR_TICKS")) : 60 * 900); n++) {
@@ -215,6 +234,7 @@ static Result play(const std::string& who, const float* w, double shift, bool fi
 			c->UpdatePlayerPos(DT);
 			if (!g_game.finish) g_game.time += DT;
 		}
+		if (back && !g_game.finish && still.step(c->cvel.Length(), g_game.time)) { put_back(); r.back++; }
 		double d = -c->cpos.z;
 		if (g_game.finish || d >= goal) { r.finished = 1; r.why = "finish"; best = goal; if (g_game.finish) g_game.time += DT; break; }
 		if (d > best + 3) { best = d; mark = g_game.time; }
@@ -226,9 +246,45 @@ static Result play(const std::string& who, const float* w, double shift, bool fi
 	return r;
 }
 
+// Lessons for the picture player: 20 times a second the picture goes out, with what the teacher would do here; whoever drives answers with the keys.
+static Result see(double shift, FILE* eyes, double patience, double limit, double from) {
+	CControl* c = g_game.player->ctrl;
+	param.perf_level = 1;
+	g_practice = false;
+	restart(shift, from); Still still;
+	clear_particles(); set_view_mode(c, (TViewMode)param.view_mode); SetCameraDistance(4.0); SetStationaryCamera(false); update_view(c, EPS);
+	InitSnow(c); InitWind(); param.show_hud = true;
+	double goal = Course.GetPlayDimensions().y, best = from, mark = 0, last = 0;
+	unsigned rng = 1;
+	Result r = {0, 0, 0, goal, 0, "time"};
+	std::vector<unsigned char> buf(Winsys.resolution.width * Winsys.resolution.height * 3);
+	for (int n = 0;; n++) {
+		Racing.Loop(DT);
+		if (!g_game.finish && still.step(c->cvel.Length(), g_game.time)) { put_back(); r.back++; }
+		double d = -c->cpos.z;
+		if (d > best + 3) { best = d; mark = g_game.time; }
+		bool end = g_game.finish || d >= goal || g_game.time > limit || g_game.time - mark > patience;
+		if (n % 3 && !end) continue;
+		r.finished = g_game.finish || d >= goal; if (r.finished) best = goal;
+		r.why = r.finished ? "finish" : g_game.time > limit ? "slow" : end ? "stuck" : "";
+		Act t = choose("net", weights.data(), c, last, rng);
+		float head[10] = {end ? 1.f : 0.f, (float)r.finished, g_game.time, (float)g_game.herring, (float)best, (float)c->cvel.Length(), (float)t.turn, t.paddle ? 1.f : 0.f, t.brake ? 1.f : 0.f, (float)goal};
+		glPixelStorei(GL_PACK_ALIGNMENT, 1);
+		glReadPixels(0, 0, Winsys.resolution.width, Winsys.resolution.height, GL_RGB, GL_UNSIGNED_BYTE, buf.data());
+		fwrite(head, 4, 10, eyes); fwrite(buf.data(), 1, buf.size(), eyes); fflush(eyes);
+		if (end) break;
+		std::string line; if (!std::getline(std::cin, line)) break;
+		Act a = {0, false, false, false}; int p = 0, b = 0; std::istringstream(line) >> a.turn >> p >> b; a.paddle = p; a.brake = b;
+		press(a); last = a.turn;
+	}
+	g_game.finish = false;
+	r.time = g_game.time; r.dist = best; r.fish = g_game.herring;
+	return r;
+}
+
 static void say(const Result& r) {
 	double pts = r.fish * 10 + Course.GetDimensions().y - r.time * 10;
-	printf("{\"finished\":%d,\"why\":\"%s\",\"time\":%.3f,\"fish\":%d,\"dist\":%.1f,\"length\":%.1f,\"points\":%d}\n", r.finished, r.why.c_str(), r.time, r.fish, r.dist, r.length, r.finished ? std::max(0, (int)pts) : 0);
+	printf("{\"finished\":%d,\"why\":\"%s\",\"time\":%.3f,\"fish\":%d,\"dist\":%.1f,\"length\":%.1f,\"points\":%d,\"back\":%d}\n", r.finished, r.why.c_str(), r.time, r.fish, r.dist, r.length, r.finished ? std::max(0, (int)pts) : 0, r.back);
 	fflush(stdout);
 }
 
@@ -254,7 +310,7 @@ void RunAgent() {
 			bool ok = Course.LoadCourse(g_game.course);
 			map_course();
 			g_game.location_id = Course.GetEnv();
-			if (getenv("ETR_FILM")) Env.LoadEnvironment(g_game.location_id, g_game.light_id);
+			if (getenv("ETR_FILM") || getenv("ETR_EYES")) Env.LoadEnvironment(g_game.location_id, g_game.light_id);
 			int all = 0; for (auto& it : Course.NocollArr) all += it.collectable == 1 || it.collectable == 0;
 			printf("loaded %d trees %zu fish %d length %.0f\n", ok, Course.CollArr.size(), all, Course.GetPlayDimensions().y); fflush(stdout);
 		} else if (cmd == "weights") {
@@ -262,18 +318,23 @@ void RunAgent() {
 		} else if (cmd == "rule") { for (double& x : rule_p) if (!(in >> x)) break; printf("ok\n"); fflush(stdout);
 		} else if (cmd == "play") {
 			std::string who, out; double shift = 0; in >> who >> shift >> out;
+			bool back = getenv("ETR_NOJUMP");
 			std::ofstream l; if (!out.empty()) l.open(out);
-			say(play(who, weights.data(), shift, false, out.empty() ? nullptr : &l));
+			say(play(who, weights.data(), shift, false, out.empty() ? nullptr : &l, back ? 60 : 15, back ? 300 : 900, 0, back));
 		} else if (cmd == "batch") {                     // many brains on this course: file with n x NPAR floats
-			std::string f; int n; double shift = 0, limit = 900; in >> f >> n >> shift >> limit;
+			std::string f; int n; double shift = 0, limit = 900, from = 0; in >> f >> n >> shift >> limit >> from;
 			std::ifstream i(f, std::ios::binary); std::vector<float> w(NPAR);
 			std::string res = "[";
 			for (int k = 0; k < n; k++) {
 				i.read((char*)w.data(), NPAR * 4);
-				Result r = play("net", w.data(), shift, false, nullptr, 6, limit);
+				Result r = play("net", w.data(), shift, false, nullptr, 25, limit, from, true);
 				char b[120]; snprintf(b, 120, "%s[%d,%.2f,%d,%.1f]", k ? "," : "", r.finished, r.time, r.fish, r.dist); res += b;
 			}
 			printf("%s]\n", res.c_str()); fflush(stdout);
+		} else if (cmd == "see") {
+			double shift = 0, patience = 8, limit = 300, from = 0; in >> shift >> patience >> limit >> from;
+			static FILE* eyes = fopen(getenv("ETR_EYES"), "wb");
+			say(see(shift, eyes, patience, limit, from));
 		} else if (cmd == "film") {
 			std::string who, out, lg; double shift = 0; in >> who >> shift >> out >> lg;
 			char c[600]; snprintf(c, 600, "ffmpeg -nostdin -v error -y -f rawvideo -pix_fmt rgb24 -s %dx%d -r 60 -i - -vf vflip,format=yuv420p -c:v libx264 -preset veryfast -crf 14 %s", (int)Winsys.resolution.width, (int)Winsys.resolution.height, out.c_str());
