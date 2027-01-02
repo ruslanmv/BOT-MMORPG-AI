@@ -6560,6 +6560,7 @@
     },
     {
       "id": "speed-dreams-driver",
+      "kind": "runnable",
       "repo": "ruslanmv/autoteach-speed-dreams-driver",
       "audience": "public",
       "badge": "🎮 Runnable",
