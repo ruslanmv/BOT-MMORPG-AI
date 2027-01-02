@@ -72,3 +72,7 @@ Freeze first (checksum written here), one run, no repeats. Four runs on one cour
 
 **Choosing between the two versions of the adjusted rule (2027-01-02):** after round 4: 1 of 6 finishes, 60 fish; after round 10: 1 of 6 finishes, 47 fish.
 Equal finishes, more fish: round 4 is the better one, but neither comes near 5 of 6, so no final was run.
+
+**More practice mountains for the second player (2027-01-02, during its practice):** with only nine, the teacher learned them by heart (8 of 9 finished) and
+still failed on the three choosing courses. So teacher and lessons now also use the game's own "extras" group: 20 courses that are in neither the choosing nor the
+final list (*laberinto* and *touch_the_moon* are left out, they are puzzles rather than slopes). The choosing and final courses stay as they are.
