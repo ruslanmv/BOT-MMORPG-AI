@@ -30,6 +30,7 @@ FLIP = np.ones(INPUTS, np.float32)  # the same road in a mirror
 FLIP[[1, 2, 6, 8]] = -1
 FLIP[10 : 10 + 2 * K] = -1
 SHARE = 2.5  # the game adds 2.5 s for each second off the road
+CRASH = 20.0  # as bad as losing 100 m: one crash on a whole road means it is not passed
 
 
 def sense(rd, i, s, last):
@@ -120,7 +121,7 @@ def session(job):
                     lost = not all(map(math.isfinite, s))
                 if t:
                     if lost:
-                        pay, over = -10.0, True
+                        pay, over = -CRASH, True
                     else:
                         near = route[index : index + 25] - s[:2]
                         step = int((near**2).sum(1).argmin())
@@ -134,7 +135,7 @@ def session(job):
                         crash = s[14] < 0.2 or s[9] != 0 or slow > 2.5 * HZ or missed or away > 40
                         pay = step * 0.2 - (0 if s[8] else SHARE * 2.5 / HZ)
                         pay -= 0.02 * abs(float(act[0] - before[0]))
-                        pay -= 8.0 if crash else 0.0
+                        pay -= CRASH if crash else 0.0
                         over = crash or index >= n - 2
                     pays.append(pay)
                     ends.append(over)
@@ -183,7 +184,7 @@ def first_lesson(job):
     return np.array(rows, np.float32)
 
 
-def train(pool, given, out, minutes, start=None, steps=16000):
+def train(pool, given, out, minutes, start=None, steps=32000):
     import torch
 
     torch.set_num_threads(4)
@@ -218,13 +219,15 @@ def train(pool, given, out, minutes, start=None, steps=16000):
         for m, (w, b) in zip(actor[::2], layers_of(start, 2)):
             m.weight.data = torch.tensor(w.T, dtype=torch.float32).contiguous()
             m.bias.data = torch.tensor(b, dtype=torch.float32)
-    spread = nn.Parameter(torch.tensor([-1.6, -1.0]))
+    spread = nn.Parameter(torch.tensor([-2.1, -1.4]))
     opt = torch.optim.Adam(
         [dict(params=[*actor.parameters(), spread], lr=2e-4), dict(params=critic.parameters(), lr=6e-4)]
     )
-    gamma, lam, best, r, total = 0.993, 0.95, -9.0, 0, 0
+    gamma, lam, best, r, total = 0.995, 0.95, -9.0, 0, 0
     checked = 0.0
     while time.time() - begin < 60 * minutes:
+        left = max(0.1, 1 - (time.time() - begin) / (60 * minutes))  # smaller steps towards the end
+        opt.param_groups[0]["lr"], opt.param_groups[1]["lr"] = 2e-4 * left, 6e-4 * left
         now = flat().astype(np.float64)
         jobs = [(now, spread.exp().detach().numpy(), car, names, 7919 * r + w, steps // 2) for w in range(8)]
         got = list(pool.map(session, jobs))
@@ -239,7 +242,7 @@ def train(pool, given, out, minutes, start=None, steps=16000):
             for stop, tail in g[4]:
                 if tail is None:
                     after = 0.0
-                    crashes += g[2][stop - 1] < -5
+                    crashes += g[2][stop - 1] < -CRASH / 2
                 else:
                     with torch.no_grad():
                         after = critic(torch.from_numpy(tail.astype(np.float32))[None]).item()
@@ -273,7 +276,7 @@ def train(pool, given, out, minutes, start=None, steps=16000):
             if moved > 0.03:
                 break
         r += 1
-        if time.time() - checked > 240 or r == 1:
+        if time.time() - checked > 720 or r == 1:
             checked = time.time()
             now = flat()
             laps = list(pool.map(own_lap, [(now, car, k) for k in keys("check")]))
