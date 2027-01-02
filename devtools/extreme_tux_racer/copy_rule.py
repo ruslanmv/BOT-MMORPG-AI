@@ -17,7 +17,7 @@ RUN = Path(os.environ.get("ETR_RUN", "/dev/shm/etr/run.sh"))
 
 def lessons(part):
     with tempfile.TemporaryDirectory(dir="/dev/shm") as d:
-        words = "".join(f"load {g} {c} 0 {m}\nplay rule {s}\n" for g, c in PRACTICE[part::3] for m, s in ((0, 0.0), (1, 0.7), (0, -1.3)))
+        words = "".join(f"load {g} {c} 0 {m}\nplay rule {s}\n" for g, c in PRACTICE[part::3] for m, s in ((0, 0.0), (1, 0.7), (0, -1.3), (1, -0.6), (0, 1.9), (1, 1.5)))
         subprocess.run(["bash", "-c", f"sed 's#etr-agent#etr-lesson#' {RUN} > {d}/run.sh; bash {d}/run.sh"], input=words + "quit\n", text=True, capture_output=True,
                        env={**os.environ, "ETR_LESSON": f"{d}/l"})
         return np.fromfile(f"{d}/l", np.float32).reshape(-1, 2 * INPUTS + 2)

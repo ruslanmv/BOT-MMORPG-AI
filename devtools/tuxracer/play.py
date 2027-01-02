@@ -78,6 +78,32 @@ class Hand:
         return tuple(keys)
 
 
+class Net:
+    """The learned player: two small pictures in, keys out (look.py)."""
+
+    def __init__(self, file):
+        import look
+
+        self.look, self.eye, self.pulse, self.next, self.keys = look, look.Eye(file), look.Pulse(), 0.0, ()
+
+    def put_back(self, t):
+        self.eye.put_back()
+
+    def act(self, img, t):
+        if t < self.next:  # twenty looks a second, as in its lessons
+            return self.keys
+        self.next = max(self.next + 0.05, t)
+        turn, paddle, brake = self.eye(self.look.small(img))
+        key = self.pulse(turn)
+        self.keys = (("left",) if key < 0 else ("right",) if key > 0 else ()) + (("forward",) if paddle else ()) + (("brake",) if brake else ())  # fmt: skip
+        return self.keys
+
+
+def learned(file):
+    """A version: a .json with the numbers of the adjusted rule, or a .pt with the small neural network."""
+    return Net(file) if str(file).endswith(".pt") else Hand(json.loads(Path(file).read_text()))
+
+
 PLAYERS = {"straight": Straight, "hand": Hand}
 
 
@@ -128,7 +154,8 @@ def run(course: str, player, display=":81", limit=300.0, watch=None) -> dict:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--course", required=True)
-    ap.add_argument("--player", choices=sorted(PLAYERS), required=True)
+    ap.add_argument("--player", choices=sorted(PLAYERS), default="hand")
+    ap.add_argument("--net", default="", help="a version file (.pt or .json)")
     ap.add_argument("--display", default=":81")
     ap.add_argument("--limit", type=float, default=300)
     ap.add_argument("--params", default="")
@@ -136,8 +163,8 @@ def main() -> int:
     a = ap.parse_args()
     if a.course in FINAL:
         raise SystemExit("this course is kept for the final test")
-    player = Hand(json.loads(a.params)) if a.params else PLAYERS[a.player]()
-    r = {"player": a.player, **run(a.course, player, a.display, a.limit)}
+    player = learned(a.net) if a.net else Hand(json.loads(a.params)) if a.params else PLAYERS[a.player]()
+    r = {"player": a.net or a.player, **run(a.course, player, a.display, a.limit)}
     print(json.dumps(r))
     if a.out:
         with open(a.out, "a") as f:

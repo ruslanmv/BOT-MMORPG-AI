@@ -1,29 +1,34 @@
---- etr-0.8.3/src/racing.orig	2027-01-01 23:10:37.987119728 +0000
-+++ etr-0.8.3/src/racing.cpp	2027-01-01 23:10:38.007132962 +0000
-@@ -44,6 +44,7 @@
- #define JUMP_MAX_START_HEIGHT 0.30
+diff -ru -x '*.orig' -x '*.o' -x agent.inc -x o0 -x o3 -x 'etr-*' clean/etr-0.8.3/src/main.cpp etr-0.8.3/src/main.cpp
+--- a/etr-0.8.3/src/main.cpp	2023-06-19 19:53:25.000000000 +0000
++++ b/etr-0.8.3/src/main.cpp	2027-01-02 00:58:16.430510983 +0000
+@@ -33,6 +33,7 @@
+ #include <cstring>
  
- CRacing Racing;
-+void agent_frame();
+ TGameData g_game;
++void RunAgent();
  
- static bool right_turn;
- static bool left_turn;
-@@ -403,6 +404,7 @@
- 	DrawHud(ctrl);
+ void InitGame(int argc, char **argv) {
+ 	g_game.toolmode = NONE;
+@@ -67,6 +68,8 @@
  
- 	Reshape(Winsys.resolution.width, Winsys.resolution.height);
-+	agent_frame();
- 	Winsys.SwapBuffers();
- 	if (g_game.finish == false) g_game.time += time_step;
- }
-@@ -412,3 +414,5 @@
- 	Sound.HaltAll();
- 	break_track_marks();
- }
-+
-+#include "agent.inc"
---- etr-0.8.3/src/physics.orig	2027-01-01 23:10:37.989772739 +0000
-+++ etr-0.8.3/src/physics.cpp	2027-01-01 23:19:05.984429238 +0000
+ 	std::srand(std::time(nullptr));
+ 	InitConfig();
++	if (getenv("ETR_EYES")) { param.fullscreen = false; param.res_type = 1; param.framerate = 0; param.language = 0; }
++	if (getenv("ETR_FILM")) { param.fullscreen = false; param.res_type = 1; param.perf_level = 4; if (getenv("ETR_Q")) sscanf(getenv("ETR_Q"), "%d,%d,%d", &param.forward_clip_distance, &param.tree_detail_distance, &param.course_detail_level); param.framerate = 0; param.language = 0; }
+ 	InitGame(argc, argv);
+ 	Winsys.Init();
+ 	InitOpenglExtensions();
+@@ -85,6 +88,7 @@
+ 	Music.LoadMusicList();
+ 	Music.SetVolume(param.music_volume);
+ 
++	if (getenv("ETR_AGENT")) { RunAgent(); std::_Exit((getenv("ETR_PROF") ? (std::exit(0), 0) : 0)); }
+ 	switch (g_game.argument) {
+ 		case 0:
+ 			State::manager.Run(SplashScreen);
+diff -ru -x '*.orig' -x '*.o' -x agent.inc -x o0 -x o3 -x 'etr-*' clean/etr-0.8.3/src/physics.cpp etr-0.8.3/src/physics.cpp
+--- a/etr-0.8.3/src/physics.cpp	2023-06-19 19:53:25.000000000 +0000
++++ b/etr-0.8.3/src/physics.cpp	2027-01-01 23:19:05.984429238 +0000
 @@ -28,6 +28,39 @@
  #include "game_over.h"
  #include <algorithm>
@@ -102,45 +107,34 @@
  	shape->AdjustJoints(turn_animation, is_braking, paddling_factor, speed,
  	                    local_force, flap_factor);
  }
---- etr-0.8.3/src/main.orig	2027-01-01 23:10:37.991666974 +0000
-+++ etr-0.8.3/src/main.cpp	2027-01-01 23:18:41.206752163 +0000
-@@ -33,6 +33,7 @@
- #include <cstring>
+diff -ru -x '*.orig' -x '*.o' -x agent.inc -x o0 -x o3 -x 'etr-*' clean/etr-0.8.3/src/racing.cpp etr-0.8.3/src/racing.cpp
+--- a/etr-0.8.3/src/racing.cpp	2023-06-19 19:53:25.000000000 +0000
++++ b/etr-0.8.3/src/racing.cpp	2027-01-01 23:10:38.007132962 +0000
+@@ -44,6 +44,7 @@
+ #define JUMP_MAX_START_HEIGHT 0.30
  
- TGameData g_game;
-+void RunAgent();
+ CRacing Racing;
++void agent_frame();
  
- void InitGame(int argc, char **argv) {
- 	g_game.toolmode = NONE;
-@@ -67,6 +68,7 @@
+ static bool right_turn;
+ static bool left_turn;
+@@ -403,6 +404,7 @@
+ 	DrawHud(ctrl);
  
- 	std::srand(std::time(nullptr));
- 	InitConfig();
-+	if (getenv("ETR_FILM")) { param.fullscreen = false; param.res_type = 1; param.perf_level = 4; if (getenv("ETR_Q")) sscanf(getenv("ETR_Q"), "%d,%d,%d", &param.forward_clip_distance, &param.tree_detail_distance, &param.course_detail_level); param.framerate = 0; param.language = 0; }
- 	InitGame(argc, argv);
- 	Winsys.Init();
- 	InitOpenglExtensions();
-@@ -85,6 +87,7 @@
- 	Music.LoadMusicList();
- 	Music.SetVolume(param.music_volume);
- 
-+	if (getenv("ETR_AGENT")) { RunAgent(); std::_Exit((getenv("ETR_PROF") ? (std::exit(0), 0) : 0)); }
- 	switch (g_game.argument) {
- 		case 0:
- 			State::manager.Run(SplashScreen);
---- /dev/shm/etr/o0/etr-0.8.3/src/winsys.cpp	2023-06-19 19:53:25.000000000 +0000
-+++ src/winsys.cpp	2027-01-01 23:12:02.004686086 +0000
-@@ -47,7 +47,7 @@
- 
- 	sf::VideoMode desktopMode = sf::VideoMode::getDesktopMode();
- 	resolutions[0] = TScreenRes(desktopMode.width, desktopMode.height);
--	resolutions[1] = TScreenRes(800, 600);
-+	resolutions[1] = getenv("ETR_FILM") ? TScreenRes(1920, 1080) : TScreenRes(800, 600);
- 	resolutions[2] = TScreenRes(1024, 768);
- 	resolutions[3] = TScreenRes(1152, 864);
- 	resolutions[4] = TScreenRes(1280, 960);
---- /dev/shm/etr/o0/etr-0.8.3/src/racing.h	2023-06-19 19:53:25.000000000 +0000
-+++ src/racing.h	2027-01-01 23:11:10.389221726 +0000
+ 	Reshape(Winsys.resolution.width, Winsys.resolution.height);
++	agent_frame();
+ 	Winsys.SwapBuffers();
+ 	if (g_game.finish == false) g_game.time += time_step;
+ }
+@@ -412,3 +414,5 @@
+ 	Sound.HaltAll();
+ 	break_track_marks();
+ }
++
++#include "agent.inc"
+diff -ru -x '*.orig' -x '*.o' -x agent.inc -x o0 -x o3 -x 'etr-*' clean/etr-0.8.3/src/racing.h etr-0.8.3/src/racing.h
+--- a/etr-0.8.3/src/racing.h	2023-06-19 19:53:25.000000000 +0000
++++ b/etr-0.8.3/src/racing.h	2027-01-01 23:11:10.389221726 +0000
 @@ -22,6 +22,7 @@
  #include "states.h"
  
@@ -149,3 +143,15 @@
  	void Enter();
  	void Loop(float time_step);
  	void Keyb(sf::Keyboard::Key key, bool release, int x, int y);
+diff -ru -x '*.orig' -x '*.o' -x agent.inc -x o0 -x o3 -x 'etr-*' clean/etr-0.8.3/src/winsys.cpp etr-0.8.3/src/winsys.cpp
+--- a/etr-0.8.3/src/winsys.cpp	2023-06-19 19:53:25.000000000 +0000
++++ b/etr-0.8.3/src/winsys.cpp	2027-01-02 00:58:16.430475982 +0000
+@@ -47,7 +47,7 @@
+ 
+ 	sf::VideoMode desktopMode = sf::VideoMode::getDesktopMode();
+ 	resolutions[0] = TScreenRes(desktopMode.width, desktopMode.height);
+-	resolutions[1] = TScreenRes(800, 600);
++	resolutions[1] = getenv("ETR_FILM") ? TScreenRes(1920, 1080) : getenv("ETR_EYES") ? TScreenRes(640, 360) : TScreenRes(800, 600);
+ 	resolutions[2] = TScreenRes(1024, 768);
+ 	resolutions[3] = TScreenRes(1152, 864);
+ 	resolutions[4] = TScreenRes(1280, 960);

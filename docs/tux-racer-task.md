@@ -52,3 +52,43 @@ Freeze first (checksum written here), one run, no repeats. Four runs on one cour
 - Before reading this page the same session had begun a second version with other inputs and another split. It practised on milos_castle,
   challenge_one and in_search_of_vodka and ran simple players on frozen_river and path_of_daggers. That brain is thrown away, no picture of a
   final course was looked at, and nothing from it is used here ([details](extreme-tux-racer-task.md)).
+- **How the version is chosen (written during practice round 7 or earlier, before choosing):** two candidates, the numbers after round 4 and after
+  round 10. Each runs the three choosing courses twice with the full 5 minutes. More finishes win; with equal finishes, more fish.
+- **The final** is `devtools/tuxracer/final.py`: it takes only the frozen numbers, every race that was played counts, and only a game that
+  does not start is started again.
+
+## Second player: lessons from a teacher (written 2027-01-02, before its training, before any choosing run of it and before the final)
+- **Why:** the adjusted rule (rounds 4 and 10) reaches the finish in about a third of its choosing runs. The final asks for 20 of 24, so that player is not
+  worth the one final.
+- **The new learned player** is a small neural network (`devtools/tuxracer/look.py`): two small pictures in (now and a fifth of a second ago),
+  steer / paddle / brake out. Nothing else goes in. It may press the same keys as before, and the same "put me back" check presses R.
+- **How it learns:** a teacher that gets numbers from the game's own physics program (slopes, trees, fish) practises on the nine practice courses;
+  the network copies what the teacher would do, sees its own mistakes and gets corrected (`lessons.py`, `teach.py`). Teacher and lessons use the
+  **nine practice courses only**, mirrored and with other starting places too. In the final there is no teacher.
+- **Choosing:** every version that deserves it runs the three choosing courses in the real game, twice each with the full 5 minutes. More finishes win,
+  then more fish. The two versions of the adjusted rule stay in this comparison.
+- **When the final is spent:** only on a version that finishes at least 5 of its 6 choosing runs. Otherwise practice goes on, or the task ends without a final.
+- Courses, other players and the rule for passing stay as they are.
+
+**Choosing between the two versions of the adjusted rule (2027-01-02):** after round 4: 1 of 6 finishes, 60 fish; after round 10: 1 of 6 finishes, 47 fish.
+Equal finishes, more fish: round 4 is the better one, but neither comes near 5 of 6, so no final was run.
+
+**More practice mountains for the second player (2027-01-02, during its practice):** with only nine, the teacher learned them by heart (8 of 9 finished) and
+still failed on the three choosing courses. So teacher and lessons now also use the game's own "extras" group: 20 courses that are in neither the choosing nor the
+final list (*laberinto* and *touch_the_moon* are left out, they are puzzles rather than slopes). The choosing and final courses stay as they are.
+
+**A better teacher (2027-01-02, before any picture player was trained):** the trial-and-error teacher stayed weak (about 23 of 29 practice courses). The new one
+looks ahead: ten times a second it copies the state of the game, tries about thirty short futures in the real physics and takes the best first step
+(`agent.inc`, `plan`). It uses the game's numbers, so it is only a teacher and never a player in the test. Without training it finished bunny_hill (23 fish, 27 s),
+this_means_something (49 fish, 42 s), chinese_wall (15 fish, 51 s) and also the three choosing courses (11, 17 and 27 fish in 74 to 88 s). It still gets caught in
+holygrail. It was not run on a final course.
+
+**First picture player (2027-01-02):** after one lesson round (52,000 pictures, 9 minutes of training) the network alone finished 22 of 32 courses in the lesson
+world, but none of the three choosing courses. Its teacher swung hard from side to side, so the labels were noisy; the teacher now steers more calmly and
+the network chooses between five ways to steer instead of averaging them (left or right around a tree, never the middle).
+
+**Second and third lesson rounds (2027-01-02):** the network n2 finished 28 of 32 courses in the lesson world, 2 of the 3 choosing courses among them. In the
+**real game it finished 0 of 6** choosing runs (71 fish, put back 110 times). Two differences were found and corrected in the lesson world: keys arrive a picture or two
+later in the real game, and the "put me back" check already acts below about 3.5 m/s (the lesson world used 2.5). The player now also does what the hand-written
+one already did: after being put back it starts to the other side, and when it has been slow for six seconds it turns away for a moment (read from the speed gauge in
+the picture). On secret_valleys that took it from 27 m to 1166 m.
