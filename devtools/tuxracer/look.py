@@ -43,7 +43,7 @@ OFTEN = np.array([0.03, 0.05, 0.10, 0.18, 0.30, 0.17, 0.09, 0.05, 0.03]) ** 0.5 
 def steer(sure: np.ndarray) -> float:
     """Left around a tree or right around it, never the middle: the best way and its neighbours count, the far side does not."""
     p = np.exp(sure - sure.max())
-    how = os.environ.get("ETR_STEER", "mode")
+    how = os.environ.get("ETR_STEER", "fair")
     if how == "fair":  # "straight on" is the most common answer in the lessons: count every way against how common it is
         p = p / OFTEN
     if how == "mean":

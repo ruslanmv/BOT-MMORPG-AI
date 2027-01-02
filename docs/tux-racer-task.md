@@ -140,5 +140,17 @@ The next round (n6) uses 8: easier to copy, though 3 is faster and gets more fis
 lesson world 3 of 8 and real game **0 of 6**, 46 fish, put back 50 times. So the noisy teacher was not the whole reason.
 
 What the pictures show (frozen_lakes, every 5 seconds): the network goes straight on where the teacher turns hard, slides off the snow onto the brown rock, and crawls there
-at about 11 km/h until it is put back. "Straight on" is the most common answer in the lessons, so it is the safe guess. Being tried now, without new training: weigh the answers
-against how common they are.
+at about 11 km/h until it is put back. "Straight on" is the most common answer in the lessons, so it is the safe guess. Tried without new training, n6 on 8 practice courses in the
+lesson world, 150 seconds each (`ETR_STEER`):
+
+| How the answer becomes steering | Finished | Share of the course | Fish | Put back |
+|---|---|---|---|---|
+| mode: the best way and its neighbours | 0 of 8 | 53 % | 110 | 18 |
+| mean: the average of all nine | 0 of 8 | 57 % | 77 | 16 |
+| fair: counted against how common each way is (now the default) | 2 of 8 | 59 % | 110 | 16 |
+
+A small help on one try each, far from what 5 of 6 in the real game needs.
+
+**PAUSED, 2027-01-02.** Six networks; the best real-game result is 2 of 6 (n2 and n4). The final courses are untouched, nothing is published, there is no video.
+What a next try should change, because more of the same did not help: tell the network what is under it and ahead (snow, ice, brown rock: rock is slow and can be
+seen by its colour), and let it see further back than 0.2 seconds.
