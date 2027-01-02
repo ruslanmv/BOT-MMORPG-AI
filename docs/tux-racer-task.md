@@ -135,3 +135,10 @@ bunny_hill, this_means_something, secret_valleys and frozen_lakes, up to 150 sec
 | 20 | 2 of 4 | 45 | 40, 63, stopped, stopped | 58 % |
 
 The next round (n6) uses 8: easier to copy, though 3 is faster and gets more fish. If 8 is learned well, 3 is the next thing to try. One drive each, so small differences mean nothing.
+
+**n6, taught by the calm teacher (174 lessons, 24 minutes, from n2): copies better, still does not finish.** It gives the teacher's ways a share of 0.316 (n5: 0.158; guessing 0.111), but
+lesson world 3 of 8 and real game **0 of 6**, 46 fish, put back 50 times. So the noisy teacher was not the whole reason.
+
+What the pictures show (frozen_lakes, every 5 seconds): the network goes straight on where the teacher turns hard, slides off the snow onto the brown rock, and crawls there
+at about 11 km/h until it is put back. "Straight on" is the most common answer in the lessons, so it is the safe guess. Being tried now, without new training: weigh the answers
+against how common they are.

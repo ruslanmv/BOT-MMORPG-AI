@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections import deque
 
+import os
 import cv2
 import numpy as np
 import torch
@@ -36,10 +37,17 @@ class Net(nn.Module):
         y = self.head(self.eyes(x))
         return y[:, :9], y[:, 9], y[:, 10]
 
+OFTEN = np.array([0.03, 0.05, 0.10, 0.18, 0.30, 0.17, 0.09, 0.05, 0.03]) ** 0.5  # how often each way was best in the calm lessons, softened
+
 
 def steer(sure: np.ndarray) -> float:
     """Left around a tree or right around it, never the middle: the best way and its neighbours count, the far side does not."""
     p = np.exp(sure - sure.max())
+    how = os.environ.get("ETR_STEER", "mode")
+    if how == "fair":  # "straight on" is the most common answer in the lessons: count every way against how common it is
+        p = p / OFTEN
+    if how == "mean":
+        return max(-1.0, min(1.0, 1.5 * np.radians(float((p * np.array(WAYS)).sum() / p.sum()))))
     k = int(p.argmax())
     near = slice(max(0, k - 1), k + 2)
     way = float((p[near] * np.array(WAYS)[near]).sum() / p[near].sum())
