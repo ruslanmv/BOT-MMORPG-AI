@@ -104,3 +104,15 @@ the picture). On secret_valleys that took it from 27 m to 1166 m.
 
 Every look at the choosing courses makes them a little less new, so these numbers are for choosing only. The final courses are still untouched.
 Next: the teacher now gives a score for nine ways at every moment instead of one key, so the network learns how good the other ways are.
+
+**n5, taught with the scores of nine ways (174 lessons, 23 minutes, started from n2): worse.** Lesson world 3 of 8 finishes (none of the 3 choosing courses), real
+game **0 of 6**, 92 fish, put back 35 times. The network gave the teacher's scored ways a share of only 0.158 (0.111 would be guessing), so it hardly learned which
+way is good. Not checked yet: whether the scores themselves are too noisy (the teacher tries its futures partly at random, so a good way can be missing from the list).
+
+**State, morning of 2027-01-02:** best are n2 and n4 with 2 of 6. The bar for the final is 5 of 6, so **no final was spent** and there is no result to publish.
+All versions get caught at the same places: frozen_lakes stops near 1075 m, and wild_mountains has never been finished in the real game.
+
+Next, cheapest first:
+1. Measure the scores: ask the teacher twice at the same moment and compare. If it disagrees with itself, no network can learn from it.
+2. Look at the place near 1075 m on frozen_lakes, in pictures, before any new training.
+3. Only then a new round. n2.pt, n4.pt and n5.pt are kept outside the repository.
