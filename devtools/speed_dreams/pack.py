@@ -160,7 +160,7 @@ def main() -> int:
     man.update(package="bot", rights="distribution_eligible", game_site="https://www.speed-dreams.net/",
                bot={"file": "bot.zip", "sha256": sha, "files": names, "language": "c++", "entry": "install.py"})  # fmt: skip
     (out / "play_manifest.json").write_text(json.dumps(man, indent=1))
-    table = "\n".join(f"| {r['track'].split('/')[1]}{' (new)' if '/gen-' in r['track'] else ''} | **{r['ours']:.1f}** | {r['before']:.1f} | "
+    table = "\n".join(f"| {r['track'].split('/')[1]}{' (new)' if '/gen-' in r['track'] else ''} | **{r['ours']:.1f}** | {format(r['before'], '.1f') if r['before'] else 'did not finish'} | "
                       + " | ".join(f"{r['game'][g]:.1f}" if r["game"].get(g) else "did not finish" for g in ("simplix_sc", "dandroid_sc", "shadow_sc")) + " |" for r in rows)  # fmt: skip
     (out / "README.md").write_text(f"""---
 title: "Speed Dreams race driver (runnable)"
