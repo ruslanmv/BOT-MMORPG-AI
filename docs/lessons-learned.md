@@ -571,3 +571,7 @@ Check health before deciding whether a threat is close. A distant bar blocked re
 - **Two learners on the same processor cores are many times slower than one after the other.** Give each its own cores (`taskset`).
 - **Ask what else the game draws by chance.** Speed Dreams picks the temperature from the start second and the month: one driver, one track, 253 s,
   278 s or not finished. Repeat a few races before the rule is fixed, then practise and test over that chance (or fix it with `--norandom`).
+- **Look at what is missing before you tune (Hedgewars).** Our player imagined its shots exactly, and five versions still won one game in
+  three. Only then did we count that 57 % of its turns had no shot at all. Count that first: how often is there a good move to choose from?
+- **Shuffled numbers are a cheap, honest control.** Start from old knowledge, from nothing, and from the old numbers shuffled. Only the real
+  knowledge won all check tracks in Speed Dreams, so it was not luck with the starting numbers.

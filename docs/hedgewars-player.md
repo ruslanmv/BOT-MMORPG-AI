@@ -29,6 +29,12 @@ The final has not been played. Practice games against the strongest opponent, pl
 | 2 | exact bounces, short walks (they almost never worked) | 7 of 40 |
 | 3 | shotgun | 7 of 14, and 5 of 18 with random trying (stopped early) |
 | 4 | walks as the game does it | 9 of 40, and 13 of 38 with random trying |
+| 5 | two rifles and one air strike, careful with mortars | 18 of 59 |
 
-So none of these made it clearly better. We do know why: in more than half of its turns no weapon can reach anybody, mostly late in the
-game, when both teams sit behind rock. A network that chooses between shots cannot help there.
+**We stopped here (2027-01-02).** None of the five versions made it clearly better: about one game in three, and the rule asks for two in three.
+The final islands are still unused.
+
+- Most turns have no good shot: in 57 % of them no weapon can reach anybody, mostly late in the game, when both teams sit behind rock.
+  A network that chooses between shots cannot help there, so we did not train one for the final.
+- Good shots are as good as the ones we imagine (worth 42 on average). The laws are right, the choice of what to do is missing.
+- Next idea, if somebody continues: plan several turns. Teleport, rope or dig to a better place, and hide after the shot.
