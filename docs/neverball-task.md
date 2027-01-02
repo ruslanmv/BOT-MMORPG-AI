@@ -23,7 +23,7 @@ What I had already read when I made the split: the names, time limits, coins nee
 
 ## The one final test
 Each of the 33 final levels, 3 tries with different random numbers, the level's own time limit. A level counts as **done** when at least 2 of its 3 tries reach the goal.
-On the same levels, same tries: the **straight** player. It follows the same route to the coins and the goal but does not look ahead, it just tilts that way.
+On the same levels, same tries: the **straight** player. It follows the same route to the coins and the goal at a calm speed and brakes, but does not look ahead. (Changed during practice, before the final, to make the comparison **stronger**: the first version always tilted fully and finished none of the 132 practice levels.)
 
 **PASS** needs both:
 1. at least **17 of 33** levels done;

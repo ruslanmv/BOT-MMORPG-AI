@@ -68,7 +68,7 @@ static void step(float wx, float wz)      /* (wx, wz): where the ball should be 
     /* tilting about the view's right axis pushes the ball along the view direction, about the view direction to the side */
     float *R = view.e[0], *D = view.e[2];
     float r = wx * R[0] + wz * R[2], f = wx * D[0] + wz * D[2];
-    game_set_ang(ANGLE_BOUND * f, -ANGLE_BOUND * r);
+    game_set_ang(-ANGLE_BOUND * f, ANGLE_BOUND * r);
     game_server_iter(DT);
     if (!goal_e && coins >= need) goal_e = 1;
 }
@@ -317,6 +317,8 @@ int main(int ac, char **av)
         else if (!strcmp(av[i], "--numbers")) { char *s = strtok(av[++i], ","); int k = 0; while (s && k < N_NUM) { num[k++] = atof(s); s = strtok(NULL, ","); } } }
     rs = seed * 7919u + 17; fs_init(av[0]); fs_add_path("."); config_init();
     if (!game_server_init(av[1], T, need <= 0)) { printf("{\"error\": \"cannot load\"}\n"); return 1; }
+    if (getenv("PUSHTEST")) { int d; struct snap q; snap_new(&q); save(&q); for (d = 0; d < 4; d++) { float x = d == 0 ? 1 : d == 1 ? -1 : 0, z = d == 2 ? 1 : d == 3 ? -1 : 0; for (i = 0; i < 60; i++) step(x, z);
+            printf("push %+.0f %+.0f gives speed %+.2f %+.2f\n", x, z, vary.uv->v[0], vary.uv->v[2]); load(&q); } return 0; }
     clock_gettime(CLOCK_MONOTONIC, &a); build_map(); clock_gettime(CLOCK_MONOTONIC, &b);
     if (trace) fprintf(stderr, "map %d places, %d links, cell %.2f, %.2f s, ball %.2f\n", nn, re, CELL, b.tv_sec - a.tv_sec + (b.tv_nsec - a.tv_nsec) / 1e9, br);
     snap_new(&now); if (out) fo = fopen(out, "wb");
@@ -345,7 +347,10 @@ int main(int ac, char **av)
                     for (e2 = rhead[q]; e2 >= 0; e2 = rnext[e2]) if (rto[e2] == c && field[q] + rcost[e2] < bd) { bd = field[q] + rcost[e2]; nx = q; } }
                 c = nx; }
             fprintf(stderr, "\n"); }
-        if (straight) { float l = sqrtf(g[0] * g[0] + g[1] * g[1]); mv[0] = l ? g[0] / l : 0; mv[1] = l ? g[1] / l : 0; for (i = 0; i < every && status == GAME_NONE; i++) { step(mv[0], mv[1]); n++; } continue; }
+        if (straight) {   /* the comparison: same route, calm speed, brakes, but never looks ahead */
+            float l = sqrtf(g[0] * g[0] + g[1] * g[1]), sp = getenv("SPEED") ? atof(getenv("SPEED")) : 1.5f, tx = l ? sp * g[0] / l : 0, tz = l ? sp * g[1] / l : 0;
+            for (i = 0; i < every && status == GAME_NONE; i++) { float ax = tx - vary.uv->v[0], az = tz - vary.uv->v[2], q = sqrtf(ax * ax + az * az); if (q > 1) { ax /= q; az /= q; } step(ax, az); n++; }
+            continue; }
         clock_gettime(CLOCK_MONOTONIC, &a);
         {   struct plan p, top = best; int k, usual = horizon; double v, vt, dir = atan2(g[1], g[0]); int wide = stuck_n > 90 * 4; save(&now); if (wide) horizon = horizon * 9 / 5;
             vt = future(&best, -1e9) + 0.3; load(&now);
