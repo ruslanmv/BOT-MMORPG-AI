@@ -378,9 +378,7 @@ def test_a_fresh_chat_gets_the_earlier_questions_too(hub):
         == paste
     )
     assert mail.status(hub, c["message"]["id"])["wake"]["paste"] == paste
-    assert paste in [
-        w["wake"]["paste"] for w in mail.inbox(hub, "bot")["no_answer_yet"]
-    ]
+    assert c["message"]["id"] in mail.inbox(hub, "bot")["wake"]["paste"]
     got = [
         w for w in mail.inbox(hub, "codex")["waiting"] if w["id"] == c["message"]["id"]
     ][0]
