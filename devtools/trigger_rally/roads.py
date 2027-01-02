@@ -273,10 +273,10 @@ def racing_line(route, room, hz, goals, margin):
             push = np.c_[look(push_x, p), look(push_y, p)] * lack[:, None]
             push = np.stack([np.convolve(v, np.ones(5) / 5, "same") for v in push.T], 1)
             push[:2] = push[-2:] = 0
-            if len(at):  # the checkpoint collects within 30 m, so stay inside 22 m
+            if len(at):  # the checkpoint collects within 30 m, so stay inside 13 m: room for a small mistake
                 gap = spot - p[at]
                 far = np.hypot(*gap.T)
-                push[at] += gap * np.clip(far - 22, 0, None)[:, None] / np.maximum(far, 1)[:, None]
+                push[at] += gap * np.clip(far - 13, 0, None)[:, None] / np.maximum(far, 1)[:, None]
             p += np.clip(step, -1, 1) + 0.3 * push
     return p
 
