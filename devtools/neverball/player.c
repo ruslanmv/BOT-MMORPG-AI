@@ -168,7 +168,7 @@ static void build_map(void)
                     } } }
       wall = malloc(W * H * sizeof (int)); for (i = 0; i < W * H; i++) wall[i] = -1;
       for (i = 0; i < W * H; i++) { int *q = col + i; while (*q >= 0) if (bad[*q] == 1) { int w = *q; *q = nd[w].next; nd[w].next = wall[i]; wall[i] = w; } else q = &nd[*q].next; }
-      for (i = 0; i < nn; i++) if (bad[i] == 1) nd[i].ny = 0; else if (bad[i]) nd[i].cost = 12;   /* low ridge or step: possible, not nice */
+      for (i = 0; i < nn; i++) if (bad[i] == 1) nd[i].ny = 0; else if (bad[i]) nd[i].cost = 15;   /* low ridge or step: possible, not nice */
       free(bad); }
     /* near an edge a step costs more */
     for (i = 0; i < nn; i++) { int miss = 0; if (nd[i].ny == 0) continue;
@@ -187,13 +187,13 @@ static void build_map(void)
         for (dz = -1; dz <= 1; dz++) for (dx = -1; dx <= 1; dx++) { int x = nd[i].cx + dx, z = nd[i].cz + dz, j, below = -1, above = -1, hit = 0, r; float d = CELL * ((dx && dz) ? 1.414f : 1);
             if ((!dx && !dz) || x < 0 || z < 0 || x >= W || z >= H) continue;
             for (j = col[z * W + x]; j >= 0; j = nd[j].next) { float dy = nd[j].y - nd[i].y, ny = MIN(nd[i].ny, nd[j].ny), sl = sqrtf(1 - ny * ny) / ny;
-                if (dy <= d * sl * 1.1f + 0.05f && dy >= -d * sl * 1.1f - 0.12f) { edge(i, j, d * (nd[i].cost + nd[j].cost) / 2 + (dy > 0 ? num[N_UP] * dy : 0.0f)); hit = 1; }
+                if (dy <= d * sl * 1.1f + 0.05f && dy >= -d * sl * 1.1f - 0.12f) { edge(i, j, d * (nd[i].cost + nd[j].cost) / 2 + (dy > 0 ? (MIN(nd[i].ny, nd[j].ny) < 0.88f ? 80 : num[N_UP]) * dy : 0.0f)); hit = 1; }
                 else if (dy > 0 && dy < 1.3f) { if (above < 0 || nd[j].y < nd[above].y) above = j; }
                 else if (dy < 0 && (below < 0 || nd[j].y > nd[below].y)) below = j; }
             if (hit) continue;
             for (r = 2; above < 0 && below < 0 && r <= (int) (br * 0.6f / CELL) + 2; r++) { int xx = nd[i].cx + dx * r, zz = nd[i].cz + dz * r; if (xx < 0 || zz < 0 || xx >= W || zz >= H) break;
                 for (j = col[zz * W + xx]; j >= 0; j = nd[j].next) { float dy = nd[j].y - nd[i].y; if (dy > 0.05f && dy < 1.3f && (above < 0 || nd[j].y < nd[above].y)) above = j; } }
-            if (above >= 0) edge(i, above, d * nd[i].cost + (nd[above].y - nd[i].y < 0.3f ? 3 : 15 + 20 * (nd[above].y - nd[i].y)));   /* up a step: with speed */
+            if (above >= 0) edge(i, above, d * nd[i].cost + (nd[above].y - nd[i].y < 0.2f ? 12 : 50 + 30 * (nd[above].y - nd[i].y)));   /* up a step: with speed */
             for (j = wall[z * W + x]; j >= 0; j = nd[j].next) if (fabsf(nd[j].y - nd[i].y) < 0.6f) hit = 1;
             if (hit) continue;   /* a wall, not a gap */
             if (below >= 0) { float h = nd[i].y - nd[below].y; edge(i, below, d * nd[i].cost + (h < 0.6f ? 1 + h : 6 + 3 * h)); }   /* a big drop: no way back */

@@ -54,3 +54,12 @@ edit(
         '    if (time_state() < prelude && !getenv("FILM"))\n        gui_paint(id);',
     ),
 )
+# gentle on the eyes: the floor's tilt is drawn smaller (the ball's path is not changed)
+edit(
+    "ball/game_draw.c",
+    ("    const float *ball_p = gd->vary.uv[0].p;\n\n    /* Rotate the environment about the position of the ball. */\n\n    glTranslatef", "    const float *ball_p = gd->vary.uv[0].p;\n    float s = getenv(\"TILTSHOW\") ? atof(getenv(\"TILTSHOW\")) : 1;\n\n    /* Rotate the environment about the position of the ball. */\n\n    glTranslatef"),
+    ("glRotatef(-tilt->rz * d,", "glRotatef(-tilt->rz * s * d,"),
+    ("glRotatef(-tilt->rx * d,", "glRotatef(-tilt->rx * s * d,"),
+)
+p = root / "ball/game_draw.c"
+p.write_text("#include <stdlib.h>\n" + p.read_text())
