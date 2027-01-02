@@ -103,6 +103,7 @@ def attempt(track="circuit/espie") -> dict:
                         (share / "drivers" / q.name).symlink_to(q)
             else:
                 (share / p.name).symlink_to(p)
+        (game / "include").symlink_to(sd.GAME / "include")
         said = subprocess.run([sys.executable, str(t / "pack/install.py"), str(game)], capture_output=True, text=True, check=True).stdout
         bench = sd.Bench(t / "home")
         shutil.copytree(sd.ROOT / "home/.speed-dreams-2", bench.user)
