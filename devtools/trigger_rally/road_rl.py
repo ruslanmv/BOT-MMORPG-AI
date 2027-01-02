@@ -119,6 +119,21 @@ def player(flat):
     return policy
 
 
+def net_file(rd, flat, name, seconds=6):
+    """Everything the physics program needs to let this network look ahead by itself."""
+    gates = gates_of(rd)
+    table = np.c_[notes(rd), room(rd)]
+    parts = [[1, seconds, len(rd.route), table.shape[1], K, *AHEAD], rd.route.ravel(), table.ravel()]
+    parts += [[len(gates)], np.ravel(gates), [3]]
+    for w, b in layers_of(grown(flat), 2):
+        parts += [w.shape, w.ravel(), b]
+    folder = ROOT / "ahead"
+    folder.mkdir(exist_ok=True)
+    path = (folder / f"{name}-{rd.key}.net").resolve()
+    np.concatenate([np.ravel(p).astype(np.float32) for p in parts]).tofile(path)
+    return path
+
+
 def own_lap(job):
     """`shake`: a different, invisibly small trembling. Whether a hard road is passed can hang on
     the last digit of one move, so one lap per road is a poor measure."""

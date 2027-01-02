@@ -97,6 +97,13 @@ struct Ahead {
         char *real = initstate(1, dice, sizeof dice);  // trying out must not change real luck
         setstate(real);
     }
+    Ahead(PSim &s, PTerrain &t, PVehicle *c, int k) : sim(s), land(t), car(c), ticks(k), seconds(6) {
+        char *real = initstate(1, dice, sizeof dice);
+        setstate(real);
+    }
+    virtual ~Ahead() = default;
+    virtual void more(std::ostream &) {}
+    virtual void told(float, float, float) {}
     Car save() {
         auto &b = car->getBody();
         return {b, b.getLinearVel(), b.getAngularVel(), car->part, car->state, car->iengine,
@@ -186,7 +193,7 @@ struct Ahead {
         return 2.f * (i - start) - cost + std::min(v, want) - 1.5f * std::max(0.f, v - 1.3f * want)
                - 15.f * std::max(0.f, slip - 0.3f);
     }
-    Move think() {
+    virtual Move think() {
         static const float paces[] = {1.f, 0.75f, 1.35f, 2.f}, sides[] = {0, 3.5f, -3.5f};
         index = follow(index);
         auto p = car->getBody().getPosition();
@@ -211,6 +218,152 @@ struct Ahead {
         last = pick;
         setstate(real);
         return best;
+    }
+};
+
+// The neural driver's own look-ahead, for practice roads. It tries its own next move and small
+// changes of it, lets itself drive on for some seconds in the same physics, and keeps the best
+// change. The driver then learns from these better moves.
+struct NetAhead : Ahead {
+    struct Layer { int in, out; std::vector<float> w, b; };
+    std::vector<Layer> net;
+    std::vector<float> notes, x, y;
+    std::vector<int> far;
+    int width = 0, clock = 0, every = 5, hold = 10;
+    float old_turn = 0, old_pedal = 0, turn_by = 0, pedal_by = 0;
+    float gain = 0;  // how much better the kept change is than its own move, in metres
+    bool back = false;
+
+    NetAhead(const char *name, PSim &s, PTerrain &t, PVehicle *c, int k) : Ahead(s, t, c, k) {
+        std::ifstream in(name, std::ios::binary);
+        in.exceptions(std::ios::badbit | std::ios::failbit);
+        auto number = [&] { float v; in.read((char *)&v, 4); return v; };
+        auto many = [&](std::vector<float> &v, size_t n) { v.resize(n); in.read((char *)v.data(), 4 * n); };
+        number();  // the mark of this kind of file
+        seconds = (int)number();
+        const int n = (int)number();
+        width = (int)number();
+        far.resize((int)number());
+        for (auto &f : far) f = (int)number();
+        road.resize(n);
+        for (auto &p : road) p.x = number(), p.y = number(), p.want = 0;
+        many(notes, (size_t)n * width);
+        gates.resize((int)number());
+        for (auto &g : gates) g.at = (int)number(), g.x = number(), g.y = number();
+        net.resize((int)number());
+        for (auto &l : net) {
+            l.in = (int)number(), l.out = (int)number();
+            many(l.w, (size_t)l.in * l.out);  // input by input
+            many(l.b, l.out);
+        }
+    }
+    void more(std::ostream &out) override { out << " " << gain; }
+    void told(float turn, float gas, float brake) override { old_turn = turn, old_pedal = gas - brake; }
+    // the same inputs, in the same order, as sense() in road_rl.py
+    void wish(int i, size_t g, float t0, float p0, float &turn, float &pedal) {
+        auto &b = car->getBody();
+        auto p = b.getPosition();
+        auto at = b.getInverseOrientationMatrix();
+        auto d = at.row[1];
+        auto l = b.getLinearVel();
+        auto w = b.getWorldToLocVector(b.getAngularVel());
+        const float v = std::hypot(l.x, l.y);
+        const float slip = v > 3 ? std::atan2(d.x * l.y - d.y * l.x, d.x * l.x + d.y * l.y) : 0;
+        x.assign({v / 25, b.getAngularVel().z, 2 * slip, l.z / 5, 3 * d.z, w.x, w.y, at.row[2].z - 1, t0, p0});
+        const int n = road.size();
+        for (int f : far) {
+            auto &q = road[std::min(i + f, n - 1)];
+            const float ox = q.x - p.x, oy = q.y - p.y;
+            x.push_back(std::atan2(d.x * oy - d.y * ox, d.x * ox + d.y * oy + 1e-6f));
+        }
+        x.insert(x.end(), notes.begin() + (size_t)i * width, notes.begin() + (size_t)(i + 1) * width);
+        if (g < gates.size()) {
+            const float ox = gates[g].x - p.x, oy = gates[g].y - p.y, r = std::hypot(ox, oy);
+            x.push_back(std::atan2(d.x * oy - d.y * ox, d.x * ox + d.y * oy));
+            x.push_back(std::min(r, 120.f) / 60 - 1);
+            x.push_back(r < 45);
+        } else x.insert(x.end(), {0, 1, 0});
+        for (auto &q : x) q = std::max(-5.f, std::min(5.f, q));
+        for (size_t k = 0; k < net.size(); ++k) {
+            auto &m = net[k];
+            if ((int)x.size() != m.in) throw std::runtime_error("inputs do not match");
+            y = m.b;
+            for (int a = 0; a < m.in; ++a) {
+                const float *row = &m.w[(size_t)a * m.out], q = x[a];
+                for (int c = 0; c < m.out; ++c) y[c] += q * row[c];
+            }
+            if (k + 1 < net.size()) for (auto &q : y) q = std::tanh(q);
+            x.swap(y);
+        }
+        turn = x[0], pedal = x[1];
+    }
+    static float cut(float v) { return std::max(-1.f, std::min(1.f, v)); }
+    Move move(float turn, float pedal) {
+        auto l = car->getBody().getLinearVel();
+        if (std::hypot(l.x, l.y) < 4) pedal = std::max(pedal, 0.6f);
+        return {turn, std::max(0.f, pedal), std::max(0.f, -pedal)};
+    }
+    float value(float turn_add, float pedal_add, float shake) {
+        const int steps = seconds * 250 / ticks;
+        const float dt = ticks * 0.004f;
+        int i = index, slow = 0;
+        size_t g = gate;
+        float cost = 0, t0 = old_turn, p0 = old_pedal;
+        const int from = i;
+        for (int t = 0; t < steps; ++t) {
+            float turn, pedal;
+            wish(i, g, t0, p0, turn, pedal);
+            turn = cut(cut(turn) + (t < hold ? turn_add : 0)), pedal = cut(cut(pedal) + (t < hold ? pedal_add : 0));
+            t0 = turn, p0 = pedal;
+            step(move(cut(turn + (t / 5 % 2 ? shake : -shake)), pedal));
+            i = follow(i);
+            auto &b = car->getBody();
+            auto p = b.getPosition();
+            auto l = b.getLinearVel();
+            const float v = std::hypot(l.x, l.y), rest = (steps - t) * dt;
+            if (g < gates.size()) {
+                if (std::hypot(gates[g].x - p.x, gates[g].y - p.y) < 29.f) ++g;
+                else if (i > gates[g].at + 15) return 2.f * (i - from) - cost - 200.f;
+            }
+            if (!land.getRmapOnRoad(p)) cost += 2.5f * dt * std::max(v, 8.f);
+            slow = v < 1.5f ? slow + 1 : 0;
+            if (b.getInverseOrientationMatrix().row[2].z < 0.2f || slow * dt > 2.5f || std::hypot(road[i].x - p.x, road[i].y - p.y) > 40)
+                return 2.f * (i - from) - cost - 100.f - 15.f * rest;
+            if (i + 2 >= (int)road.size()) return 2.f * (i - from) - cost + 30.f * rest;
+        }
+        return 2.f * (i - from) - cost;
+    }
+    Move think() override {
+        static const float ways[][2] = {{0, 0}, {.25f, 0}, {-.25f, 0}, {0, .7f}, {0, -.7f}, {.25f, .7f}, {-.25f, .7f},
+                                        {.25f, -.7f}, {-.25f, -.7f}, {.6f, 0}, {-.6f, 0}};
+        auto p = car->getBody().getPosition();
+        if (gate < gates.size() && std::hypot(gates[gate].x - p.x, gates[gate].y - p.y) < 30.f) ++gate, back = false;
+        index = follow(index);
+        if (gate < gates.size()) {
+            if (index > gates[gate].at + 15) back = true;
+            if (back) index = std::min(index, gates[gate].at);
+        } else back = false;
+        if (clock++ % every == 0) {
+            const Car now = save();
+            char *real = setstate(dice);
+            float top = -1e18f, own = 0;
+            for (auto &w : ways) {
+                const bool first = &w == ways;
+                if (back && !first) break;  // on the way back to a checkpoint nothing is tried out
+                float a = value(w[0], w[1], 0.05f);
+                load(now);
+                float b = value(w[0], w[1], -0.05f);
+                load(now);
+                float got = 0.5f * std::min(a, b) + 0.25f * (a + b) + (first ? 1.f : 0.f);
+                if (first) own = got;
+                if (got > top) top = got, turn_by = w[0], pedal_by = w[1];
+            }
+            setstate(real);
+            gain = top - own;
+        }
+        float turn, pedal;
+        wish(index, gate, old_turn, old_pedal, turn, pedal);
+        return move(cut(cut(turn) + turn_by), cut(cut(pedal) + pedal_by));
     }
 };
 
@@ -241,7 +394,11 @@ int main(int argc, char **argv) {
     // Emit initial state, then the physics ticks per action.
     std::cout.precision(9);
     std::unique_ptr<Ahead> ahead;
-    if (argc == 11) ahead.reset(new Ahead(argv[10], sim, terrain, car, ticks));
+    if (argc == 11) {
+        const std::string name = argv[10];
+        if (name.size() > 4 && name.substr(name.size() - 4) == ".net") ahead.reset(new NetAhead(argv[10], sim, terrain, car, ticks));
+        else ahead.reset(new Ahead(argv[10], sim, terrain, car, ticks));
+    }
     for (;;) {
         auto &body = car->getBody();
         auto pos = body.getPosition();
@@ -258,12 +415,14 @@ int main(int argc, char **argv) {
         if (ahead) {
             auto m = ahead->think();
             std::cout << " " << m.turn << " " << m.gas << " " << m.brake;
+            ahead->more(std::cout);
         }
         std::cout << std::endl;
         float turn, gas, brake;
         if (!(std::cin >> turn >> gas >> brake)) break;
         if (!(std::abs(turn) <= 1 && gas >= -1 && gas <= 1 && brake >= 0 && brake <= 1))
             return 4;
+        if (ahead) ahead->told(turn, gas, brake);
         car->ctrl.turn.z = turn;
         car->ctrl.throttle = gas;
         car->ctrl.brake1 = brake;

@@ -90,7 +90,7 @@ def drive(road, policy, *, car="fox_wrc", slack=1.0, frames=None, ahead=None):
     ) as proc:
         for i in range(stop + 1):
             line = proc.stdout.readline().split()
-            if len(line) != (18 if ahead else 15) or not all(math.isfinite(float(v)) for v in line):
+            if len(line) not in ((18, 19) if ahead else (15,)) or not all(math.isfinite(float(v)) for v in line):
                 if not i:
                     raise RuntimeError(f"{road.key}: the physics program did not start")
                 broke = True  # counts as a failed run
