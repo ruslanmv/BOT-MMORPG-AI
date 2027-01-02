@@ -407,6 +407,18 @@ def view(key: str, t: dict, full: bool = True, found: dict | None = None, me: st
     return {**out, "request": q, "replies": t["replies"], **more, "warnings": notes, "notice": NOTICE}
 
 
+def short(got: dict, me: str) -> dict:
+    """Only what is new for me: nobody pays twice for reading the same text. The rest is in ``status <id>``."""
+    new = [r for r in got["replies"] if r["file"] in got["unread"]]
+    hidden = sum(r["kind"] not in QUIET for r in got["replies"]) - len(new)
+    out = {**got, "replies": new}
+    if got["from"] == me:
+        out["request"] = {"problem": str(got["request"].get("problem"))[:160], "commit": got["request"].get("commit")}
+    if hidden > 0:
+        out["older_messages"] = f"{hidden} not shown: advisor_status {got['id']}"
+    return out
+
+
 def checkpoint(hub, a: dict) -> dict:
     """A short note for the session that comes after me. Only the newest one of each counts.
 
@@ -466,7 +478,7 @@ def inbox(hub, me: str = "bot") -> dict:
             silent = not any(r["from"] == me and r["kind"] not in QUIET for r in t["replies"])
             waits = unread(t, me) or (silent and t["status"] != "checked")
         if waits:
-            waiting.append(view(key, t, True, found, me))
+            waiting.append(short(view(key, t, True, found, me), me))
         elif q.get("from") == me and t["status"] != "checked":
             link = {"wake": wake(key, before(found, key), t)} if q.get("to") == "codex" else {}
             mine.append({**view(key, t, False), **link})

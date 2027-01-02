@@ -259,10 +259,11 @@ def test_after_a_crash_both_sides_find_their_place_again(hub):
     mail.reply(
         hub, {"id": key, "from": "bot", "kind": "question", "text": "Seeds 1 to 48."}
     )
-    new_codex = mail.inbox(hub, "codex")["waiting"][
-        0
-    ]  # a fresh chat sees the whole talk
-    assert [r["text"] for r in new_codex["replies"]] and len(new_codex["replies"]) == 2
+    new_codex = mail.inbox(hub, "codex")["waiting"][0]  # new things first
+    assert [r["text"] for r in new_codex["replies"]] == ["Seeds 1 to 48."]
+    assert new_codex["request"]["problem"] == ASK["problem"]
+    assert key in new_codex["older_messages"]  # and where the whole talk is
+    assert len(mail.status(hub, key)["replies"]) == 2
 
 
 def test_internet_lost_right_after_sending_makes_no_second_request(hub):
@@ -481,6 +482,20 @@ def test_a_closed_request_still_shows_what_the_adviser_has_not_read(hub):
     assert mail.inbox(hub, "codex")["waiting"] == []
     assert mail.status(hub, key)["status"] == "checked"
     assert mail.inbox(hub, "bot")["waiting"] == mail.inbox(hub, "bot")["no_answer_yet"]
+
+
+def test_the_inbox_shows_only_what_is_new(hub):
+    key = mail.ask(hub, {**ASK, "problem": "long " * 200})["message"]["id"]
+    mail.reply(hub, {"id": key, "from": "codex", "text": "first"})
+    one = files(hub, key)
+    mail.reply(hub, {"id": key, "kind": "checked", "text": "ok", "seen": one})
+    mail.reply(hub, {"id": key, "from": "codex", "text": "second"})
+    got = mail.inbox(hub, "bot")["waiting"][0]
+    assert [r["text"] for r in got["replies"]] == ["second"]
+    assert (
+        len(got["request"]["problem"]) == 160 and "1 not shown" in got["older_messages"]
+    )
+    assert len(mail.status(hub, key)["replies"]) == 3  # everything is still there
 
 
 def test_read_is_not_an_answer(hub):
