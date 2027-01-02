@@ -6,6 +6,9 @@
  * the state, tries futures of about two seconds, and keeps the best. Only the tilt of the floor is controlled. */
 #include "ball/game_server.c"
 #include "fs.h"
+#include "config.h"
+#include "cmd.h"
+#include "binary.h"
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -13,13 +16,14 @@
 #include <time.h>
 
 /* ---- the parts of the program that are not needed without a window ---- */
-void game_proxy_enq(const union cmd *c) { (void) c; }
+static fs_file nbr;   /* the game's own replay file, written only with --moves */
+void game_proxy_enq(const union cmd *c) { if (nbr) cmd_put(nbr, c); }
 void game_proxy_clr(void) {}
 int  hmd_stat(void) { return 0; }
 
 /* ---- numbers that practice may change ---- */
-enum { N_COIN, N_EDGE, N_SPEED, N_UP, N_BRAKE, N_TIME, N_NUM };
-static double num[N_NUM] = { 6.0, 1.2, 0.25, 6.0, 0.7, 0.3 };
+enum { N_COIN, N_EDGE, N_SPEED, N_UP, N_BRAKE, N_TIME, N_CALM, N_NUM };
+static double num[N_NUM] = { 6.0, 1.2, 0.25, 6.0, 0.7, 0.3, 3.0 };
 
 /* ---- copy and restore the whole state ---- */
 struct snap {
@@ -70,7 +74,7 @@ static void step(float wx, float wz)      /* (wx, wz): where the ball should be 
     float r = wx * R[0] + wz * R[2], f = wx * D[0] + wz * D[2];
     game_set_ang(-ANGLE_BOUND * f, ANGLE_BOUND * r);
     game_server_iter(DT);
-    if (!goal_e && coins >= need) goal_e = 1;
+    if (!goal_e && coins >= need) game_set_goal();
 }
 
 /* ---- map of the floor ---- */
@@ -274,7 +278,7 @@ static unsigned rs = 1;
 static double rnd(void) { rs = rs * 1664525u + 1013904223u; return (rs >> 8) / 16777216.0; }
 
 static int horizon = 150;
-static long steps_done;
+static long steps_done; static float last_mv[2];
 static double future(const struct plan *p, double limit)
 {
     int i, c0 = coins, k; double v = 0, w; float t = 0; int moving; (void) limit;
@@ -283,6 +287,7 @@ static double future(const struct plan *p, double limit)
         step(p->m[k] * cosf(p->a[k]), p->m[k] * sinf(p->a[k])); steps_done++;
         if (coins > c0) { int left = need - c0; if (left > 0) v += num[N_COIN] * MIN(5, MIN(left, coins - c0)) * (1 - 0.4 * i / horizon); c0 = coins; }   /* coins count only until the goal opens */
     }
+    { float x = last_mv[0], z = last_mv[1]; for (k = 0; k < SEG; k++) { float nx = p->m[k] * cosf(p->a[k]), nz = p->m[k] * sinf(p->a[k]); v -= num[N_CALM] * (k ? 0.5 : 1) * sqrtf((nx - x) * (nx - x) + (nz - z) * (nz - z)); x = nx; z = nz; } }   /* calm hands */
     if (status == GAME_GOAL) return v + 5000 - num[N_TIME] * i;
     if (status != GAME_NONE) return v - 4000 + 0.5 * i;
     w = way(jump_b ? jump_p : vary.uv->p, NULL);
@@ -308,15 +313,27 @@ static void fresh(struct plan *p, double dir)
 
 int main(int ac, char **av)
 {
-    int i, T = 6000, seed = 1, straight = 0, trace = 0, tries = 60, every = 9, n = 0, lastc = -1, lastg = -1; const char *out = NULL; FILE *fo = NULL;
-    struct plan best = { { 0 } }; struct timespec a, b; double think = 0, worst = 0; int decisions = 0; float stuck_w = 1e9; int stuck_n = 0;
+    int i, T = 6000, seed = 1, straight = 0, trace = 0, tries = 60, every = 9, n = 0, lastc = -1, lastg = -1; const char *out = NULL, *moves = NULL, *replay = NULL, *shot = ""; FILE *fo = NULL;
+    struct plan best = { { 0 } }; struct timespec a, b; double think = 0, worst = 0; int decisions = 0; double wild = 0; float stuck_w = 1e9; int stuck_n = 0;
     for (i = 2; i < ac; i++) {
         if (!strcmp(av[i], "--time")) T = (int) (atof(av[++i]) * 100); else if (!strcmp(av[i], "--coins")) need = atoi(av[++i]);
         else if (!strcmp(av[i], "--seed")) seed = atoi(av[++i]); else if (!strcmp(av[i], "--straight")) straight = 1; else if (!strcmp(av[i], "--trace")) trace = 1;
         else if (!strcmp(av[i], "--tries")) tries = atoi(av[++i]); else if (!strcmp(av[i], "--horizon")) horizon = atoi(av[++i]); else if (!strcmp(av[i], "--out")) out = av[++i];
+        else if (!strcmp(av[i], "--moves")) moves = av[++i]; else if (!strcmp(av[i], "--replay")) replay = av[++i]; else if (!strcmp(av[i], "--shot")) shot = av[++i];
         else if (!strcmp(av[i], "--numbers")) { char *s = strtok(av[++i], ","); int k = 0; while (s && k < N_NUM) { num[k++] = atof(s); s = strtok(NULL, ","); } } }
-    rs = seed * 7919u + 17; fs_init(av[0]); fs_add_path("."); config_init();
+    rs = seed * 7919u + 17; fs_init(av[0]); fs_add_path("."); config_init(); if (getenv("VIEW")) { int va, vb, vc; if (sscanf(getenv("VIEW"), "%d,%d,%d", &va, &vb, &vc) == 3) { config_set_d(CONFIG_VIEW_DP, va); config_set_d(CONFIG_VIEW_DC, vb); config_set_d(CONFIG_VIEW_DZ, vc); } }   /* where the camera stands: no influence on the ball */
+    if (replay) { /* header as in ball/demo.c */
+        fs_set_write_dir("."); nbr = fs_open(replay, "w"); if (!nbr) { printf("{\"error\": \"cannot write\"}\n"); return 1; }
+        put_index(nbr, (0xAF | (int) 0x4E << 8 | 0x42 << 16 | 0x52 << 24)); put_index(nbr, 9); put_index(nbr, 1); put_index(nbr, 0); put_index(nbr, 0); put_index(nbr, 3);
+        put_string(nbr, "AI"); put_string(nbr, "2027-01-02T12:00:00"); put_string(nbr, shot); put_string(nbr, av[1]);
+        put_index(nbr, T); put_index(nbr, need); put_index(nbr, 0); put_index(nbr, 0); put_index(nbr, 0); put_index(nbr, 0); }
     if (!game_server_init(av[1], T, need <= 0)) { printf("{\"error\": \"cannot load\"}\n"); return 1; }
+    game_set_cam(CAM_3);   /* the calm camera: it never turns */
+    if (moves) {   /* play the recorded tilts again, nothing else */
+        FILE *m = fopen(moves, "rb"); float mv[2]; while (status == GAME_NONE && fread(mv, 4, 2, m) == 2) { step(mv[0], mv[1]); n++; } fclose(m);
+        for (i = 0; replay && i < 150; i++) game_server_iter(DT);   /* let the ending be seen */
+        if (nbr) { fs_seek(nbr, 8, SEEK_SET); put_index(nbr, T > 0 ? T - (int) (100 * n / 90.0) : (int) (100 * n / 90.0)); put_index(nbr, coins); put_index(nbr, status); fs_close(nbr); }
+        printf("{\"done\": %d, \"seconds\": %.2f, \"coins\": %d, \"steps\": %d}\n", status == GAME_GOAL, n / 90.0, coins, n); return 0; }
     if (getenv("PUSHTEST")) { int d; struct snap q; snap_new(&q); save(&q); for (d = 0; d < 4; d++) { float x = d == 0 ? 1 : d == 1 ? -1 : 0, z = d == 2 ? 1 : d == 3 ? -1 : 0; for (i = 0; i < 60; i++) step(x, z);
             printf("push %+.0f %+.0f gives speed %+.2f %+.2f\n", x, z, vary.uv->v[0], vary.uv->v[2]); load(&q); } return 0; }
     clock_gettime(CLOCK_MONOTONIC, &a); build_map(); clock_gettime(CLOCK_MONOTONIC, &b);
@@ -360,13 +377,14 @@ int main(int ac, char **av)
             best = top; horizon = usual; }
         clock_gettime(CLOCK_MONOTONIC, &b); { double s = b.tv_sec - a.tv_sec + (b.tv_nsec - a.tv_nsec) / 1e9; think += s; decisions++; worst = MAX(worst, s); }
         mv[0] = best.m[0] * cosf(best.a[0]); mv[1] = best.m[0] * sinf(best.a[0]);
+        wild += sqrtf((mv[0] - last_mv[0]) * (mv[0] - last_mv[0]) + (mv[1] - last_mv[1]) * (mv[1] - last_mv[1])); last_mv[0] = mv[0]; last_mv[1] = mv[1];
         for (i = 0; i < every && status == GAME_NONE; i++) { step(mv[0], mv[1]); n++; if (fo) fwrite(mv, 4, 2, fo); }
         best.t[0] -= every * DT; if (best.t[0] <= 0.01f) { for (i = 0; i + 1 < SEG; i++) { best.a[i] = best.a[i + 1]; best.m[i] = best.m[i + 1]; best.t[i] = best.t[i + 1]; } best.t[SEG - 1] = 0.5f; }
     }
     if (fo) fclose(fo);
     if (getenv("MAPOUT")) { FILE *m = fopen(getenv("MAPOUT"), "w"); int c, j; for (c = 0; c < W * H; c++) { for (j = col[c]; j >= 0; j = nd[j].next) fprintf(m, "f %d %d %.2f %.1f\n", c % W, c / W, nd[j].y, field[j]); for (j = wall[c]; j >= 0; j = nd[j].next) fprintf(m, "w %d %d %.2f 0\n", c % W, c / W, nd[j].y); }
         fprintf(m, "o %f %f %f 0\n", X0, Z0, CELL); for (i = 0; i < vary.base->zc; i++) fprintf(m, "g %f %f %f 0\n", vary.base->zv[i].p[0], vary.base->zv[i].p[2], vary.base->zv[i].p[1]); fclose(m); }
-    printf("{\"done\": %d, \"why\": \"%s\", \"seconds\": %.1f, \"coins\": %d, \"need\": %d, \"goal_open\": %d, \"think_ms\": %.1f, \"worst_ms\": %.1f, \"us_step\": %.2f}\n", status == GAME_GOAL,
-           status == GAME_GOAL ? "goal" : status == GAME_FALL ? "fell" : "time", n / 90.0, coins, need, goal_e, decisions ? 1000 * think / decisions : 0, worst * 1000, steps_done ? think * 1e6 / steps_done : 0);
+    printf("{\"done\": %d, \"why\": \"%s\", \"seconds\": %.1f, \"coins\": %d, \"need\": %d, \"goal_open\": %d, \"think_ms\": %.1f, \"worst_ms\": %.1f, \"us_step\": %.2f, \"wild\": %.2f}\n", status == GAME_GOAL,
+           status == GAME_GOAL ? "goal" : status == GAME_FALL ? "fell" : "time", n / 90.0, coins, need, goal_e, decisions ? 1000 * think / decisions : 0, worst * 1000, steps_done ? think * 1e6 / steps_done : 0, n ? wild * 90 / n : 0);
     return 0;
 }

@@ -29,7 +29,10 @@ def split() -> tuple[list[str], list[str]]:
     practice, final = [], []
     for pack, names in SETS.items():
         ids = [f"{pack}/{n}" for n in names.split()]
-        order = sorted(ids, key=lambda i: hashlib.sha256(f"neverball-2027:{i}".encode()).hexdigest())
+        order = sorted(
+            ids,
+            key=lambda i: hashlib.sha256(f"neverball-2027:{i}".encode()).hexdigest(),
+        )
         hidden = set(order[: len(ids) // 5])
         final += [i for i in ids if i in hidden]
         practice += [i for i in ids if i not in hidden]

@@ -9,7 +9,9 @@ from pathlib import Path
 s = Path(sys.argv[1]).read_text()
 a = "    /* Short circuit a non-solid lump. */"
 assert s.count(a) == 1
-s = s.replace(a, """    {   /* too far away to touch within dt */
+s = s.replace(
+    a,
+    """    {   /* too far away to touch within dt */
         static const struct s_base *of; static float (*box)[6]; static int had; int k, li = (int) (lp - base->lv);
         if (of != base || had != base->lc) { int l; of = base; had = base->lc; free(box); box = malloc((had + 1) * sizeof *box);
             for (l = 0; l < had; l++) { const struct b_lump *q = base->lv + l; for (k = 0; k < 3; k++) { box[l][k] = 1e9f; box[l][3 + k] = -1e9f; }
@@ -17,5 +19,7 @@ s = s.replace(a, """    {   /* too far away to touch within dt */
         for (k = 0; k < 3; k++) { float c = up->p[k] - o[k], m = up->r + (fabsf(up->v[k]) + fabsf(w[k])) * dt + 0.02f; if (c + m < box[li][k] || c - m > box[li][3 + k]) return t; }
     }
 
-""" + a)
+"""
+    + a,
+)
 Path(sys.argv[2]).write_text("#include <stdlib.h>\n#include <math.h>\n" + s)
