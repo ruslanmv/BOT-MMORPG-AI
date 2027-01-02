@@ -42,3 +42,11 @@ Needs in `ogre.cfg`: `Render System=OpenGL 3+ Rendering Subsystem`; in `game.cfg
 | v4 | all 154, running | | keeps to its own side of the road in hairpins |
 
 Runs repeat exactly: same program, same track, same time.
+
+## Set aside for a second, trained driver (2027-01-02, before any of them was driven)
+
+The first final uses up the 30 final tracks. A driver that learns gets its own 30: the last 30 practice tracks in hash order.
+At this moment the practice run had reached track 90 of 154, and none of these 30 had been loaded by any version. From now on they
+are not practice; practice is the other 124. The trained driver gets its own pass rule, written before its training.
+
+Aus8-Cliff, Can5-Obstacles, Can3-Vast, Sur4-BlueWinter, Grc11-PickCave, Uni1-Magic, Mud5-Mudflats, Mos6-TaraMosses, Jng7-Hilly, Can7-RedWavy, Wnt1-Cross, For13-Castle, Vlc10-MtSulphur, Isl2-Sandy, Spc2-SpaceMine, Grc1-Long, Stn1-StoneQuarry, Sur2-GreenStar, Aus4-Snake, Sur3-Chaotic, Mos3-Air, Jng12-Fog, Des6-HighJumps, For17-BadCamber, Mud6-Weiriwasso, Uni4-Pipeline, Grc3-Butterfly, Isl7-Moses, Vlc8-Uncertain, Can6-Abyss
