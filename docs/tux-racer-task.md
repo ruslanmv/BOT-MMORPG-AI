@@ -92,3 +92,15 @@ the network chooses between five ways to steer instead of averaging them (left o
 later in the real game, and the "put me back" check already acts below about 3.5 m/s (the lesson world used 2.5). The player now also does what the hand-written
 one already did: after being put back it starts to the other side, and when it has been slow for six seconds it turns away for a moment (read from the speed gauge in
 the picture). On secret_valleys that took it from 27 m to 1166 m.
+
+**Real game, choosing courses, two runs each (2027-01-02):**
+
+| Version | Finishes | Fish | What changed |
+|---|---|---|---|
+| n2 | 0 of 6 | 71 | two lesson rounds |
+| n4 | 0 of 6 | 29 | delay in the lessons, other side after being put back |
+| n2 again | 2 of 6 | 90 | bug fixed: the game needs a second to put the penguin back, and the turn to the other side was used up in that second |
+| n4 again | 2 of 6 | 85 | the same fix |
+
+Every look at the choosing courses makes them a little less new, so these numbers are for choosing only. The final courses are still untouched.
+Next: the teacher now gives a score for nine ways at every moment instead of one key, so the network learns how good the other ways are.

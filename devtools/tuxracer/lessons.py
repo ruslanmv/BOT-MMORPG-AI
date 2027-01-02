@@ -79,7 +79,7 @@ class World:
         backs = 0
         seen, said, waiting = [], [], [(0.0, 0, 0)] * late  # keys arrive a picture or two later, as in the real game
         while True:
-            head = np.frombuffer(self.read(40), np.float32)
+            head = np.frombuffer(self.read(76), np.float32)
             img = np.frombuffer(self.read(SIZE), np.uint8).reshape(360, 640, 3)[::-1]
             if head[0]:
                 break
@@ -90,7 +90,7 @@ class World:
             turn, paddle, brake = driver(small, act, float(head[2]))
             if len(said) % 2 == 0:  # keeps ten of the twenty pictures a second
                 seen.append(small)
-            said.append((*act, head[2], head[5], turn))
+            said.append((*act, head[2], head[5], turn, *head[10:19]))
             waiting.append((turn, int(paddle), int(brake)))
             self.say("{:.3f} {} {}".format(*waiting.pop(0)))
         return np.array(seen, np.uint8), np.array(said, np.float32)[::2], json.loads(self.until("{"))

@@ -17,11 +17,11 @@ def small(img) -> np.ndarray:
     return cv2.resize(img, (W, H), interpolation=cv2.INTER_AREA)[TOP:]
 
 
-TURNS = (-1.0, -0.5, 0.0, 0.5, 1.0)
+WAYS = (-80, -50, -30, -15, 0, 15, 30, 50, 80)  # degrees from where the penguin slides now
 
 
 class Net(nn.Module):
-    """Two pictures (now and a fifth of a second ago) -> how sure about five ways to steer, paddle, brake."""
+    """Two pictures (now and a fifth of a second ago) -> how good nine ways are, paddle, brake."""
 
     def __init__(self):
         super().__init__()
@@ -30,19 +30,20 @@ class Net(nn.Module):
             return nn.Sequential(nn.Conv2d(a, b, k, 2, k // 2), nn.BatchNorm2d(b), nn.ReLU())
 
         self.eyes = nn.Sequential(layer(6, 24, 5), layer(24, 40, 3), layer(40, 64, 3), layer(64, 80, 3))  # 80 x 5 x 10
-        self.head = nn.Sequential(nn.Flatten(), nn.Dropout(0.3), nn.Linear(80 * 5 * 10, 128), nn.ReLU(), nn.Linear(128, 7))  # fmt: skip
+        self.head = nn.Sequential(nn.Flatten(), nn.Dropout(0.3), nn.Linear(80 * 5 * 10, 128), nn.ReLU(), nn.Linear(128, 11))  # fmt: skip
 
     def forward(self, x):
         y = self.head(self.eyes(x))
-        return y[:, :5], y[:, 5], y[:, 6]
+        return y[:, :9], y[:, 9], y[:, 10]
 
 
 def steer(sure: np.ndarray) -> float:
-    """Left around a tree or right around it, never the middle: the surest way and its neighbours count, the far side does not."""
+    """Left around a tree or right around it, never the middle: the best way and its neighbours count, the far side does not."""
     p = np.exp(sure - sure.max())
     k = int(p.argmax())
     near = slice(max(0, k - 1), k + 2)
-    return float((p[near] * np.array(TURNS)[near]).sum() / p[near].sum())
+    way = float((p[near] * np.array(WAYS)[near]).sum() / p[near].sum())
+    return max(-1.0, min(1.0, 1.5 * np.radians(way)))
 
 
 def ready(now, before) -> torch.Tensor:

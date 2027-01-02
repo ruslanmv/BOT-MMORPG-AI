@@ -11,7 +11,7 @@ import numpy as np
 import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from look import TURNS, Net  # noqa: E402
+from look import WAYS, Net  # noqa: E402
 
 GAP = 2  # lessons keep ten pictures a second: a fifth of a second
 
@@ -37,7 +37,7 @@ def main() -> None:
             continue
         where.append(np.stack([np.full(k, len(seen)), np.arange(k)], 1))
         seen.append(d)
-        say.append(np.load(str(f).replace(".seen.", ".said."))[:, :3])
+        say.append(np.load(str(f).replace(".seen.", ".said."))[:, [0, 1, 2, *range(6, 15)]])
         i = np.arange(k)
         now.append(i + n)
         old.append(np.maximum(0, i - GAP) + n)
@@ -47,7 +47,7 @@ def main() -> None:
     now, old, held = np.concatenate(now), np.concatenate(old), np.concatenate(held)
     train, test = np.flatnonzero(~held), np.flatnonzero(held)
     print(n, "pictures,", len(test), "kept back; paddling", round(float(say[:, 1].mean()), 2), "braking", round(float(say[:, 2].mean()), 3), flush=True)  # fmt: skip
-    says, turns = torch.from_numpy(say), torch.tensor(TURNS)
+    says, turns = torch.from_numpy(say), torch.tensor(WAYS, dtype=torch.float32)
 
     def pictures(index):
         return torch.from_numpy(np.stack([seen[g][k] for g, k in where[index]]))
@@ -65,6 +65,7 @@ def main() -> None:
             m = torch.rand(len(i)) < 0.5
             x[m] = x[m].flip(-1)
             y[m, 0] *= -1
+            y[m, 3:] = y[m, 3:].flip(1)
             x = x * (0.75 + 0.5 * torch.rand(len(i), 1, 1, 1)) + 0.4 * (torch.rand(len(i), 1, 1, 1) - 0.5)
             x = x + 0.16 * (torch.rand(len(i), 3, 1, 1).repeat(1, 2, 1, 1) - 0.5)
         return x, y
@@ -72,18 +73,17 @@ def main() -> None:
     def loss(out, y):
         t, p, b = out
         bce = torch.nn.functional.binary_cross_entropy_with_logits
-        place = (y[:, :1] + 1) * 2  # between two of the five ways: both are a little right
-        want = (1 - (place - torch.arange(5)).abs()).clamp(0)
-        return -(want * torch.log_softmax(t, 1)).sum(1).mean() + 0.3 * bce(p, y[:, 1]) + 0.3 * bce(b, y[:, 2])
+        return -(y[:, 3:] * torch.log_softmax(t, 1)).sum(1).mean() + 0.3 * bce(p, y[:, 1]) + 0.3 * bce(b, y[:, 2])
 
     def check():
         net.eval()
-        e, same, zero, sign, k = 0.0, 0.0, 0.0, 0.0, 0
+        e, same, zero, sign, chosen, k = 0.0, 0.0, 0.0, 0.0, 0.0, 0
         with torch.inference_mode():
             for s in range(0, len(test), 512):
                 x, y = batch(test[s : s + 512], False)
                 t, p, _ = net(x)
-                t = (torch.softmax(t, 1) * turns).sum(1)
+                chosen += float(y[:, 3:].gather(1, t.argmax(1, keepdim=True)).sum() / 1)
+                t = ((torch.softmax(t, 1) * turns).sum(1) / 38).clamp(-1, 1)
                 e += float((t - y[:, 0]).abs().sum())
                 zero += float(y[:, 0].abs().sum())
                 same += float(((p > 0) == (y[:, 1] > 0.5)).sum())
@@ -91,7 +91,7 @@ def main() -> None:
                 sign += float((torch.sign(t[big]) == torch.sign(y[big, 0])).float().mean()) * len(y)
                 k += len(y)
         net.train()
-        return f"steering error {e / k:.3f} (never steering {zero / k:.3f}), right side {sign / k:.1%}, paddling right {same / k:.1%}"
+        return f"share of the chosen way {chosen / k:.3f}, steering error {e / k:.3f} (never steering {zero / k:.3f}), right side {sign / k:.1%}, paddling right {same / k:.1%}"
 
     t0, step, total = time.time(), 0, a.minutes * 60
     last = t0
