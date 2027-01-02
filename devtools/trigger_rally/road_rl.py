@@ -17,8 +17,7 @@ from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 
 from .fetch import ROOT
-from .road_ahead import gates_of
-from .road_drive import HZ, drive, line
+from .road_drive import HZ, PAST, drive, gates_of, line
 from .road_practice import keys, road
 from .road_student import AHEAD, K, notes
 from .road_teacher import teacher
@@ -26,15 +25,17 @@ from .roads import RADIUS, ROADS, edge_metres
 
 HIDDEN = 128
 OLD = 3 + 5 + 2 + K + 6 * K
-INPUTS = OLD + K  # plus how much road is left beside the line
+INPUTS = OLD + K + 3  # plus how much road is left beside the line, and where the next checkpoint is
 FLIP = np.ones(INPUTS, np.float32)  # the same road in a mirror
 FLIP[[1, 2, 6, 8]] = -1
 FLIP[10 : 10 + 2 * K] = -1
+FLIP[OLD + K] = -1
 SHARE = 2.5  # the game adds 2.5 s for each second off the road
 SLOW = 4.0  # m/s
 CRASH = 20.0  # as bad as losing 100 m: one crash on a whole road means it is not passed
 
 
+MISS = 8.0  # a missed checkpoint costs more than driving past it can bring
 _room = {}
 
 
@@ -51,14 +52,13 @@ def room(rd):
 
 
 def grown(flat):
-    """A network from before `room`: it gets the new inputs with weight zero."""
-    old = (OLD + 1 + HIDDEN + 1) * HIDDEN + (HIDDEN + 1) * 2
-    if len(flat) != old:
-        return flat
-    return np.r_[flat[: OLD * HIDDEN], np.zeros(K * HIDDEN), flat[OLD * HIDDEN :]]
+    """An older network gets the inputs it does not know yet, with weight zero."""
+    rest = (1 + HIDDEN + 1) * HIDDEN + (HIDDEN + 1) * 2
+    had = len(flat) - rest
+    return np.r_[flat[:had], np.zeros(INPUTS * HIDDEN - had), flat[had:]]
 
 
-def sense(rd, i, s, last):
+def sense(rd, i, s, last, gate):
     """Speed, turning, sliding; the feeling of the body; its last move; the road ahead."""
     v = math.hypot(s[5], s[6])
     dx, dy = s[3:5]
@@ -67,8 +67,18 @@ def sense(rd, i, s, last):
     off = rd.route[at] - s[:2]
     side = np.arctan2(dx * off[:, 1] - dy * off[:, 0], off @ np.array([dx, dy]) + 1e-6)
     body = (s[10] / 5, 3 * s[11], s[12], s[13], s[14] - 1)
-    x = np.r_[v / 25.0, s[7], 2.0 * slip, body, last, side, notes(rd)[i], room(rd)[i]]
+    x = np.r_[v / 25.0, s[7], 2.0 * slip, body, last, side, notes(rd)[i], room(rd)[i], to_gate(rd, gate, s)]
     return np.clip(x, -5, 5).astype(np.float32)
+
+
+def to_gate(rd, gate, s):
+    """Direction and distance of the next checkpoint. After a miss this shows the way back."""
+    goals = rd.info["goals"]
+    if gate >= len(goals):
+        return 0.0, 1.0, 0.0
+    x, y = goals[gate][0] - s[0], goals[gate][1] - s[1]
+    far = math.hypot(x, y)
+    return math.atan2(s[3] * y - s[4] * x, s[3] * x + s[4] * y), min(far, 120.0) / 60 - 1, float(far < RADIUS + 15)
 
 
 def layers_of(flat, out):
@@ -97,18 +107,39 @@ def pedals(a, s):
 
 
 def player(flat):
-    layers, last = layers_of(grown(flat), 2), [np.zeros(2)]
+    layers, last, gate = layers_of(grown(flat), 2), [np.zeros(2)], [0]
 
     def policy(rd, i, s):
-        last[0] = think(layers, sense(rd, i, s, last[0]))
+        goals = rd.info["goals"]
+        if gate[0] < len(goals) and math.dist(s[:2], goals[gate[0]]) < RADIUS:
+            gate[0] += 1
+        last[0] = think(layers, sense(rd, i, s, last[0], gate[0]))
         return pedals(last[0], s)
 
     return policy
 
 
 def own_lap(job):
-    flat, car, key = job
-    return drive(road(key), player(flat), car=car)
+    """`shake`: a different, invisibly small trembling. Whether a hard road is passed can hang on
+    the last digit of one move, so one lap per road is a poor measure."""
+    flat, car, key, *shake = job
+    policy = player(flat)
+    if not shake or not shake[0]:
+        return drive(road(key), policy, car=car)
+    rng = np.random.default_rng(shake[0])
+
+    def trembling(rd, i, s):
+        turn, gas, brake = policy(rd, i, s)
+        return min(1.0, max(-1.0, turn + 1e-3 * rng.normal())), gas, brake
+
+    return drive(road(key), trembling, car=car)
+
+
+def measure(pool, flat, car, which, times=4):
+    """Passed roads on average over several laps, and every lap."""
+    names = keys(which)
+    laps = list(pool.map(own_lap, [(flat, car, k, n) for n in range(times) for k in names], chunksize=2))
+    return sum(v["passed"] for v in laps) / times, laps
 
 
 _gates = {}
@@ -129,7 +160,7 @@ def session(job):
         flip = FLIP if rng.random() < 0.5 else None
         begin = 0 if rng.random() < 0.25 else int(rng.integers(0, max(1, n - 60)))
         if hard and rng.random() < 0.5:  # again where it crashed lately, with room to get fast
-            key, place = hard[rng.integers(len(hard))]
+            key, place, _ = hard[rng.integers(len(hard))]
             rd = road(key)
             if key not in _gates:
                 _gates[key] = gates_of(rd)
@@ -144,9 +175,9 @@ def session(job):
         gate = next((g for g, (at, _, _) in enumerate(gates) if at > begin + 4), len(gates))
         args = [info["pixels"], info["tile"], info["hz"], info["vt"], *pose]
         args += [f"../../cars/{car}.vehicle", 250 // HZ]
-        index, last, slow = begin, np.zeros(2), 0
+        index, last, slow, back, late = begin, np.zeros(2), 0, None, 0
         act = before = last
-        length = int(rng.integers(200, 700))
+        length = int(rng.integers(20 * HZ, 70 * HZ))
         with subprocess.Popen(
             [str(ROOT / "drive-road"), *map(str, args)], cwd=ROADS / rd.key,
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True,
@@ -167,24 +198,33 @@ def session(job):
                         v = math.hypot(s[5], s[6])
                         if gate < len(gates) and math.dist(s[:2], gates[gate][1:]) < RADIUS - 1:
                             gate += 1
-                        missed = gate < len(gates) and index > gates[gate][0] + 15
+                            back = None
+                        missed = back is None and gate < len(gates) and index > gates[gate][0] + PAST
+                        if missed:
+                            back, late = math.dist(s[:2], gates[gate][1:]), 0
+                            falls.append((rd.key, gates[gate][0], 1))
+                        if back is not None:  # now every metre towards the checkpoint counts
+                            index, late = min(index, gates[gate][0]), late + 1
+                            far = math.dist(s[:2], gates[gate][1:])
+                            gain, back = back - far, far
                         slow = slow + 1 if v < 1.5 else 0
                         away = math.dist(s[:2], route[index])
-                        crash = s[14] < 0.2 or s[9] != 0 or slow > 2.5 * HZ or missed or away > 40
-                        pay = step * 0.2 - (0 if s[8] else SHARE * 2.5 / HZ)
+                        crash = s[14] < 0.2 or s[9] != 0 or slow > 2.5 * HZ or away > (40 if back is None else 120)
+                        crash = crash or late > 20 * HZ
+                        pay = (step * 0.2 if back is None else 0.1 * gain) - MISS * missed - (0 if s[8] else SHARE * 2.5 / HZ)
                         pay -= 0.02 * abs(float(act[0] - before[0]))
                         pay -= CRASH if crash else 0.0
                         over = crash or index >= n - 2
                     if over and pay < -CRASH / 2:
-                        falls.append((rd.key, index))
+                        falls.append((rd.key, index, 0))
                     pays.append(pay)
                     ends.append(over)
                     if over or t == length:
-                        tails.append((len(xs), None if over else sense(rd, index, s, last) * (1 if flip is None else flip)))
+                        tails.append((len(xs), None if over else sense(rd, index, s, last, gate) * (1 if flip is None else flip)))
                         break
                 elif lost:
                     raise RuntimeError("the physics program did not start")
-                x = sense(rd, index, s, last)
+                x = sense(rd, index, s, last, gate)
                 seen = x if flip is None else x * flip
                 wish = seen
                 for w, b in layers[:-1]:
@@ -207,13 +247,15 @@ def session(job):
 def first_lesson(job):
     """The simple rule-based teacher shows one lap, so the start is not pure chance."""
     params, car, key, seed = job
-    rule, last, rows = teacher(tuple(params)), [np.zeros(2)], []
+    rule, last, rows, gate = teacher(tuple(params)), [np.zeros(2)], [], [0]
     push = np.random.default_rng(seed).uniform(-0.3, 0.3, 2000)
 
     def policy(rd, i, s):
+        goals = rd.info["goals"]
+        gate[0] += gate[0] < len(goals) and math.dist(s[:2], goals[gate[0]]) < RADIUS
         turn, gas, brake = rule(rd, i, s)
         good = np.array([turn, gas - brake])
-        rows.append(np.r_[sense(rd, i, s, last[0]), good])
+        rows.append(np.r_[sense(rd, i, s, last[0], gate[0]), good])
         t = len(rows)
         if (t // 8) % 9 == 5:
             good = np.clip(good + [push[t // 72], 0], -1, 1)
@@ -224,7 +266,7 @@ def first_lesson(job):
     return np.array(rows, np.float32)
 
 
-def train(pool, given, out, minutes, start=None, steps=32000):
+def train(pool, given, out, minutes, start=None, steps=64000):
     import torch
 
     torch.set_num_threads(4)
@@ -259,11 +301,11 @@ def train(pool, given, out, minutes, start=None, steps=32000):
         for m, (w, b) in zip(actor[::2], layers_of(grown(start), 2)):
             m.weight.data = torch.tensor(w.T, dtype=torch.float32).contiguous()
             m.bias.data = torch.tensor(b, dtype=torch.float32)
-    spread = nn.Parameter(torch.tensor([-2.1, -1.4]))
+    spread = nn.Parameter(torch.tensor([-2.1, -1.4] if start is None else [-2.5, -1.7]))
     opt = torch.optim.Adam(
         [dict(params=[*actor.parameters(), spread], lr=2e-4), dict(params=critic.parameters(), lr=6e-4)]
     )
-    gamma, lam, best, r, total = 0.995, 0.95, -9.0, 0, 0
+    gamma, lam, best, r, total = 0.998, 0.97, -9.0, 0, 0
     checked, hard, most = 0.0, [], -1
     while time.time() - begin < 60 * minutes:
         left = max(0.1, 1 - (time.time() - begin) / (60 * minutes))  # smaller steps towards the end
@@ -301,11 +343,12 @@ def train(pool, given, out, minutes, start=None, steps=32000):
         with torch.no_grad():
             old = torch.distributions.Normal(actor(x), spread.exp()).log_prob(a).sum(1)
         for _ in range(5):
-            for p in torch.randperm(len(x)).split(4096):
+            for p in torch.randperm(len(x)).split(8192):
                 dist = torch.distributions.Normal(actor(x[p]), spread.exp())
                 new = dist.log_prob(a[p]).sum(1)
                 ratio = (new - old[p]).exp()
-                loss = -torch.min(ratio * adv[p], ratio.clamp(0.8, 1.2) * adv[p]).mean()
+                # the judge first learns how good the given driver is, before anything is changed
+                loss = -(start is None or r > 2) * torch.min(ratio * adv[p], ratio.clamp(0.8, 1.2) * adv[p]).mean()
                 loss = loss + 0.5 * nn.functional.smooth_l1_loss(critic(x[p])[:, 0], goal[p]) / 5
                 loss = loss - 0.001 * dist.entropy().sum(1).mean()
                 opt.zero_grad()
@@ -320,16 +363,15 @@ def train(pool, given, out, minutes, start=None, steps=32000):
         if time.time() - checked > 720 or r == 1:
             checked = time.time()
             now = flat()
-            laps = list(pool.map(own_lap, [(now, car, k) for k in keys("check")]))
+            passed, laps = measure(pool, now, car, "check")
             score = float(np.mean([v["score"] for v in laps]))
             pace = np.concatenate([g[2] for g in got]).clip(0).mean()
             print(
                 r, f"{total / 1e6:.1f}M steps, {(time.time() - begin) / 60:.0f} min, crashes {crashes}/{len(lengths)},",
                 f"pace {pace * 10 * HZ:.1f} m/s, spread {spread.exp().detach().numpy().round(2)},",
-                f"check {score:.3f}:", line(laps), flush=True,
+                f"misses {sum(f[2] for g in got for f in g[5])}, check {passed:.1f}/30 {score:.3f}:", line(laps), flush=True,
             )  # fmt: skip
             np.savez(str(out).replace(".npz", "-last.npz"), flat=now, car=car)
-            passed = sum(v["passed"] for v in laps)
             if (passed, score) > (most, best):  # the rule counts passed roads
                 most, best = passed, score
                 np.savez(out, flat=now, car=car)

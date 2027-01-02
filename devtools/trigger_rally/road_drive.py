@@ -10,7 +10,7 @@ import numpy as np
 from .fetch import ROOT
 from .roads import RADIUS, ROADS, plan
 
-HZ = int(os.environ.get("RALLY_HZ", 10))
+HZ = int(os.environ.get("RALLY_HZ", 25))
 PENALTY = 2.5
 
 
@@ -34,6 +34,21 @@ class Road:
         self.slope = np.gradient(z, 2.0)
         lift = np.gradient(self.slope, 2.0)
         self.crest, self.ramp = np.maximum(0.0, -lift), np.maximum(0.0, lift)
+
+
+PAST = int(os.environ.get("RALLY_PAST", 15))  # route points behind a checkpoint: then it counts as missed
+
+
+def gates_of(rd):
+    """Where the line passes each checkpoint, in driving order."""
+    gates, first = [], 0
+    for goal in np.array(rd.info["goals"], float):
+        away = np.hypot(*(rd.route[first:] - goal).T)
+        near = int(np.argmax(away < 28)) if (away < 28).any() else int(away.argmin())
+        end = near + int(np.argmax(np.r_[away[near:] >= 28, True]))
+        first += near + int(away[near : max(end, near + 1)].argmin())
+        gates.append((first, *goal))
+    return gates
 
 
 def back_out(road, index, s, action, state):
@@ -62,6 +77,7 @@ def drive(road, policy, *, car="fox_wrc", slack=1.0, frames=None, ahead=None):
     args += [ahead] if ahead else []
     stop = int(info["target_s"] * slack * HZ)
     index = got = off = moved = 0
+    gates, back = gates_of(road), None
     broke = False
     helper = dict(slow=-2 * HZ, back=0, turn=0.0)
     peak = 0.0
@@ -89,6 +105,13 @@ def drive(road, policy, *, car="fox_wrc", slack=1.0, frames=None, ahead=None):
             step = int((near**2).sum(1).argmin())
             index += step
             moved = i if step else moved
+            # a missed checkpoint: the route waits there, so the driver sees that it must go back
+            if got == len(goals):
+                back = None
+            elif back != got and index > gates[got][0] + PAST:
+                back, moved = got, i
+            if back == got:
+                index = min(index, gates[got][0])
             action = (0, 0, 0)
             done = s[9] or got == len(goals) or i >= stop or i - moved > 20 * HZ
             if not done:

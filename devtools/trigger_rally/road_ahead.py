@@ -12,7 +12,7 @@ from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 
 from .fetch import ROOT
-from .road_drive import drive, line
+from .road_drive import drive, gates_of, line
 from .road_practice import keys, road
 from .road_teacher import speeds
 
@@ -33,18 +33,6 @@ def notes_file(rd, params):
     if not path.exists() or path.read_text() != text:
         path.write_text(text)
     return str(path.resolve())
-
-
-def gates_of(rd):
-    """Where the line passes each checkpoint, in driving order."""
-    gates, first = [], 0
-    for goal in np.array(rd.info["goals"], float):
-        away = np.hypot(*(rd.route[first:] - goal).T)
-        near = int(np.argmax(away < 28)) if (away < 28).any() else int(away.argmin())
-        end = near + int(np.argmax(np.r_[away[near:] >= 28, True]))
-        first += near + int(away[near : max(end, near + 1)].argmin())
-        gates.append((first, *goal))
-    return gates
 
 
 def lap(job):
