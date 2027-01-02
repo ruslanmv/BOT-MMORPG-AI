@@ -20,6 +20,7 @@ flowchart LR
 - One question per message, about 1,000 characters: the goal, the key numbers, what was tried, what you want back. No logs, no code dumps.
 - Ask for a short answer: the result, how sure, one cheap test.
 - Look in the inbox once when the owner says "check the answer", or when a step is finished. Never in a loop.
+- One paste for everything: `advisor_inbox` gives one link and one short text (`wake`) that covers all open questions.
 - Keep working while you wait. The inbox shows only new messages; older ones stay in `advisor_status <id>`.
 - Codex: read only the folder named in the wake text, not the whole repository.
 

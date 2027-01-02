@@ -251,7 +251,7 @@ def test_after_a_crash_both_sides_find_their_place_again(hub):
     assert (
         new_claude["waiting"] == []
         and new_claude["no_answer_yet"][0]["id"] == key
-        and "wake" in new_claude["no_answer_yet"][0]
+        and key in new_claude["wake"]["paste"]
     )
     mail.reply(
         hub, {"id": key, "from": "codex", "kind": "question", "text": "Which seeds?"}
@@ -496,6 +496,19 @@ def test_the_inbox_shows_only_what_is_new(hub):
         len(got["request"]["problem"]) == 160 and "1 not shown" in got["older_messages"]
     )
     assert len(mail.status(hub, key)["replies"]) == 3  # everything is still there
+
+
+def test_one_text_wakes_the_chat_for_all_questions(hub):
+    a, b, c = (
+        mail.ask(hub, {**ASK, "problem": f"Question {k}"})["message"]["id"]
+        for k in range(3)
+    )
+    mail.reply(hub, {"id": b, "from": "codex", "text": "done"})
+    paste = mail.inbox(hub, "bot")["wake"]["paste"]
+    assert a in paste and c in paste and b not in paste and len(paste) < 500
+    for k in (a, c):
+        mail.reply(hub, {"id": k, "from": "codex", "text": "done"})
+    assert mail.inbox(hub, "bot")["wake"] == {}
 
 
 def test_read_is_not_an_answer(hub):

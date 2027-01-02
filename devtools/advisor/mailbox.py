@@ -273,6 +273,24 @@ def wake(key: str, earlier: list = (), t: dict | None = None, new: str = "") -> 
     }
 
 
+def wake_all(found: dict, me: str) -> dict:
+    """One link and one short text for everything that waits for the adviser."""
+    todo = []
+    for key, t in found.items():
+        q = t["request"]
+        if q.get("from") != me or q.get("to") != "codex":
+            continue
+        if t["status"] in ("open", "expired") or unread(t, "codex"):
+            todo.append(key)
+    if not todo:
+        return {}
+    text = (
+        f"Check Claude's messages. Private Hugging Face dataset {DATASET}: read advisor/README.md, then answer each of "
+        f"these in its own folder, in short: {', '.join(f'advisor/{k}/' for k in sorted(todo))}. Change no other file."
+    )
+    return {"open": wake(todo[0])["open"], "paste": text}
+
+
 def state(t: dict) -> str:
     q = t["request"] or {}
     checks = [r for r in t["replies"] if r["kind"] == "checked" and r["from"] == q.get("from")]
@@ -480,9 +498,8 @@ def inbox(hub, me: str = "bot") -> dict:
         if waits:
             waiting.append(short(view(key, t, True, found, me), me))
         elif q.get("from") == me and t["status"] != "checked":
-            link = {"wake": wake(key, before(found, key), t)} if q.get("to") == "codex" else {}
-            mine.append({**view(key, t, False), **link})
-    return {"me": me, "waiting": waiting, "no_answer_yet": mine, "checkpoints": checkpoints(hub)}
+            mine.append(view(key, t, False))
+    return {"me": me, "waiting": waiting, "no_answer_yet": mine, "wake": wake_all(found, me), "checkpoints": checkpoints(hub)}
 
 
 def status(hub, key: str = "") -> dict:
