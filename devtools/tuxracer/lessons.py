@@ -34,11 +34,11 @@ SIZE = 640 * 360 * 3
 class World:
     """One game without a window for people: gives pictures, takes keys."""
 
-    def __init__(self, teacher):
+    def __init__(self, teacher, quiet=False):
         self.dir = tempfile.TemporaryDirectory(dir="/dev/shm")
         fifo = f"{self.dir.name}/eyes"
         os.mkfifo(fifo)
-        env = {**os.environ, "ETR_EYES": fifo, "ETR_NOJUMP": "1", "ETR_TEACHER": "plan" if teacher == "plan" else "net", "LP_NUM_THREADS": "1"}
+        env = {**os.environ, "ETR_EYES": fifo, "ETR_NOJUMP": "1", "ETR_TEACHER": "straight" if quiet else "plan" if teacher == "plan" else "net", "LP_NUM_THREADS": "1"}
         self.p = subprocess.Popen([RUN], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, env=env)  # fmt: skip
         self.fifo, self.eyes = fifo, None
         self.until("ready")
