@@ -29,7 +29,7 @@
 #undef protected
 
 static const float SIZE = 400, FAST = 15, RAY = 600, SEE_X = 800, SEE_Y = 450;
-static const int RAYS = 24, NOBS = 28 + 3 * RAYS + 18 + 18 + 10;
+static const int RAYS = 24, WIDE = 31, HIGH = 19, NOBS = 28 + 3 * RAYS + 18 + 18 + 10 + 2 + WIDE * HIGH;
 
 struct Net : IServer {
     int ids = 0;
@@ -219,6 +219,15 @@ struct Arena {
             }
             *q++ = 1 - k * 8 / RAY, *q++ = (hit & 2) != 0, *q++ = (hit & 1) && !(hit & 4) && k * 8 < 370;
         }
+        // the map around the player, as far as the screen shows it: where in its tile it stands, then tile by tile
+        const int tx = (int)(p.x / 32), ty = (int)(p.y / 32);
+        float *z = o + NOBS - WIDE * HIGH;
+        z[-2] = p.x / 32 - tx - 0.5f, z[-1] = p.y / 32 - ty - 0.5f;
+        for (int y = ty - HIGH / 2; y <= ty + HIGH / 2; ++y)
+            for (int x = tx - WIDE / 2; x <= tx + WIDE / 2; ++x) {
+                const int k = x < 0 || y < 0 || x >= width || y >= height ? 1 : wall()->GetCollisionAt(x * 32 + 16, y * 32 + 16);
+                *z++ = k & 2 ? 2 : !(k & 1) ? 0 : k & 4 ? 3 : 1;
+            }
         // the opponent: now, or where it was last seen
         const int ago = net.Tick() - side[i].seen_at;
         if (you && ago == 0) {

@@ -26,10 +26,13 @@ GAMMA, LAM = 0.995, 0.95
 
 # the same place seen in a mirror (left and right swapped): which numbers swap places, which change their sign
 RAYS = 24
-PLACE = np.arange(146)
+WIDE, HIGH = 31, 19  # the map around the player, in tiles: 0 air, 1 wall, 2 spikes, 3 wall without hook
+SEEN = 146 + 2 + WIDE * HIGH
+PLACE = np.arange(SEEN)
+PLACE[148:] = 148 + np.arange(WIDE * HIGH).reshape(HIGH, WIDE)[:, ::-1].ravel()
 PLACE[28:100] = [28 + 3 * ((RAYS // 2 - j) % RAYS) + c for j in range(RAYS) for c in range(3)]
-SIGN = np.ones(146, "f4")
-SIGN[[1, 22, 25, 101, 103, 106, 116, *range(119, 136, 3), 137, 139, 142, 144]] = -1
+SIGN = np.ones(SEEN, "f4")
+SIGN[[1, 22, 25, 101, 103, 106, 116, *range(119, 136, 3), 137, 139, 142, 144, 146]] = -1
 
 
 def mirror_view(x):
@@ -45,16 +48,26 @@ def mirror_act(a):
 class Net(nn.Module):
     def __init__(self, size: int, wide: int = 256):
         super().__init__()
+        size = 146
         self.a, self.b = nn.Linear(size, wide), nn.Linear(wide, wide)
+        self.map1, self.map2 = nn.Conv2d(3, 8, 5, 2), nn.Conv2d(8, 16, 3, 2)
+        self.mapa, self.mapv = nn.Linear(16 * 3 * 6 + 2, wide), nn.Linear(16 * 3 * 6 + 2, wide)
+        for m in (self.mapa, self.mapv):  # starts without any effect, so an older network plays on unchanged
+            nn.init.zeros_(m.weight), nn.init.zeros_(m.bias)
         self.do = nn.Linear(wide, CUTS[-1])
         self.aim, self.aim0 = nn.Linear(wide, 3), nn.Linear(size, 2)  # a direct line from what it sees to where it aims
         self.va, self.vb, self.v = nn.Linear(size, wide), nn.Linear(wide, wide), nn.Linear(wide, 1)
         nn.init.orthogonal_(self.do.weight, 0.01), nn.init.orthogonal_(self.aim.weight, 0.01)
 
     def forward(self, x):
-        h = torch.tanh(self.b(torch.tanh(self.a(x))))
+        g, x = x[:, 146:], x[:, :146]
+        t = g[:, 2:].view(-1, HIGH, WIDE)
+        t = torch.stack([(t == 1) | (t == 3), t == 2, t == 3], 1).float()
+        t = torch.relu(self.map2(torch.relu(self.map1(t)))).flatten(1)
+        t = torch.cat([t, g[:, :2]], 1)
+        h = torch.tanh(self.b(torch.tanh(self.a(x) + self.mapa(t))))
         m = self.aim(h)
-        v = torch.tanh(self.vb(torch.tanh(self.va(x))))
+        v = torch.tanh(self.vb(torch.tanh(self.va(x) + self.mapv(t))))
         return self.do(h), m[:, :2] + self.aim0(x), (m[:, 2] - 1.5).clamp(-4, 0), self.v(v)[:, 0]
 
 
@@ -195,7 +208,7 @@ def save(net, path):
 def play(src, dst, minutes, flips=False, made=0, old_share=0.3, lr=3e-4):
     size = Arena(PRACTICE[0], 1).obs.shape[1]
     net = Net(size)
-    net.load_state_dict(torch.load(src, weights_only=True))
+    net.load_state_dict(torch.load(src, weights_only=True), strict=False)
     opt = torch.optim.Adam(net.parameters(), lr=lr, eps=1e-5)
     ctx, pipes = mp.get_context("spawn"), []
     for k in range(WORKERS):
@@ -300,7 +313,7 @@ def _test(job):
     net = Net(Arena(name, 1).obs.shape[1])
     torch.manual_seed(5)
     if path != "random":
-        net.load_state_dict(torch.load(path, weights_only=True))
+        net.load_state_dict(torch.load(path, weights_only=True), strict=False)
 
     def me(obs):
         with torch.no_grad():
