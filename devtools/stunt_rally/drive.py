@@ -59,7 +59,7 @@ def drive(job):
     if args.fixdt:
         env["SR_FIXDT"] = str(args.fixdt)
     t0 = time.time()
-    p = subprocess.Popen(["xvfb-run", "-a", "-s", "-screen 0 1280x720x24 +extension GLX", str(GAME / "bin/Release/stuntrally3")],
+    p = subprocess.Popen(["xvfb-run", "-a", "-s", "-screen 0 1280x720x24 +extension GLX", str(args.game)],
                          cwd=GAME / "bin/Release", env=env, stdout=open(out / f"{track}.out", "w"), stderr=subprocess.STDOUT, start_new_session=True)
     end = {"done": 0, "why": "no start"}
     while time.time() - t0 < args.wall and p.poll() is None:
@@ -81,6 +81,8 @@ def drive(job):
     except ProcessLookupError:
         pass
     p.wait()
+    if not args.pretty:
+        shutil.rmtree(home, ignore_errors=True)
     end.update(track=track, human=human, wall=round(time.time() - t0), ok=bool(end.get("done")) and end["t"] <= 2 * human and end["resets"] <= 3)
     print(json.dumps(end), flush=True)
     with open(out / "results.jsonl", "a") as f:
@@ -101,10 +103,14 @@ if __name__ == "__main__":
     a.add_argument("--final", action="store_true")
     args = a.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
+    # each batch keeps its own copy, so a new build does not change a running batch
+    args.game = GAME / "bin/Release" / f"sr-{args.out.name}"
+    shutil.copy2(GAME / "bin/Release/stuntrally3", args.game)
     info = load(GAME / "config/tracks.ini")
     for t in args.track:
         assert args.final == info[t]["final"], f"{t}: final track {info[t]['final']}"
     jobs = [(i, t, args.out, info[t]["human"], args) for i, t in enumerate(args.track)]
     with ThreadPoolExecutor(args.jobs) as ex:
         r = list(ex.map(drive, jobs))
+    args.game.unlink()
     print(sum(x["ok"] for x in r), "of", len(r), "done")
