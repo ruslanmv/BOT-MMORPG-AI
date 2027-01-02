@@ -84,7 +84,7 @@ def steam_rating(title: str):
 
 
 def main() -> int:
-    reg = json.loads((HERE / "registry.json").read_text())["games"]
+    reg = json.loads((HERE / "registry.json").read_text(encoding="utf-8"))["games"]
     todo = (
         reg
         if "--all" in sys.argv

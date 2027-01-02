@@ -71,3 +71,10 @@ def test_the_numbers_are_shown_and_stay_out_of_git():
     home = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
     assert 'id="downloads" hidden' in home and "downloads.js" in home
     assert d.REPO.endswith("-backups")
+
+
+def test_the_game_list_scripts_name_the_text_format():
+    """Windows reads files as cp1252 unless told otherwise; one sign in a game's title stopped four tests there."""
+    for folder in ("next_games", "games", "video_handoff"):
+        for f in (ROOT / "devtools" / folder).glob("*.py"):
+            assert ".read_text()" not in f.read_text(encoding="utf-8"), f

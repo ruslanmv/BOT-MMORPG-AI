@@ -51,7 +51,7 @@ def read(last: int = 10) -> list[dict]:
 def unread(me: str, msgs: list, seen_file: Path) -> list[dict]:
     """Only what others wrote to ``me`` since the last time this was asked on this computer (saves reading the same again)."""
     try:
-        seen = int(json.loads(seen_file.read_text())[me])
+        seen = int(json.loads(seen_file.read_text(encoding="utf-8"))[me])
     except (OSError, ValueError, KeyError, TypeError):
         seen = max(0, len(msgs) - 10)
     if seen > len(msgs):  # the channel could not be read or began again: nothing may be skipped
@@ -59,7 +59,7 @@ def unread(me: str, msgs: list, seen_file: Path) -> list[dict]:
     out = [m for m in msgs[seen:] if m.get("to") in (me, "all")]
     if msgs:
         try:
-            old = json.loads(seen_file.read_text())
+            old = json.loads(seen_file.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             old = {}
         seen_file.parent.mkdir(parents=True, exist_ok=True)
