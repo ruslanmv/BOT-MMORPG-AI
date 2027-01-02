@@ -323,7 +323,7 @@ static double future_(const struct plan *p, int *swapped)
     if (p->back > 0) H = (int) (p->back * UPS) + 640;
     for (i = 0; i < H && status == GAME_NONE; i++, t += DT) {
         if (!took && near_hv >= 0 && vary.hv[near_hv].t != ITEM_COIN) { took = 1; sw = field; field = field2; field2 = sw; }
-        float s = t; for (k = 0; k < SEG - 1 && s > p->t[k]; k++) s -= p->t[k];
+        float s = t + 0.001f; for (k = 0; k < SEG - 1 && s > p->t[k]; k++) s -= p->t[k];
         if (p->line > 0) { if (i % 9 == 0) {
                 if (over < 2 && i >= p->back * UPS) { int c = floor_at(vary.uv->p[0], vary.uv->p[1] - br, vary.uv->p[2]); float q = c >= 0 ? field[c] : 1e9f;   /* over the hard part? then calm again */
                     if (c >= 0 && q < 1e8 && before < 1e8 && before - q > 8) over = 1; if (c >= 0) before = q;
@@ -356,13 +356,15 @@ static double future(const struct plan *p)
     int t = 0; double v = future_(p, &t); if (t) { float *f = field; field = field2; field2 = f; } return v;
 }
 
+static float within(float lo, float x, float hi) { return x < lo ? lo : x > hi ? hi : x; }   /* a function: the macros MIN and MAX would throw the dice twice */
+static float tenths(float t) { return 0.1f * (int) (within(0.1f, t, 3) * 10 + 0.5f); }   /* a part of a plan lasts whole decisions: what it tests is what it plays */
 static void mutate(struct plan *p, double k)
 {
-    int i; if (p->line > 0) { float b = p->back + k * (rnd() - 0.5); p->back = b > 0 ? b : 0; return; } if (p->sp > 0) { p->sp *= 1 + k * (rnd() - 0.5); return; } for (i = 0; i < SEG; i++) { if (rnd() < 0.6) p->a[i] += k * (rnd() + rnd() - 1) * 2.5; if (rnd() < 0.4) p->m[i] = MIN(1, MAX(0, p->m[i] + k * (rnd() * 2 - 1))); if (rnd() < 0.3) p->t[i] = MAX(0.1, p->t[i] + k * (rnd() - 0.5)); }
+    int i; if (p->line > 0) { float b = p->back + k * (rnd() - 0.5); p->back = b > 0 ? b : 0; return; } if (p->sp > 0) { p->sp *= 1 + k * (rnd() - 0.5); return; } for (i = 0; i < SEG; i++) { if (rnd() < 0.6) p->a[i] += k * (rnd() + rnd() - 1) * 2.5; if (rnd() < 0.4) p->m[i] = within(0, p->m[i] + k * (rnd() * 2 - 1), 1); if (rnd() < 0.3) p->t[i] = tenths(p->t[i] + k * (rnd() - 0.5)); }
 }
 static void fresh(struct plan *p, double dir)
 {
-    int i; p->sp = p->back = p->line = 0; for (i = 0; i < SEG; i++) { p->a[i] = i && rnd() < 0.4 ? p->a[i - 1] : dir + (rnd() + rnd() + rnd() - 1.5) * 2.5; p->m[i] = rnd() < 0.6 ? 1 : rnd(); p->t[i] = 0.15 + 0.7 * rnd(); }
+    int i; p->sp = p->back = p->line = 0; for (i = 0; i < SEG; i++) { p->a[i] = i && rnd() < 0.4 ? p->a[i - 1] : dir + (rnd() + rnd() + rnd() - 1.5) * 2.5; p->m[i] = rnd() < 0.6 ? 1 : rnd(); p->t[i] = tenths(0.15 + 0.7 * rnd()); }
 }
 
 int main(int ac, char **av)
@@ -429,16 +431,19 @@ int main(int ac, char **av)
         calm_now = stuck_n > 180 ? 0 : 1 - stuck_n / 180.0;
         {   struct plan p, top = best; int k, usual = horizon; double v, vt, dir = atan2(g[1], g[0]); int wide = stuck_n > 90 * 4; save(&now); if (wide) horizon = horizon * 9 / 5;
             vt = future(&best) + 0.3; load(&now);
-            for (i = 0; i < tries * (wide ? 2 : 1); i++) {
-                if (i < 8) { p.sp = 1 + 1.3f * i; p.back = p.line = 0; } else if (stuck_n > 90 * 2 && i < 20 && n % 45 < every) { float q = ((i - 8) % 3 - 1) * 0.2f, dx, dz; ahead(4, &dx, &dz); if (dx == 0 && dz == 0) continue; p.sp = 0; p.line = 1; p.back = 1.5f * ((i - 8) / 3); p.dx = dx * cosf(q) - dz * sinf(q); p.dz = dx * sinf(q) + dz * cosf(q); p.ox = vary.uv->p[0]; p.oz = vary.uv->p[2]; } else if (i < tries / 2) { fresh(&p, wide ? 6.283 * rnd() : dir); if (wide) for (k = 0; k < SEG; k++) p.t[k] *= 1.6f; } else { p = top; mutate(&p, i < tries * 3 / 4 ? 0.8 : 0.3); }
+            static double was = 0; static struct plan wp; if (getenv("DBG2") && vt < -900 && was > -900) fprintf(stderr, "LOST %.2f s: was %.1f (sp %.1f line %.0f t %.2f %.2f m %.2f coins %d) now %.1f\n", n / 90.0, was, wp.sp, wp.line, wp.t[0], wp.t[1], wp.m[0], coins, vt);
+            for (i = 0; i < tries * (wide ? 2 : 1) || (vt < -900 && i < tries * 5); i++) {   /* in danger it thinks harder */
+                if (i < 8) { p.sp = 1 + 1.3f * i; p.back = p.line = 0; } else if (stuck_n > 90 * 2 && i < 20 && n % 45 < every) { float q = ((i - 8) % 3 - 1) * 0.2f, dx, dz; ahead(4, &dx, &dz); if (dx == 0 && dz == 0) continue; p.sp = 0; p.line = 1; p.back = 1.5f * ((i - 8) / 3); p.dx = dx * cosf(q) - dz * sinf(q); p.dz = dx * sinf(q) + dz * cosf(q); p.ox = vary.uv->p[0]; p.oz = vary.uv->p[2]; } else if (i < tries / 2 || (i >= tries * 2 && i % 2)) { fresh(&p, wide || i >= tries * 2 ? 6.283 * rnd() : dir); if (wide) for (k = 0; k < SEG; k++) p.t[k] = tenths(p.t[k] * 1.6f); } else { p = top; mutate(&p, i < tries * 3 / 4 ? 0.8 : 0.3); }
                 v = future(&p); load(&now); if (v > vt) { vt = v; top = p; } }
             if (getenv("DBG") && n % 45 < every) fprintf(stderr, "dbg %.1f s best %.1f (sp %.1f line %.0f back %.1f) wide %d z %.1f y %.1f\n", n / 90.0, vt, top.sp, top.line, top.back, wide, vary.uv->p[2], vary.uv->p[1]);
-            best = top; horizon = usual; }
+            was = vt; wp = top; best = top; horizon = usual; }
         clock_gettime(CLOCK_MONOTONIC, &b); { double s = b.tv_sec - a.tv_sec + (b.tv_nsec - a.tv_nsec) / 1e9; think += s; decisions++; worst = MAX(worst, s); }
         if (best.line > 0) on_line(&best, best.back > 0, mv, mv + 1); else if (best.sp > 0) follow(best.back > 0 ? -best.sp : best.sp, 1, mv, mv + 1); else { mv[0] = best.m[0] * cosf(best.a[0]); mv[1] = best.m[0] * sinf(best.a[0]); }
         wild += sqrtf((mv[0] - last_mv[0]) * (mv[0] - last_mv[0]) + (mv[1] - last_mv[1]) * (mv[1] - last_mv[1])); last_mv[0] = mv[0]; last_mv[1] = mv[1];
+        float guess[3] = { 0 }; if (getenv("DBG2")) { save(&now); for (i = 0; i < every; i++) step(mv[0], mv[1]); v_cpy(guess, vary.uv->p); for (; i < 120; i++) step(0.7f, 0.7f); load(&now); }
         for (i = 0; i < every && status == GAME_NONE; i++) { step(mv[0], mv[1]); n++; if (fo) fwrite(mv, 4, 2, fo); }
-        best.back = MAX(0, best.back - every * DT); best.t[0] -= every * DT; if (best.t[0] <= 0.01f) { for (i = 0; i + 1 < SEG; i++) { best.a[i] = best.a[i + 1]; best.m[i] = best.m[i + 1]; best.t[i] = best.t[i + 1]; } best.t[SEG - 1] = 0.5f; }
+        if (getenv("DBG2") && (fabsf(guess[0] - vary.uv->p[0]) + fabsf(guess[1] - vary.uv->p[1]) + fabsf(guess[2] - vary.uv->p[2]) > 1e-5f)) fprintf(stderr, "WRONG %.2f s by %.5f %.5f %.5f\n", n / 90.0, guess[0] - vary.uv->p[0], guess[1] - vary.uv->p[1], guess[2] - vary.uv->p[2]);
+        best.back = MAX(0, best.back - every * DT); best.t[0] -= every * DT; if (best.t[0] <= 0.05f) { for (i = 0; i + 1 < SEG; i++) { best.a[i] = best.a[i + 1]; best.m[i] = best.m[i + 1]; best.t[i] = best.t[i + 1]; } best.t[SEG - 1] = 0.5f; }
     }
     if (fo) fclose(fo);
     if (getenv("MAPOUT")) { FILE *m = fopen(getenv("MAPOUT"), "w"); int c, j; for (c = 0; c < W * H; c++) { for (j = col[c]; j >= 0; j = nd[j].next) fprintf(m, "f %d %d %.2f %.1f\n", c % W, c / W, nd[j].y, field[j]); for (j = wall[c]; j >= 0; j = nd[j].next) fprintf(m, "w %d %d %.2f 0\n", c % W, c / W, nd[j].y); }
