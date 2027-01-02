@@ -251,7 +251,7 @@ def test_after_a_crash_both_sides_find_their_place_again(hub):
     assert (
         new_claude["waiting"] == []
         and new_claude["no_answer_yet"][0]["id"] == key
-        and "wake" in new_claude["no_answer_yet"][0]
+        and key in new_claude["wake"]["paste"]
     )
     mail.reply(
         hub, {"id": key, "from": "codex", "kind": "question", "text": "Which seeds?"}
@@ -378,9 +378,7 @@ def test_a_fresh_chat_gets_the_earlier_questions_too(hub):
         == paste
     )
     assert mail.status(hub, c["message"]["id"])["wake"]["paste"] == paste
-    assert paste in [
-        w["wake"]["paste"] for w in mail.inbox(hub, "bot")["no_answer_yet"]
-    ]
+    assert c["message"]["id"] in mail.inbox(hub, "bot")["wake"]["paste"]
     got = [
         w for w in mail.inbox(hub, "codex")["waiting"] if w["id"] == c["message"]["id"]
     ][0]
@@ -496,6 +494,50 @@ def test_the_inbox_shows_only_what_is_new(hub):
         len(got["request"]["problem"]) == 160 and "1 not shown" in got["older_messages"]
     )
     assert len(mail.status(hub, key)["replies"]) == 3  # everything is still there
+
+
+def test_one_text_wakes_the_chat_for_all_questions(hub):
+    a, b, c = (
+        mail.ask(hub, {**ASK, "problem": f"Question {k}"})["message"]["id"]
+        for k in range(3)
+    )
+    mail.reply(hub, {"id": b, "from": "codex", "text": "done"})
+    paste = mail.inbox(hub, "bot")["wake"]["paste"]
+    assert a in paste and c in paste and b not in paste and len(paste) < 500
+    for k in (a, c):
+        mail.reply(hub, {"id": k, "from": "codex", "text": "done"})
+    assert mail.inbox(hub, "bot")["wake"] == {}
+
+
+def test_the_doorbell_rings_once_and_says_only_the_id(hub, monkeypatch):
+    calls = []
+    good = types.SimpleNamespace(returncode=0)
+    monkeypatch.setattr(mail, "commit_here", lambda: "abc1234")
+    monkeypatch.setattr(mail.subprocess, "run", lambda a, **k: calls.append(a) or good)
+    sent = mail.rung(mail.ask(hub, dict(ASK)))
+    key = sent["message"]["id"]
+    assert sent["rang"] and len(calls) == 1
+    text = " ".join(calls[0])
+    assert f"body=mail: {key}\n" in text and "9 wins" not in text
+    assert "rang" not in mail.rung(mail.ask(hub, dict(ASK))) and len(calls) == 1
+    back = mail.reply(hub, {"id": key, "from": "codex", "text": "18.75 %"})
+    assert mail.rung(back)["rang"] and f"answered: {key}\n" in " ".join(calls[1])
+    done = {"id": key, "kind": "checked", "text": "ok", "seen": files(hub, key)}
+    mail.rung(mail.reply(hub, done))
+    assert len(calls) == 2  # a receipt wakes nobody
+
+
+def test_a_broken_doorbell_loses_nothing(hub, monkeypatch):
+    def gone(*a, **k):
+        raise OSError("no gh")
+
+    sent = mail.ask(hub, dict(ASK))
+    monkeypatch.setattr(mail.subprocess, "run", gone)
+    got = mail.rung(sent)
+    assert got["sent"] and not got["rang"] and got["wake"]["paste"]
+    monkeypatch.setattr(mail.subprocess, "run", lambda *a, **k: 1 / 0)
+    monkeypatch.setenv("BOTMMO_ADVISER_DOORBELL", "0")
+    assert mail.ring(sent["message"]["id"]) is False
 
 
 def test_read_is_not_an_answer(hub):
