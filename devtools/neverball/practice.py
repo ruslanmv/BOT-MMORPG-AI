@@ -81,6 +81,8 @@ def main() -> None:
         raise SystemExit(
             "not practice levels: " + " ".join(set(a.levels) - set(allowed))
         )
+    if a.packs:
+        jobs.sort(key=lambda x: a.packs.index(x.split("/")[0]))
     more = [m for m in more if m != "--"] + (["--straight"] if a.straight else [])
     rows = []
 

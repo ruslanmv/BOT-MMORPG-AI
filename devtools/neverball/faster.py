@@ -58,7 +58,7 @@ s = s.replace(a, "    float lo[3], hi[3]; { int k; for (k = 0; k < 3; k++) { flo
 # all blocks of a part in one flat list (same order as the game's tree), boxes checked many at a time
 i = s.index("static float sol_test_body(")
 flat = """
-struct flat { int n, *id; float *b[6]; };
+struct flat { int n, c, *id; float *b[6], (*pack)[6]; };   /* pack: one box around every 16 blocks */
 static void flat_add(struct flat *f, const struct s_base *base, int ni)
 {
     const struct b_node *np = base->nv + ni; int i, k, v;
@@ -71,17 +71,20 @@ static void flat_add(struct flat *f, const struct s_base *base, int ni)
 }
 static float sol_test_flat(float dt, float T[3], const struct v_ball *up, const struct s_vary *vary, const struct v_body *bp, const float o[3], const float w[3])
 {
-    static const struct s_base *of; static struct flat *fl; static int had; static unsigned char *hit; const struct s_base *base = vary->base;
+    static const struct s_base *of; static struct flat *fl; static int had; const struct s_base *base = vary->base;
     float U[3], u, t = dt, lo[3], hi[3]; int i, k, n;
-    if (of != base || had != vary->bc) { of = base; had = vary->bc; fl = calloc(had + 1, sizeof *fl); hit = malloc(base->lc + 64);
+    if (of != base || had != vary->bc) { of = base; had = vary->bc; fl = calloc(had + 1, sizeof *fl);
         for (i = 0; i < had; i++) { fl[i].id = malloc((base->lc + 1) * sizeof (int)); for (k = 0; k < 6; k++) fl[i].b[k] = malloc((base->lc + 1) * sizeof (float)); flat_add(fl + i, base, vary->bv[i].base->ni);
-            fl[i].id = realloc(fl[i].id, (fl[i].n + 1) * sizeof (int)); for (k = 0; k < 6; k++) fl[i].b[k] = realloc(fl[i].b[k], (fl[i].n + 1) * sizeof (float)); } }
-    { const struct flat *f = fl + (bp - vary->bv); const float *restrict a = f->b[0], *restrict b = f->b[1], *restrict c = f->b[2], *restrict d = f->b[3], *restrict e = f->b[4], *restrict g = f->b[5]; unsigned char *restrict h = hit;
+            fl[i].id = realloc(fl[i].id, (fl[i].n + 1) * sizeof (int)); for (k = 0; k < 6; k++) fl[i].b[k] = realloc(fl[i].b[k], (fl[i].n + 1) * sizeof (float));
+            fl[i].c = (fl[i].n + 15) / 16; fl[i].pack = malloc((fl[i].c + 1) * sizeof *fl[i].pack); for (n = 0; n < fl[i].c; n++) for (k = 0; k < 6; k++) { int j; fl[i].pack[n][k] = k < 3 ? 1e9f : -1e9f;
+                for (j = 16 * n; j < fl[i].n && j < 16 * n + 16; j++) { float x = fl[i].b[k][j]; if (k < 3 ? x < fl[i].pack[n][k] : x > fl[i].pack[n][k]) fl[i].pack[n][k] = x; } } } }
+    { const struct flat *f = fl + (bp - vary->bv); const float *restrict a = f->b[0], *restrict b = f->b[1], *restrict c = f->b[2], *restrict d = f->b[3], *restrict e = f->b[4], *restrict g = f->b[5];
     for (k = 0; k < 3; k++) { float m = up->r + (fabsf(up->v[k]) + fabsf(w[k])) * dt + 0.02f; lo[k] = up->p[k] - o[k] - m; hi[k] = up->p[k] - o[k] + m; }
     n = f->n;
-    for (i = 0; i < n; i++) h[i] = (hi[0] >= a[i]) & (hi[1] >= b[i]) & (hi[2] >= c[i]) & (lo[0] <= d[i]) & (lo[1] <= e[i]) & (lo[2] <= g[i]);
-    for (i = 0; i < n; i++) { if (i + 8 <= n && !*(const unsigned long long *) (h + i)) { i += 7; continue; } if (!h[i]) continue;
-        if ((u = sol_test_lump(t, U, up, base, base->lv + f->id[i], o, w)) < t) { v_cpy(T, U); t = u; } } }
+    int c0, e0; for (c0 = 0; c0 < f->c; c0++) { const float *q = f->pack[c0]; if (hi[0] < q[0] || hi[1] < q[1] || hi[2] < q[2] || lo[0] > q[3] || lo[1] > q[4] || lo[2] > q[5]) continue;
+        e0 = 16 * c0 + 16 < n ? 16 * c0 + 16 : n;
+        for (i = 16 * c0; i < e0; i++) { if (!((hi[0] >= a[i]) & (hi[1] >= b[i]) & (hi[2] >= c[i]) & (lo[0] <= d[i]) & (lo[1] <= e[i]) & (lo[2] <= g[i]))) continue;
+            if ((u = sol_test_lump(t, U, up, base, base->lv + f->id[i], o, w)) < t) { v_cpy(T, U); t = u; } } } }
     return t;
 }
 
@@ -89,6 +92,9 @@ static float sol_test_flat(float dt, float T[3], const struct v_ball *up, const 
 s = s[:i] + flat + s[i:]
 i = s.index("static float sol_test_body(")
 rest = s[i:]
+a = "    sol_body_p(O, vary, bp, 0.0f);\n"
+assert rest.count(a) == 1
+rest = rest.replace(a, "    if (bp->mi < 0 && bp->mj < 0) {   /* a part that never moves */\n        static const float z[3]; if ((u = sol_test_flat(dt, U, up, vary, bp, z, z)) < dt) { v_cpy(T, U); v_cpy(V, z); dt = u; }\n        return dt;\n    }\n" + a)
 assert rest.count("sol_test_node(") == 2, rest.count("sol_test_node(")
 rest = rest.replace("sol_test_node(dt, U, &ball, vary->base, np, z, z)", "sol_test_flat(dt, U, &ball, vary, bp, z, z)").replace("sol_test_node(dt, U, up, vary->base, np, O, W)", "sol_test_flat(dt, U, up, vary, bp, O, W)")
 assert rest.count("sol_test_node(") == 0

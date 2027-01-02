@@ -230,7 +230,7 @@ static void target(const float p[3], float r, float up, float down)
         if (t >= 0) relax(t, CELL * sqrtf(dx * dx + dz * dz), tcur); }
 }
 
-static int goal_mode, sw_mode;
+static int goal_mode, sw_mode; static char ban[2000];
 static void make_one(int skip)
 {
     int i, e;
@@ -238,7 +238,9 @@ static void make_one(int skip)
     for (i = 0; i < nn; i++) { field[i] = 1e9; hpos[i] = -1; } hn = 0; tn = 0;
     if (sw_mode) for (i = 0; i < vary.xc; i++) { if (vary.xv[i].f == vary.xv[i].base->f) target(vary.xv[i].base->p, vary.xv[i].base->r * 0.5f, 0.3f, 1.5f); }
     else if (goal_mode) for (i = 0; i < vary.base->zc; i++) target(vary.base->zv[i].p, MAX(0.3f, vary.base->zv[i].r - br), 0.3f, 1.0f);
-    else for (i = 0; i < vary.hc; i++) if (vary.hv[i].t == ITEM_COIN && i != skip) tcur = i, target(vary.hv[i].p, 0.25f, 0.2f, 1.5f);
+    else { int round; for (round = 0; round < 3 && !hn; round++) {   /* coins it can touch; then those it gave up on; then those that hang high */
+            if (round == 1 && skip < 0) memset(ban, 0, sizeof ban);
+            for (i = 0; i < vary.hc; i++) if (vary.hv[i].t == ITEM_COIN && i != skip && (i >= 2000 || !ban[i])) tcur = i, target(vary.hv[i].p, 0.25f, 0.2f, round < 2 ? 0.75f : 2.5f); } }
     for (;;) { int v; float d; 
         if (!hn) break;
         v = heap[0]; heap[0] = heap[--hn]; if (hn) { hpos[heap[0]] = 0; hdown(0); } hpos[v] = -2; d = field[v];
@@ -285,13 +287,26 @@ static float way(const float p[3], float *grad)     /* metres to go from here; 1
 
 /* ---- looking ahead ---- */
 #define SEG 4
-struct plan { float a[SEG], m[SEG], t[SEG], sp, back; };   /* sp > 0: follow the route at this speed instead of fixed directions */
+struct plan { float a[SEG], m[SEG], t[SEG], sp, back, line, dx, dz, ox, oz; };   /* line: a run-up, straight back and then full speed ahead along one line */   /* sp > 0: follow the route at this speed instead of fixed directions */
 static struct snap now;
 static unsigned rs = 1;
 static double rnd(void) { rs = rs * 1664525u + 1013904223u; return (rs >> 8) / 16777216.0; }
 
 static int horizon = 150;
 static float follow_g[2];
+static void on_line(const struct plan *p, int backwards, float *mx, float *mz)
+{
+    float s = backwards ? -1 : 1, lx = -p->dz, lz = p->dx, side = (vary.uv->p[0] - p->ox) * lx + (vary.uv->p[2] - p->oz) * lz, vs = vary.uv->v[0] * lx + vary.uv->v[2] * lz, c = CLAMP(-0.7f, -1.5f * side - 1.0f * vs, 0.7f), f = s * sqrtf(1 - c * c);
+    *mx = f * p->dx + c * lx; *mz = f * p->dz + c * lz;
+}
+static int floor_at(float x, float y, float z);
+static void ahead(float dist, float *dx, float *dz)   /* the direction of the route over the next metres */
+{
+    int c = floor_at(vary.uv->p[0], vary.uv->p[1] - br, vary.uv->p[2]), a, b, j, t, k; float x = vary.uv->p[0], z = vary.uv->p[2];
+    for (k = 0; c >= 0 && k < (int) (dist / CELL); k++) { t = c; for (b = -1; b <= 1; b++) for (a = -1; a <= 1; a++) { int cx = nd[c].cx + a, cz = nd[c].cz + b; if (cx < 0 || cz < 0 || cx >= W || cz >= H) continue;
+            for (j = col[cz * W + cx]; j >= 0; j = nd[j].next) if (fabsf(nd[j].y - nd[c].y) < 1 && field[j] < field[t]) t = j; } if (t == c) break; c = t; }
+    *dx = *dz = 0; if (c >= 0) { x = X0 + (nd[c].cx + .5f) * CELL - x; z = Z0 + (nd[c].cz + .5f) * CELL - z; dist = sqrtf(x * x + z * z); if (dist > 0.3f) { *dx = x / dist; *dz = z / dist; } }
+}
 static void follow(float sp, int fresh_look, float *mx, float *mz)   /* the tilt that follows the route at speed sp */
 {
     float l, x, z, q;
@@ -304,17 +319,18 @@ static long steps_done; static float last_mv[2];
 static double future_(const struct plan *p, int *swapped)
 {
     int i, c0 = coins, k, took = 0, H = horizon; float *sw; double v = 0, w, turn = 0; float t = 0, fx = 0, fz = 0; int moving; 
-    if (p->back > 0) H = (int) (p->back * UPS) + 400;
+    if (p->back > 0) H = (int) (p->back * UPS) + 640;
     for (i = 0; i < H && status == GAME_NONE; i++, t += DT) {
         if (!took && near_hv >= 0 && vary.hv[near_hv].t != ITEM_COIN) { took = 1; sw = field; field = field2; field2 = sw; }
         float s = t; for (k = 0; k < SEG - 1 && s > p->t[k]; k++) s -= p->t[k];
-        if (p->sp > 0) { if (i % 9 == 0) { float ox = i ? fx : last_mv[0], oz = i ? fz : last_mv[1]; follow(i < p->back * UPS ? -p->sp : p->sp, 1, &fx, &fz); turn += sqrtf((fx - ox) * (fx - ox) + (fz - oz) * (fz - oz)); } step(fx, fz); }
+        if (p->line > 0) { if (i % 9 == 0) on_line(p, i < p->back * UPS, &fx, &fz); step(fx, fz); }
+        else if (p->sp > 0) { if (i % 9 == 0) { float ox = i ? fx : last_mv[0], oz = i ? fz : last_mv[1]; follow(i < p->back * UPS ? -p->sp : p->sp, 1, &fx, &fz); turn += sqrtf((fx - ox) * (fx - ox) + (fz - oz) * (fz - oz)); } step(fx, fz); }
         else step(p->m[k] * cosf(p->a[k]), p->m[k] * sinf(p->a[k]));
         steps_done++;
         if (coins > c0) { int left = need - c0; if (left > 0) v += num[N_COIN] * MIN(5, MIN(left, coins - c0)) * (1 - 0.4 * i / H); c0 = coins; }   /* coins count only until the goal opens */
     }
     *swapped = took;
-    if (p->sp > 0) v -= num[N_CALM] * 0.4 * turn;
+    if (p->line > 0) v -= 2 + p->back; else if (p->sp > 0) v -= num[N_CALM] * 0.4 * turn;
     else { float x = last_mv[0], z = last_mv[1]; for (k = 0; k < SEG; k++) { float nx = p->m[k] * cosf(p->a[k]), nz = p->m[k] * sinf(p->a[k]); v -= num[N_CALM] * (k ? 0.5 : 1) * sqrtf((nx - x) * (nx - x) + (nz - z) * (nz - z)); x = nx; z = nz; } }   /* calm hands */
     if (status == GAME_GOAL) return v + 5000 - num[N_TIME] * i;
     if (status != GAME_NONE) return v - 4000 + 0.5 * i;
@@ -337,11 +353,11 @@ static double future(const struct plan *p)
 
 static void mutate(struct plan *p, double k)
 {
-    int i; if (p->sp > 0) { p->sp *= 1 + k * (rnd() - 0.5); return; } for (i = 0; i < SEG; i++) { if (rnd() < 0.6) p->a[i] += k * (rnd() + rnd() - 1) * 2.5; if (rnd() < 0.4) p->m[i] = MIN(1, MAX(0, p->m[i] + k * (rnd() * 2 - 1))); if (rnd() < 0.3) p->t[i] = MAX(0.1, p->t[i] + k * (rnd() - 0.5)); }
+    int i; if (p->line > 0) { p->back = MAX(0, p->back + k * (rnd() - 0.5)); return; } if (p->sp > 0) { p->sp *= 1 + k * (rnd() - 0.5); return; } for (i = 0; i < SEG; i++) { if (rnd() < 0.6) p->a[i] += k * (rnd() + rnd() - 1) * 2.5; if (rnd() < 0.4) p->m[i] = MIN(1, MAX(0, p->m[i] + k * (rnd() * 2 - 1))); if (rnd() < 0.3) p->t[i] = MAX(0.1, p->t[i] + k * (rnd() - 0.5)); }
 }
 static void fresh(struct plan *p, double dir)
 {
-    int i; p->sp = p->back = 0; for (i = 0; i < SEG; i++) { p->a[i] = i && rnd() < 0.4 ? p->a[i - 1] : dir + (rnd() + rnd() + rnd() - 1.5) * 2.5; p->m[i] = rnd() < 0.6 ? 1 : rnd(); p->t[i] = 0.15 + 0.7 * rnd(); }
+    int i; p->sp = p->back = p->line = 0; for (i = 0; i < SEG; i++) { p->a[i] = i && rnd() < 0.4 ? p->a[i - 1] : dir + (rnd() + rnd() + rnd() - 1.5) * 2.5; p->m[i] = rnd() < 0.6 ? 1 : rnd(); p->t[i] = 0.15 + 0.7 * rnd(); }
 }
 
 int main(int ac, char **av)
@@ -383,6 +399,7 @@ int main(int ac, char **av)
         else if (sw_mode && stuck_n > 90 * 6) { sw_mode = 0; make_field(); stuck_w = 1e9; stuck_n = 0; }
         if (getenv("PATHOUT")) fprintf(stderr, "p %.2f %.2f %.2f\n", vary.uv->p[0], vary.uv->p[2], vary.uv->p[1]);
         if (trace && n % 90 < every) fprintf(stderr, "%5.1f s at %.1f %.1f %.1f speed %.1f coins %d/%d goal %d way %.1f sw %d\n", n / 90.0, vary.uv->p[0], vary.uv->p[1], vary.uv->p[2], v_len(vary.uv->v), coins, need, goal_e, w, sw_mode);
+        if (stuck_n >= 90 * 6 && w < 1.5f && near_hv >= 0 && near_hv < 2000 && !ban[near_hv]) { ban[near_hv] = 1; make_field(); stuck_n = 0; stuck_w = w = way(vary.uv->p, g); }   /* give this coin up for now */
         if (stuck_n >= 90 * 5 && stuck_n % 450 < every && w < 1e8) {   /* this way does not work: make it expensive */
             int c = floor_at(vary.uv->p[0], vary.uv->p[1] - br, vary.uv->p[2]), R = (int) (1.25f / CELL) + 1, x, z, j;
             for (j = 0; c >= 0 && j < nn; j++) if (nd[j].mov && abs(nd[j].cx - nd[c].cx) < 3 / CELL && abs(nd[j].cz - nd[c].cz) < 3 / CELL && stuck_n < 90 * 25) c = -1;   /* a moving part is near: wait for it */
@@ -405,11 +422,12 @@ int main(int ac, char **av)
         {   struct plan p, top = best; int k, usual = horizon; double v, vt, dir = atan2(g[1], g[0]); int wide = stuck_n > 90 * 4; save(&now); if (wide) horizon = horizon * 9 / 5;
             vt = future(&best) + 0.3; load(&now);
             for (i = 0; i < tries * (wide ? 2 : 1); i++) {
-                if (i < 8) { p.sp = 1 + 1.3f * i; p.back = 0; } else if (wide && i < 14) { p.sp = 12; p.back = 0.7f * (i - 7); } else if (i < tries / 2) { fresh(&p, wide ? 6.283 * rnd() : dir); if (wide) for (k = 0; k < SEG; k++) p.t[k] *= 1.6f; } else { p = top; mutate(&p, i < tries * 3 / 4 ? 0.8 : 0.3); }
+                if (i < 8) { p.sp = 1 + 1.3f * i; p.back = p.line = 0; } else if (stuck_n > 90 * 2 && i < 20 && n % 45 < every) { float q = ((i - 8) % 3 - 1) * 0.2f, dx, dz; ahead(4, &dx, &dz); if (dx == 0 && dz == 0) continue; p.sp = 0; p.line = 1; p.back = 1.5f * ((i - 8) / 3); p.dx = dx * cosf(q) - dz * sinf(q); p.dz = dx * sinf(q) + dz * cosf(q); p.ox = vary.uv->p[0]; p.oz = vary.uv->p[2]; } else if (i < tries / 2) { fresh(&p, wide ? 6.283 * rnd() : dir); if (wide) for (k = 0; k < SEG; k++) p.t[k] *= 1.6f; } else { p = top; mutate(&p, i < tries * 3 / 4 ? 0.8 : 0.3); }
                 v = future(&p); load(&now); if (v > vt) { vt = v; top = p; } }
+            if (getenv("DBG") && n % 45 < every) fprintf(stderr, "dbg %.1f s best %.1f (sp %.1f line %.0f back %.1f) wide %d z %.1f y %.1f\n", n / 90.0, vt, top.sp, top.line, top.back, wide, vary.uv->p[2], vary.uv->p[1]);
             best = top; horizon = usual; }
         clock_gettime(CLOCK_MONOTONIC, &b); { double s = b.tv_sec - a.tv_sec + (b.tv_nsec - a.tv_nsec) / 1e9; think += s; decisions++; worst = MAX(worst, s); }
-        if (best.sp > 0) follow(best.back > 0 ? -best.sp : best.sp, 1, mv, mv + 1); else { mv[0] = best.m[0] * cosf(best.a[0]); mv[1] = best.m[0] * sinf(best.a[0]); }
+        if (best.line > 0) on_line(&best, best.back > 0, mv, mv + 1); else if (best.sp > 0) follow(best.back > 0 ? -best.sp : best.sp, 1, mv, mv + 1); else { mv[0] = best.m[0] * cosf(best.a[0]); mv[1] = best.m[0] * sinf(best.a[0]); }
         wild += sqrtf((mv[0] - last_mv[0]) * (mv[0] - last_mv[0]) + (mv[1] - last_mv[1]) * (mv[1] - last_mv[1])); last_mv[0] = mv[0]; last_mv[1] = mv[1];
         for (i = 0; i < every && status == GAME_NONE; i++) { step(mv[0], mv[1]); n++; if (fo) fwrite(mv, 4, 2, fo); }
         best.back = MAX(0, best.back - every * DT); best.t[0] -= every * DT; if (best.t[0] <= 0.01f) { for (i = 0; i + 1 < SEG; i++) { best.a[i] = best.a[i + 1]; best.m[i] = best.m[i + 1]; best.t[i] = best.t[i + 1]; } best.t[SEG - 1] = 0.5f; }
