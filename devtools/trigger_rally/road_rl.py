@@ -30,6 +30,7 @@ FLIP = np.ones(INPUTS, np.float32)  # the same road in a mirror
 FLIP[[1, 2, 6, 8]] = -1
 FLIP[10 : 10 + 2 * K] = -1
 SHARE = 2.5  # the game adds 2.5 s for each second off the road
+SLOW = 4.0  # m/s
 CRASH = 20.0  # as bad as losing 100 m: one crash on a whole road means it is not passed
 
 
@@ -60,8 +61,14 @@ def think(layers, x):
     return np.clip(x @ layers[-1][0] + layers[-1][1], -1, 1)
 
 
-def pedals(a):
-    """Two outputs: steering, and one pedal axis (forward = gas, back = brake)."""
+def pedals(a, s):
+    """Two outputs: steering, and one pedal axis (forward = gas, back = brake).
+
+    Almost standing still, the car always gets gas. Before this limit the network sometimes
+    braked to a stop in front of a hard place and then never left.
+    """
+    if math.hypot(s[5], s[6]) < SLOW:
+        a = (a[0], max(a[1], 0.6))
     return float(a[0]), float(max(0.0, a[1])), float(max(0.0, -a[1]))
 
 
@@ -70,7 +77,7 @@ def player(flat):
 
     def policy(rd, i, s):
         last[0] = think(layers, sense(rd, i, s, last[0]))
-        return pedals(last[0])
+        return pedals(last[0], s)
 
     return policy
 
@@ -158,7 +165,7 @@ def session(job):
                 if flip is not None:
                     act = act * np.array([-1.0, 1.0])
                 last = act
-                proc.stdin.write("%.7g %.7g %.7g\n" % pedals(act))
+                proc.stdin.write("%.7g %.7g %.7g\n" % pedals(act, s))
                 proc.stdin.flush()
             proc.kill()
     return np.array(xs), np.array(acts), np.array(pays, np.float32), np.array(ends), tails
@@ -178,7 +185,7 @@ def first_lesson(job):
         if (t // 8) % 9 == 5:
             good = np.clip(good + [push[t // 72], 0], -1, 1)
         last[0] = good
-        return pedals(good)
+        return pedals(good, s)
 
     drive(road(key), policy, car=car)
     return np.array(rows, np.float32)
