@@ -22,7 +22,27 @@ only recognises the world in a picture. This one plays.
 
 ## What we learned
 
-(filled in as we go)
+## Where it stands (2027-01-02): it plays, but it does not pass, so the final was not run
+
+Practice, 84 original levels it never learned from, one try each:
+
+| Version | Levels finished | Way through the level (average) | Lost / stuck |
+|---|---|---|---|
+| First dream player (d9) | 6 | 30.1% | 59 / 19 |
+| The same without the built-in touch law | 3 | 24.8% | |
+| Round 1: more lessons, inertia law, enemies corrected | 5 | 31.7% | 62 / 17 |
+| Round 2: learns from what its own plans really lead to | 7 | 27.5% | 62 / 15 |
+
+- No version can be told apart from the first one (way: round 1 +1.6 points, 95% range -4.5 to +8.0; round 2 -2.5, range -8.4 to +3.1).
+- The levels it finishes change from version to version: only `thompson-level1` was finished by all three.
+- The forecast of enemies got much better (0.66 to 0.24 to 0.17 pixels), the play did not. **A better forecast on average is not a better
+  player.** What counts is the forecast in the few moments that decide.
+- The same planner with a real copy of the game instead of the learned one gets 64% of the way on 12 check levels (learned: 20%). So
+  planning works, and the learned imagination is the weak part.
+- We had allowed two rounds of improvement, both are used. The 22 final levels and the Halloween levels were never played; they stay closed
+  for a better idea.
+- **Ideas not tried:** learn to know when the forecast is unsure and then wait; think again at every step instead of every few; a small
+  player network that learns from the planner with the real copy of the game.
 
 Proof of the animation fix (Video Studio session, 2027-01-01): the same buttons for Its_Halloween_Time end at choice 129 in the
 game with pictures and in the corrected practice game; the old practice game went another way from choice 126 on. Two other winning

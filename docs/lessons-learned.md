@@ -557,3 +557,17 @@ Check health before deciding whether a threat is close. A distant bar blocked re
   labels improved travel by 22, 6 and 2 wins on the same recordings.
   Farming fell by 4, 14 and 27 wins. Check each skill and seed separately.
   The stronger total against v2 did not satisfy the per-mission rule.
+
+## Dreaming players and old knowledge (SuperTux, Speed Dreams, 2027-01-02)
+
+- **A better forecast is not a better player** (`docs/supertux-player.md`). Enemy error 0.66 to 0.17 pixels, levels finished 6, 5, 7 of 84.
+  Measure the forecast where it decides (just before losing), not on average. First compare with the planner on a real copy of the
+  game: it tells which half is weak, planning or imagining.
+- **Set the number of rounds before you start.** Two rounds without a clear gain, then write it up and go on.
+- **One try on 84 levels is noisy:** differences under about 7 levels or 8 points of the way cannot be told from luck.
+- **Old knowledge starts worst and may learn faster** (`docs/speed-dreams-task.md`): TORCS weights lost every check race at first, then needed
+  about half the rounds of a silent start. One run each, so a hint. Control to add: the same numbers shuffled.
+- **Check that the game ran the race you asked for.** A wrong path in `version.xml` made Speed Dreams run its standard race; the times looked fine.
+- **Two learners on the same processor cores are many times slower than one after the other.** Give each its own cores (`taskset`).
+- **Ask what else the game draws by chance.** Speed Dreams picks the temperature from the start second and the month: one driver, one track, 253 s,
+  278 s or not finished. Repeat a few races before the rule is fixed, then practise and test over that chance (or fix it with `--norandom`).

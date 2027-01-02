@@ -1,0 +1,350 @@
+{
+ "verdict": {
+  "finished": 26,
+  "of": 26,
+  "game_tracks_won": 5,
+  "new_roads_won": 20,
+  "time_to_before": 0.951,
+  "passed": true
+ },
+ "races": [
+  {
+   "track": "circuit/hidden-valley",
+   "ours": 545.274,
+   "why": "finished",
+   "damage": 0,
+   "off_road_s": 1.8,
+   "before": 580.606,
+   "game": {
+    "dandroid_sc": 585.078,
+    "shadow_sc": 566.32,
+    "simplix_sc": 561.066
+   }
+  },
+  {
+   "track": "circuit/melbourne",
+   "ours": 379.568,
+   "why": "finished",
+   "damage": 0,
+   "off_road_s": 0.0,
+   "before": 392.008,
+   "game": {
+    "dandroid_sc": 406.542,
+    "shadow_sc": 387.93,
+    "simplix_sc": 375.588
+   }
+  },
+  {
+   "track": "circuit/sao-paulo",
+   "ours": 324.508,
+   "why": "finished",
+   "damage": 0,
+   "off_road_s": 0.0,
+   "before": 331.808,
+   "game": {
+    "dandroid_sc": 326.88,
+    "shadow_sc": 339.552,
+    "simplix_sc": 332.972
+   }
+  },
+  {
+   "track": "road/inuksuk",
+   "ours": 354.588,
+   "why": "finished",
+   "damage": 0,
+   "off_road_s": 0.0,
+   "before": 359.748,
+   "game": {
+    "dandroid_sc": 381.962,
+    "shadow_sc": 386.454,
+    "simplix_sc": 379.88
+   }
+  },
+  {
+   "track": "road/lombaro",
+   "ours": 278.348,
+   "why": "finished",
+   "damage": 159,
+   "off_road_s": 20.44,
+   "before": 288.408,
+   "game": {
+    "dandroid_sc": 279.04,
+    "shadow_sc": 262.5,
+    "simplix_sc": 256.99
+   }
+  },
+  {
+   "track": "road/prenzlau",
+   "ours": 253.008,
+   "why": "finished",
+   "damage": 155,
+   "off_road_s": 10.38,
+   "before": 280.928,
+   "game": {
+    "dandroid_sc": 268.656,
+    "shadow_sc": 265.45,
+    "simplix_sc": 245.768
+   }
+  },
+  {
+   "track": "road/gen-9501",
+   "ours": 181.868,
+   "why": "finished",
+   "damage": 19,
+   "off_road_s": 6.12,
+   "before": 189.368,
+   "game": {
+    "simplix_sc": 188.244,
+    "dandroid_sc": 192.41,
+    "shadow_sc": 188.296
+   }
+  },
+  {
+   "track": "road/gen-9502",
+   "ours": 177.008,
+   "why": "finished",
+   "damage": 0,
+   "off_road_s": 0.62,
+   "before": 201.828,
+   "game": {
+    "simplix_sc": 184.224,
+    "dandroid_sc": 190.002,
+    "shadow_sc": 189.76
+   }
+  },
+  {
+   "track": "road/gen-9503",
+   "ours": 323.908,
+   "why": "finished",
+   "damage": 0,
+   "off_road_s": 2.8,
+   "before": 332.568,
+   "game": {
+    "simplix_sc": 321.726,
+    "dandroid_sc": 344.602,
+    "shadow_sc": 326.178
+   }
+  },
+  {
+   "track": "road/gen-9504",
+   "ours": 139.688,
+   "why": "finished",
+   "damage": 0,
+   "off_road_s": 0.0,
+   "before": 145.468,
+   "game": {
+    "simplix_sc": 148.672,
+    "dandroid_sc": 149.698,
+    "shadow_sc": 149.136
+   }
+  },
+  {
+   "track": "road/gen-9505",
+   "ours": 201.288,
+   "why": "finished",
+   "damage": 0,
+   "off_road_s": 0.0,
+   "before": 224.628,
+   "game": {
+    "simplix_sc": 202.294,
+    "dandroid_sc": 223.25,
+    "shadow_sc": 213.292
+   }
+  },
+  {
+   "track": "road/gen-9506",
+   "ours": 136.188,
+   "why": "finished",
+   "damage": 34,
+   "off_road_s": 2.82,
+   "before": 144.848,
+   "game": {
+    "simplix_sc": 146.554,
+    "dandroid_sc": 152.02,
+    "shadow_sc": 154.726
+   }
+  },
+  {
+   "track": "road/gen-9507",
+   "ours": 189.668,
+   "why": "finished",
+   "damage": 0,
+   "off_road_s": 0.0,
+   "before": 201.108,
+   "game": {
+    "simplix_sc": 191.188,
+    "dandroid_sc": 210.866,
+    "shadow_sc": 205.454
+   }
+  },
+  {
+   "track": "road/gen-9508",
+   "ours": 193.668,
+   "why": "finished",
+   "damage": 0,
+   "off_road_s": 0.0,
+   "before": 195.548,
+   "game": {
+    "simplix_sc": 197.514,
+    "dandroid_sc": 223.04,
+    "shadow_sc": 198.664
+   }
+  },
+  {
+   "track": "road/gen-9509",
+   "ours": 218.748,
+   "why": "finished",
+   "damage": 0,
+   "off_road_s": 0.0,
+   "before": 265.548,
+   "game": {
+    "simplix_sc": 225.614,
+    "dandroid_sc": 236.726,
+    "shadow_sc": 232.182
+   }
+  },
+  {
+   "track": "road/gen-9510",
+   "ours": 160.808,
+   "why": "finished",
+   "damage": 8,
+   "off_road_s": 1.7,
+   "before": 162.308,
+   "game": {
+    "simplix_sc": 188.966,
+    "dandroid_sc": 166.996,
+    "shadow_sc": 174.524
+   }
+  },
+  {
+   "track": "road/gen-9511",
+   "ours": 166.468,
+   "why": "finished",
+   "damage": 761,
+   "off_road_s": 9.84,
+   "before": 181.488,
+   "game": {
+    "simplix_sc": 176.54,
+    "dandroid_sc": 171.978,
+    "shadow_sc": 171.016
+   }
+  },
+  {
+   "track": "road/gen-9512",
+   "ours": 183.968,
+   "why": "finished",
+   "damage": 0,
+   "off_road_s": 0.0,
+   "before": 180.168,
+   "game": {
+    "simplix_sc": 187.518,
+    "dandroid_sc": 200.85,
+    "shadow_sc": 193.494
+   }
+  },
+  {
+   "track": "road/gen-9513",
+   "ours": 261.908,
+   "why": "finished",
+   "damage": 0,
+   "off_road_s": 0.0,
+   "before": 297.828,
+   "game": {
+    "simplix_sc": 264.578,
+    "dandroid_sc": 288.644,
+    "shadow_sc": 275.162
+   }
+  },
+  {
+   "track": "road/gen-9514",
+   "ours": 200.868,
+   "why": "finished",
+   "damage": 0,
+   "off_road_s": 0.0,
+   "before": 209.148,
+   "game": {
+    "simplix_sc": 199.856,
+    "dandroid_sc": 220.396,
+    "shadow_sc": 210.01
+   }
+  },
+  {
+   "track": "road/gen-9515",
+   "ours": 190.408,
+   "why": "finished",
+   "damage": 0,
+   "off_road_s": 0.0,
+   "before": 197.788,
+   "game": {
+    "simplix_sc": 209.652,
+    "dandroid_sc": 212.47,
+    "shadow_sc": 212.928
+   }
+  },
+  {
+   "track": "road/gen-9516",
+   "ours": 333.628,
+   "why": "finished",
+   "damage": 0,
+   "off_road_s": 0.0,
+   "before": null,
+   "game": {
+    "simplix_sc": 330.884,
+    "dandroid_sc": 354.402,
+    "shadow_sc": 340.16
+   }
+  },
+  {
+   "track": "road/gen-9517",
+   "ours": 324.688,
+   "why": "finished",
+   "damage": 0,
+   "off_road_s": 0.0,
+   "before": 323.528,
+   "game": {
+    "simplix_sc": 320.88,
+    "dandroid_sc": 342.978,
+    "shadow_sc": 335.52
+   }
+  },
+  {
+   "track": "road/gen-9518",
+   "ours": 243.988,
+   "why": "finished",
+   "damage": 2,
+   "off_road_s": 3.54,
+   "before": 232.028,
+   "game": {
+    "simplix_sc": 245.348,
+    "dandroid_sc": 246.57,
+    "shadow_sc": 253.152
+   }
+  },
+  {
+   "track": "road/gen-9519",
+   "ours": 332.888,
+   "why": "finished",
+   "damage": 6,
+   "off_road_s": 0.0,
+   "before": 371.048,
+   "game": {
+    "simplix_sc": 337.616,
+    "dandroid_sc": 359.878,
+    "shadow_sc": 343.59
+   }
+  },
+  {
+   "track": "road/gen-9520",
+   "ours": 192.948,
+   "why": "finished",
+   "damage": 72,
+   "off_road_s": 0.0,
+   "before": 195.248,
+   "game": {
+    "simplix_sc": 216.504,
+    "dandroid_sc": 241.666,
+    "shadow_sc": 208.294
+   }
+  }
+ ]
+}
