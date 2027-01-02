@@ -13,7 +13,7 @@ const canned = {
   mh_get_catalog_data: { builtin_models: [], datasets: [{ id: 'flare_quest_01', name: 'flare_quest_01' }], models: [], local_models: [model], active: { ...model, model_dir: model.path } },
   list_datasets: { datasets: [{ id: 'flare_quest_01', name: 'flare_quest_01', frames: 9200, created_at: '2026-12-26T10:00:00' }] },
   list_monitors: [{ id: 1, name: 'Monitor 1' }], get_screen_preview: { ok: true, image: picture }, generate_dataset_name: 'flare_quest_02',
-  ollabridge_pair: { ok: true }, ollabridge_models: ['qwen2.5', 'llama3.2', 'gemma3'], preflight_action: { ok: true, checks: [] },
+  ollabridge_pair: { paired: true, device_id: 'dev_example' }, save_configuration: true, ollabridge_models: [{ id: 'free-best', name: 'Free Best', note: 'Cloud route · 12 providers', available: true }, { id: 'grok-best', name: 'Grok Best', note: 'Cloud route · single provider', available: true }], preflight_action: { ok: true, checks: [] },
 };
 (async () => {
   const { b, page, errors } = await open(process.argv[2], process.argv[3], process.argv[4], { viewport: { width: 1360, height: 860 }, dsf: 1.25, canned });

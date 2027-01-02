@@ -10,7 +10,8 @@ Bundle layout::
 ``model.pth`` contains only tensors and plain Python values, so it loads with
 ``torch.load(weights_only=True)`` (no arbitrary code execution) and is also
 readable by the existing ModelHub/inference loaders. The bundle has no teacher
-keys, endpoints or cloud dependency.
+keys, endpoints or cloud dependency. The Crafter player uses plain JSON in
+that same store slot, explicitly identified by its architecture and format.
 """
 
 from __future__ import annotations
@@ -22,7 +23,7 @@ import shutil
 import socket
 import time
 from pathlib import Path
-from typing import Any, Iterator
+from typing import Any, Iterator, Optional
 
 import numpy as np
 
@@ -92,19 +93,39 @@ def export_bundle(model, out_dir: Path, manifest: dict[str, Any]) -> dict[str, A
     return man
 
 
-def load_bundle(bundle_dir: Path):
+def load_bundle(bundle_dir: Path, *, expected_architecture: Optional[str] = None):
     """Rebuild the student from a bundle without executing pickled code."""
+    bundle_dir = Path(bundle_dir)
+    man = json.loads((bundle_dir / "student_manifest.json").read_text(encoding="utf-8"))
+    if (
+        expected_architecture is not None
+        and man["architecture"] != expected_architecture
+    ):
+        raise ExportError("unexpected player architecture")
+    weights = bundle_dir / "model.pth"
+    if man["weights_file"] != weights.name or _sha256(weights) != man["weights_sha256"]:
+        raise ExportError("weights hash mismatch")
+    if man["architecture"] == "crafter_policy":
+        from ..gameplay.crafter_policy import Policy
+
+        if (
+            man.get("game_id") != "crafter"
+            or man.get("weights_format") != "json"
+            or man.get("bundle_version") != BUNDLE_VERSION
+        ):
+            raise ExportError("invalid Crafter manifest")
+        # This player has 63 coefficients. Do not expand a full-sized Torch
+        # download into a potentially huge JSON object before validation.
+        if weights.stat().st_size > 64 * 1024:
+            raise ExportError("oversized Crafter weights")
+        return Policy(json.loads(weights.read_text(encoding="utf-8"))), man
+
     import torch
 
     from bot_mmorpg.scripts.models_pytorch import get_model
 
     from . import aim_net
 
-    bundle_dir = Path(bundle_dir)
-    man = json.loads((bundle_dir / "student_manifest.json").read_text(encoding="utf-8"))
-    weights = bundle_dir / man["weights_file"]
-    if weights.name != "model.pth" or _sha256(weights) != man["weights_sha256"]:
-        raise ExportError("weights hash mismatch")
     ckpt = torch.load(weights, map_location="cpu", weights_only=True)
     if (
         man["architecture"] == "kart_pilot"

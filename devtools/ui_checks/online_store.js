@@ -1,0 +1,55 @@
+// The online game store: new game without a new app, covers, search, download, My games, update, offline, bad list.
+// Usage: OUT=<dir> node devtools/ui_checks/online_store.js <sidecar-url> <token> <repo-root> <list-folder> <data-root>
+// Start store_sidecar.py first; LIST_FOLDER comes from `admin.py store-publish` (copy it: this check changes it).
+const { open } = require('./bridge.js'); const fs = require('fs'), path = require('path');
+const [url, token, repo, folder, data] = process.argv.slice(2), S = (process.env.OUT || '/tmp/ui-checks') + '/';
+let bad = 0; const ok = (name, v, more) => { console.log(v ? 'ok  ' : 'FAIL', name, more === undefined ? '' : JSON.stringify(more).slice(0, 300)); if (!v) bad++; };
+(async () => {
+  const file = path.join(folder, 'store.json'), full = JSON.parse(fs.readFileSync(file)), NEW = 'ruslanmv/autoteach-starcraft2-bot', GET = 'ruslanmv/autoteach-rps-bot';
+  const put = (number, games) => fs.writeFileSync(file, JSON.stringify({ ...full, number, games }));
+  put(1, full.games.filter(g => g.repo !== NEW));
+  const { b, page, errors } = await open(url, token, repo, { viewport: { width: 1360, height: 900 } });
+  const names = () => page.$$eval('.ms-card h4', h => h.map(x => x.textContent)), live = () => page.textContent('#ms-live');
+  const refresh = async () => { await page.click('[aria-label="Look for new games now"]'); await page.waitForSelector('.ms-card:not(.ms-skel)'); await page.waitForTimeout(700); };
+  await page.click('[data-tab="models"]'); await page.click('[data-sub="store"]');
+  await page.waitForSelector('.ms-featured .ms-card', { timeout: 30000 }); await page.waitForTimeout(1200);
+  const shown = await page.$$eval('.ms-cover img', x => x.filter(i => i.parentElement.getBoundingClientRect().top < innerHeight).map(i => i.naturalWidth > 0));
+  ok('covers near the screen are loaded', shown.length >= 3 && shown.every(Boolean), shown.length);
+  ok('test worlds are not among the recommended', !(await page.$$eval('.ms-card .ms-badge', x => x.some(e => /Test world/.test(e.textContent)))));
+  ok('StarCraft II is not there yet', !(await page.$(`[data-repo="${NEW}"]`)));
+  await page.click('text=My games'); ok('My games starts empty', await page.isVisible('text=Find your first AI'));
+  await page.screenshot({ path: S + 'store-5-my-games-empty.png' }); await page.click('text=Find your first AI');
+  put(2, full.games); await refresh();
+  ok('a new game appears without a new app', !!(await page.$(`[data-repo="${NEW}"]`)));
+  await page.waitForTimeout(900); await page.screenshot({ path: S + 'store-1-front.png' });
+  await page.fill('#ms-q', ''); await page.type('#ms-q', 'snake', { delay: 30 });
+  ok('search while typing keeps the box', await page.$eval('#ms-q', e => e === document.activeElement && e.value === 'snake'), await names());
+  await page.screenshot({ path: S + 'store-2-search.png' });
+  await page.fill('#ms-q', 'qqqq'); ok('nothing found says so', await page.isVisible('text=Nothing found')); await page.click('text=Show all games');
+  await page.click('.ms-chip:has-text("Strategy")'); ok('genre filter', (await names()).length > 2, await names());
+  await page.click('.ms-chip:has-text("All")');
+  await page.click(`[data-repo="${NEW}"]`); await page.waitForSelector('.ms-drawer .ms-bar', { timeout: 30000 }); await page.waitForTimeout(600);
+  ok('game page has the video and the game website', await page.isVisible('.ms-drawer >> text=Watch the video') && await page.isVisible('.ms-drawer >> text=Game website'));
+  await page.screenshot({ path: S + 'store-3-game.png' }); await page.keyboard.press('Escape');
+  await page.click('.ms-chip:has-text("Test worlds")'); await page.click(`[data-repo="${GET}"] >> text=Download`);
+  await page.waitForFunction(() => /downloaded|added|refused/.test(document.getElementById('ms-live').textContent), null, { timeout: 60000 });
+  ok('download', !/refused/.test(await live()), await live());
+  const src = path.join(data, 'premium/store', GET.replace('/', '__'), 'store_source.json'), was = JSON.parse(fs.readFileSync(src));
+  fs.writeFileSync(src, JSON.stringify({ ...was, revision: '0'.repeat(40) })); await refresh();
+  await page.click('.ms-view:has-text("My games")'); ok('an older version offers Update', await page.isVisible('text=⬆ Update'), await names()); await page.waitForTimeout(500);
+  await page.screenshot({ path: S + 'store-4-my-games.png' });
+  await page.click('text=⬆ Update'); await page.waitForFunction(() => /up to date|refused/.test(document.getElementById('ms-live').textContent), null, { timeout: 60000 });
+  ok('update brings the listed version', JSON.parse(fs.readFileSync(src)).revision === was.revision, await live());
+  await page.click('.ms-view:has-text("Store")'); await page.click('.ms-chip:has-text("All")');
+  put(1, full.games.slice(0, 2)); await refresh(); ok('an older list is refused', (await names()).length > 10 && await page.isVisible('.ms-offline'));
+  fs.writeFileSync(file, '{"broken'); await refresh(); ok('a broken list is refused', (await names()).length > 10);
+  put(3, full.games.map(g => g.repo === NEW ? { ...g, needs: ['teleport.v9'] } : g)); await refresh();
+  ok('an AI for a newer app says so', await page.isVisible(`[data-repo="${NEW}"] >> text=Update the app to get this AI`)); put(4, full.games); await refresh();
+  fs.writeFileSync(path.join(folder, 'offline'), ''); await page.reload(); await page.waitForTimeout(700);
+  await page.click('[data-tab="models"]'); await page.click('[data-sub="store"]'); await page.waitForSelector('.ms-featured .ms-card'); await refresh();
+  const off = await page.$$eval('.ms-featured img', x => x.map(i => i.naturalWidth > 0));
+  ok('offline: list and covers from this PC', off.every(Boolean) && await page.isVisible('.ms-offline'), await page.textContent('.ms-offline'));
+  await page.screenshot({ path: S + 'store-6-offline.png' }); fs.unlinkSync(path.join(folder, 'offline')); await refresh();
+  await page.setViewportSize({ width: 1000, height: 700 }); await page.waitForTimeout(600); await page.screenshot({ path: S + 'store-7-narrow.png' });
+  ok('no page errors', !errors.length, errors); fs.writeFileSync(file, JSON.stringify(full)); await b.close(); process.exit(bad ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(2); });

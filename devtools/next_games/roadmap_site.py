@@ -23,7 +23,7 @@ GROUPS = [
 
 # The roadmap shows only these planned games; planned.html has them all.
 TOP_PICKS = {
-    "Speed Dreams": "Real-looking race cars",
+    "Teeworlds / DDNet": "Tiny fighters with grappling hooks",
     "CARLA": "A whole city to drive in",
     "Unvanquished": "Humans against aliens",
     "OpenRA": "Classic base building and tanks",
@@ -90,6 +90,7 @@ COMPLETED_IDS = {
     "Lux AI 2021": "lux-ai-2021-bot",
     "Lux AI S3": "lux-ai-s3-bot",
     "Mindustry": "mindustry-bot",
+    "Naev": "naev-bot",
     "Neural MMO": "neural-mmo-bot",
     "Planet Wars": "planet-wars-bot",
     "Robocode Tank Royale": "robocode-bot",
@@ -173,10 +174,11 @@ def shell(
 <meta property="og:image" content="{SITE}images/brand/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <script defer src="site.js"></script>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🗺️</text></svg>">
+<link rel="icon" type="image/png" sizes="128x128" href="images/brand/logo-a.png">
+<link rel="stylesheet" href="brand.css">
 <link rel="stylesheet" href="games/cinema.css"></head><body class="road">
 <nav class="top"><div class="wrap">
-<a class="brand" href="index.html"><i>▶</i> BOT-MMORPG-AI</a>
+<a class="brand" href="index.html"><img class="bot-logo" src="images/brand/logo-a.png" alt="" width="40" height="40"><span>BOT-MMORPG-<b>AI</b></span></a>
 <a href="games.html">Game Library</a><a href="roadmap.html" aria-current="page">Roadmap</a>
 <a class="download" href="https://github.com/ruslanmv/BOT-MMORPG-AI/releases">↓ Download</a>
 </div></nav>

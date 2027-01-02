@@ -24,11 +24,32 @@ def srv(tmp_path, monkeypatch):
 def test_the_tools_are_listed(srv):
     assert {
         "game_session",
+        "game_readiness",
         "game_state",
         "game_explore",
         "game_job",
         "game_map",
     } <= set(srv.TOOLS)
+
+
+def test_readiness_does_not_capture_for_another_game_or_active_job(srv, monkeypatch):
+    srv.GAME_DIR.mkdir()
+    (srv.GAME_DIR / "calibration.json").touch()
+    helper = {"exe": "other.exe", "current": True}
+    monkeypatch.setattr(srv, "_host_ready", lambda: helper)
+    monkeypatch.setattr(srv.shutil, "which", lambda _: "ffmpeg")
+    monkeypatch.setattr(srv, "_outdoor", lambda *a, **kw: pytest.fail("capture"))
+    assert srv.t_game_readiness({})["party"] is None
+    helper["exe"] = "GenshinImpact.exe"
+    job = srv.GAME_DIR / "explore-test"
+    job.mkdir()
+    (job / "pid").touch()
+    monkeypatch.setattr(srv, "_game_running", lambda _: True)
+    assert srv.t_game_readiness({})["party"] is None
+    monkeypatch.setattr(srv, "_game_running", lambda _: False)
+    party = {"health": [0.99, 1, 1, 1], "full": False, "trial_98": True}
+    monkeypatch.setattr(srv, "_outdoor", lambda *a, **kw: json.dumps(party))
+    assert srv.t_game_readiness({})["party"] == party
 
 
 def test_without_a_session_nothing_moves(srv):

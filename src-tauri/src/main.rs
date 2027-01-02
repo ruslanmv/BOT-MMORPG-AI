@@ -174,6 +174,11 @@ struct AiConfig {
     ollabridge_signed_in: bool,
     #[serde(default)]
     ollabridge_model: String,
+    /// Only the id that names this PC on the account, never the token.
+    #[serde(default)]
+    ollabridge_device_id: String,
+    #[serde(default)]
+    ollabridge_local_url: String,
 }
 
 // ---------------------------
@@ -202,7 +207,7 @@ fn ensure_default_env(app: &AppHandle) {
         return;
     }
     let default_content =
-        "AI_PROVIDER=\"gemini\"\nGEMINI_API_KEY=\"\"\nOPENAI_API_KEY=\"\"\nPYTHON_PATH=\"\"\n";
+        "AI_PROVIDER=\"ollabridge_cloud\"\nGEMINI_API_KEY=\"\"\nOPENAI_API_KEY=\"\"\nPYTHON_PATH=\"\"\n";
     let _ = fs::write(path, default_content);
 }
 
@@ -4072,10 +4077,15 @@ fn shutdown_all(app: &AppHandle, window: Option<&Window>) {
 // AI CHAT
 // ---------------------------
 fn get_provider(app: &AppHandle) -> String {
-    let p = get_env_var(app, "AI_PROVIDER");
-    let p = p.trim().to_lowercase();
-    if p.is_empty() {
-        "gemini".to_string()
+    chosen_provider(&get_env_var(app, "AI_PROVIDER"), !get_env_var(app, "GEMINI_API_KEY").trim().is_empty())
+}
+
+/// OllaBridge is the default (owner, 2027-01-01). Older versions wrote "gemini" into every new settings file, so
+/// "gemini" without a Gemini key means that nobody has chosen yet.
+fn chosen_provider(saved: &str, has_gemini_key: bool) -> String {
+    let p = saved.trim().to_lowercase();
+    if p.is_empty() || (p == "gemini" && !has_gemini_key) {
+        "ollabridge_cloud".to_string()
     } else {
         p
     }
@@ -4133,9 +4143,13 @@ fn ollabridge_cloud_key(app: &AppHandle) -> String {
             return k.trim().to_string();
         }
     }
+    ollabridge_pair_value("device_token")
+}
+
+fn ollabridge_pair_value(name: &str) -> String {
     ollabridge_pair_file().and_then(|p| fs::read_to_string(p).ok())
         .and_then(|t| serde_json::from_str::<Value>(&t).ok())
-        .and_then(|v| v["device_token"].as_str().map(|s| s.trim().to_string()))
+        .and_then(|v| v[name].as_str().map(|s| s.trim().to_string()))
         .unwrap_or_default()
 }
 
@@ -4157,7 +4171,7 @@ fn normalize_pairing_code(code: &str) -> Option<String> {
 /// in Settings and this pairs the PC in one step (POST /device/pair-simple). No API key to copy. The device token is
 /// saved in the pair file (owner-only on Linux/macOS) and never sent to the page.
 #[tauri::command]
-async fn ollabridge_pair(state: tauri::State<'_, AppState>, code: String) -> Result<Value, String> {
+async fn ollabridge_pair(state: tauri::State<'_, AppState>, app: AppHandle, code: String) -> Result<Value, String> {
     let code = normalize_pairing_code(&code)
         .ok_or_else(|| "A pairing code has 8 letters and digits, like APGB-5775.".to_string())?;
     let body = json!({"code": code, "label": "BOT-MMORPG-AI", "client": {"name": "BOT-MMORPG-AI", "version": "1.0"}});
@@ -4188,7 +4202,23 @@ async fn ollabridge_pair(state: tauri::State<'_, AppState>, code: String) -> Res
     }
     let mut f = opts.open(&path).map_err(|e| e.to_string())?;
     std::io::Write::write_all(&mut f, record.to_string().as_bytes()).map_err(|e| e.to_string())?;
+    // A saved API key is read before the pairing: forget it, or the new pairing would never be used.
+    update_env_file(&app, "OLLABRIDGE_CLOUD_KEY", "")?;
     Ok(json!({"paired": true, "device_id": v["device_id"]}))
+}
+
+/// Forget the pairing (and a saved OllaBridge key) on this PC. The account itself is not touched: devices are removed
+/// for good on app.ollabridge.com. The AI Teacher uses the same pairing, so it is signed out too.
+#[tauri::command]
+fn ollabridge_unpair(app: AppHandle) -> Result<bool, String> {
+    if let Some(path) = ollabridge_pair_file() {
+        match fs::remove_file(&path) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(format!("Could not unpair: {}", e)),
+            _ => {}
+        }
+    }
+    update_env_file(&app, "OLLABRIDGE_CLOUD_KEY", "")?;
+    Ok(true)
 }
 
 /// Seconds since 1970 as text (the pair file only needs a rough "when").
@@ -4202,7 +4232,8 @@ async fn ollabridge_model(app: &AppHandle, http: &Client, base: &str, key: Optio
     if is_ollabridge_model_name(&configured) {
         return Ok(configured.trim().to_string());
     }
-    ollabridge_list(http, base, key).await?.into_iter().next()
+    let list = ollabridge_list(http, base, key).await?;
+    list.iter().find(|m| m.available).or_else(|| list.first()).map(|m| m.id.clone())
         .ok_or_else(|| "OllaBridge lists no models yet. Add one in OllaBridge (for example with Ollama), then try again.".to_string())
 }
 
@@ -4212,8 +4243,35 @@ fn is_ollabridge_model_name(m: &str) -> bool {
     !m.is_empty() && m.len() <= 128 && m.chars().all(|c| c.is_ascii_alphanumeric() || "-._:/@".contains(c))
 }
 
+/// One model or route as OllaBridge lists it: a name for people and where it runs.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+struct BridgeModel {
+    id: String,
+    name: String,
+    note: String,
+    available: bool,
+}
+
+fn bridge_model(m: &Value) -> Option<BridgeModel> {
+    let id = m["id"].as_str().filter(|id| is_ollabridge_model_name(id))?.to_string();
+    let name = m["display_name"].as_str().or_else(|| m["name"].as_str()).filter(|n| !n.trim().is_empty()).unwrap_or(&id);
+    let available = m["x_available"].as_bool() != Some(false);
+    let note = match m["x_source"].as_str().unwrap_or("") {
+        "route_alias" | "route" => match m["x_candidate_count"].as_u64() {
+            Some(1) => "Cloud route · single provider".to_string(),
+            Some(n) if n > 1 => format!("Cloud route · {} providers", n),
+            _ => "Cloud route".to_string(),
+        },
+        "shared_device" => format!("Your PC{}", m["x_device_name"].as_str().map(|d| format!(" {}", d)).unwrap_or_default()),
+        "cloud_catalog" => "Cloud model".to_string(),
+        "homepilot" | "persona" => "Persona".to_string(),
+        _ => String::new(),
+    };
+    Some(BridgeModel { name: name.trim().chars().take(80).collect(), note, available, id })
+}
+
 /// The models the OllaBridge server lists, in its own order.
-async fn ollabridge_list(http: &Client, base: &str, key: Option<&str>) -> Result<Vec<String>, String> {
+async fn ollabridge_list(http: &Client, base: &str, key: Option<&str>) -> Result<Vec<BridgeModel>, String> {
     let mut req = http.get(format!("{}/models", base)).header("User-Agent", OLLABRIDGE_UA).timeout(Duration::from_secs(15));
     if let Some(k) = key {
         req = req.bearer_auth(k);
@@ -4223,15 +4281,14 @@ async fn ollabridge_list(http: &Client, base: &str, key: Option<&str>) -> Result
         return Err("OllaBridge Cloud did not accept this PC. Pair it again with a new code from app.ollabridge.com.".to_string());
     }
     let v: Value = res.json().await.map_err(|e| e.to_string())?;
-    Ok(v["data"].as_array().map(|a| a.iter().filter_map(|m| m["id"].as_str())
-        .filter(|id| is_ollabridge_model_name(id)).map(|s| s.to_string()).collect()).unwrap_or_default())
+    Ok(v["data"].as_array().map(|a| a.iter().filter_map(bridge_model).collect()).unwrap_or_default())
 }
 
 /// Settings: list the models of OllaBridge Local or Cloud, so the player can choose one (or keep "Automatic").
 #[tauri::command]
-async fn ollabridge_models(state: tauri::State<'_, AppState>, app: AppHandle, provider: String) -> Result<Vec<String>, String> {
+async fn ollabridge_models(state: tauri::State<'_, AppState>, app: AppHandle, provider: String, api_key: Option<String>) -> Result<Vec<BridgeModel>, String> {
     if provider == "ollabridge_cloud" {
-        let k = ollabridge_cloud_key(&app);
+        let k = api_key.map(|k| k.trim().to_string()).filter(|k| !k.is_empty()).unwrap_or_else(|| ollabridge_cloud_key(&app));
         if k.is_empty() {
             return Err("Pair this PC first (pairing code from app.ollabridge.com).".to_string());
         }
@@ -4260,37 +4317,125 @@ fn ollabridge_unreachable(cloud: bool) -> String {
     }
 }
 
+/// One line of the chat, as the window sends it.
+#[derive(Clone, Deserialize)]
+struct ChatTurn {
+    role: String,
+    content: String,
+}
+
+/// What the robot knows before the first question: who it talks to, which game is chosen, and what it cannot do.
+fn chat_system(game: Option<&str>) -> String {
+    let game: String = game.unwrap_or("").chars().filter(|c| !c.is_control()).take(60).collect();
+    let mut text = "You are the friendly robot of BOT-MMORPG-AI, a free app where players teach, train and run their own \
+        gaming AI. Players are often about 15: use plain words and short answers, and steps when they help. \
+        In the app: Teach records how they play, Train Brain makes the AI learn from it, Run Bot lets it play, and \
+        Premium AutoTeach guides all of it. You cannot see the game or press anything. \
+        Say so when you are not sure; never invent game facts."
+        .to_string();
+    if !game.trim().is_empty() {
+        text.push_str(&format!(" The player's chosen game is: {}.", game.trim()));
+    }
+    text
+}
+
+/// The newest turns (at most 12, each cut to 4000 letters) and the new question last. Providers want the first turn to
+/// be the player's, and never two of the same side in a row.
+fn chat_turns(history: Vec<ChatTurn>, message: &str) -> Vec<ChatTurn> {
+    let skip = history.len().saturating_sub(12);
+    let question = ChatTurn { role: "user".to_string(), content: message.to_string() };
+    let mut turns: Vec<ChatTurn> = Vec::new();
+    for t in history.into_iter().skip(skip).chain(std::iter::once(question)) {
+        let content: String = t.content.trim().chars().take(4000).collect();
+        if content.is_empty() || !(t.role == "user" || t.role == "assistant") {
+            continue;
+        }
+        if turns.last().map(|l| l.role == t.role).unwrap_or(t.role == "assistant") {
+            if t.role == "user" {
+                turns.pop();
+            } else {
+                continue;
+            }
+        }
+        turns.push(ChatTurn { role: t.role, content });
+    }
+    turns
+}
+
+fn chat_messages(system: &str, turns: &[ChatTurn]) -> Vec<Value> {
+    let mut out = vec![json!({ "role": "system", "content": system })];
+    out.extend(turns.iter().map(|t| json!({ "role": t.role, "content": t.content })));
+    out
+}
+
+/// An answer, and which provider of a cloud route gave it ("" when the server did not say).
+struct Answer {
+    text: String,
+    served: String,
+}
+
 #[tauri::command]
 async fn ai_chat(
     app: AppHandle,
     state: tauri::State<'_, AppState>,
     message: String,
+    history: Option<Vec<ChatTurn>>,
+    game: Option<String>,
 ) -> Result<String, String> {
-    let provider = normalize_provider(&get_provider(&app));
-    let user_msg = message.trim().to_string();
-    if user_msg.is_empty() {
+    if message.trim().is_empty() {
         return Err("Message is empty.".to_string());
     }
+    let turns = chat_turns(history.unwrap_or_default(), &message);
+    let provider = normalize_provider(&get_provider(&app));
+    Ok(ask_provider(&app, &state.inner.http, &provider, "", "", chat_system(game.as_deref()), turns).await?.text)
+}
+
+/// Settings -> Test connection: one short question with what the form shows now, before anything is saved.
+#[tauri::command]
+async fn ai_test(
+    app: AppHandle,
+    state: tauri::State<'_, AppState>,
+    provider: String,
+    model: Option<String>,
+    api_key: Option<String>,
+) -> Result<Value, String> {
+    let turns = chat_turns(Vec::new(), "Say hello in one short sentence.");
+    let (model, key) = (model.unwrap_or_default(), api_key.unwrap_or_default());
+    let a = ask_provider(&app, &state.inner.http, &normalize_provider(&provider), &model, &key, chat_system(None), turns).await?;
+    Ok(json!({ "text": a.text.trim().chars().take(200).collect::<String>(), "served": a.served }))
+}
+
+/// Ask the given provider. `model` and `typed_key` are what a form shows; empty means: use what is saved.
+async fn ask_provider(
+    app: &AppHandle,
+    http: &Client,
+    provider: &str,
+    model: &str,
+    typed_key: &str,
+    system: String,
+    turns: Vec<ChatTurn>,
+) -> Result<Answer, String> {
+    let key_or = |saved: String| if typed_key.trim().is_empty() { saved.trim().to_string() } else { typed_key.trim().to_string() };
 
     if provider == "ollabridge" || provider == "ollabridge_cloud" {
         let cloud = provider == "ollabridge_cloud";
         let (base, key) = if cloud {
-            let k = ollabridge_cloud_key(&app);
+            let k = key_or(ollabridge_cloud_key(app));
             if k.is_empty() {
-                return Err("OllaBridge Cloud: pair this PC in Settings → AI Teacher (or paste the pairing code from app.ollabridge.com), or save your key in Settings.".to_string());
+                return Err("OllaBridge: pair this PC in Settings → AI Provider with the code from app.ollabridge.com.".to_string());
             }
             (OLLABRIDGE_CLOUD_BASE.to_string(), Some(k))
         } else {
-            (ollabridge_local_base(&app)?, None)
+            (ollabridge_local_base(app)?, None)
         };
-        let http = &state.inner.http;
-        let model = ollabridge_model(&app, http, &base, key.as_deref()).await?;
+        let model = if is_ollabridge_model_name(model) {
+            model.trim().to_string()
+        } else {
+            ollabridge_model(app, http, &base, key.as_deref()).await?
+        };
         let body = json!({
             "model": model,
-            "messages": [
-                { "role": "system", "content": "You are a helpful assistant. Reply concisely." },
-                { "role": "user", "content": user_msg }
-            ]
+            "messages": chat_messages(&system, &turns)
         });
         let mut req = http.post(format!("{}/chat/completions", base)).header("User-Agent", OLLABRIDGE_UA)
             .timeout(Duration::from_secs(120)).json(&body);
@@ -4301,17 +4446,22 @@ async fn ai_chat(
         let status = res.status();
         let v: Value = res.json().await.map_err(|e| e.to_string())?;
         if !status.is_success() {
-            return Err(format!("OllaBridge answered with error {}: {}", status.as_u16(), v["error"]["message"].as_str().unwrap_or("")));
+            if key.is_some() && (status.as_u16() == 401 || status.as_u16() == 403) {
+                return Err("OllaBridge did not accept this PC. Pair this PC again in Settings → AI Provider.".to_string());
+            }
+            let why = v["detail"]["notice"].as_str().or_else(|| v["error"]["message"].as_str()).or_else(|| v["detail"].as_str());
+            return Err(format!("OllaBridge answered with error {}: {}", status.as_u16(), why.unwrap_or("no reason given")));
         }
         let text = v["choices"][0]["message"]["content"].as_str().unwrap_or("").to_string();
         if text.trim().is_empty() {
             return Err("OllaBridge returned an empty response.".to_string());
         }
-        return Ok(text);
+        let served = v["x_ollabridge"]["provider"].as_str().unwrap_or("").chars().take(60).collect();
+        return Ok(Answer { text, served });
     }
 
     if provider == "openai" {
-        let key = get_env_var(&app, "OPENAI_API_KEY");
+        let key = key_or(get_env_var(app, "OPENAI_API_KEY"));
         if key.trim().is_empty() {
             return Err("OPENAI_API_KEY is empty. Open Settings and save your key.".to_string());
         }
@@ -4319,24 +4469,19 @@ async fn ai_chat(
         // No model name is fixed here: the newest chat model OpenAI lists for this key is used (set OPENAI_MODEL
         // in Settings to choose one). reasoning_effort "none" answers without reasoning tokens; models that do not
         // know it get the request again without it. temperature is left out (newer models refuse it).
-        let configured = get_env_var(&app, "OPENAI_MODEL");
+        let configured = get_env_var(app, "OPENAI_MODEL");
         let model = if is_plain_model_name(&configured) {
             configured.trim().to_string()
         } else {
-            latest_openai_model(&state.inner.http, key.trim()).await
+            latest_openai_model(http, key.trim()).await
         };
         let mut body = json!({
             "model": model,
             "reasoning_effort": "none",
-            "messages": [
-                { "role": "system", "content": "You are a helpful assistant. Reply concisely." },
-                { "role": "user", "content": user_msg }
-            ]
+            "messages": chat_messages(&system, &turns)
         });
 
-        let mut res = state
-            .inner
-            .http
+        let mut res = http
             .post("https://api.openai.com/v1/chat/completions")
             .bearer_auth(key.trim())
             .timeout(Duration::from_secs(60))
@@ -4350,9 +4495,7 @@ async fn ai_chat(
             if let Some(b) = body.as_object_mut() {
                 b.remove("reasoning_effort");
             }
-            res = state
-                .inner
-                .http
+            res = http
                 .post("https://api.openai.com/v1/chat/completions")
                 .bearer_auth(key.trim())
                 .timeout(Duration::from_secs(60))
@@ -4376,11 +4519,11 @@ async fn ai_chat(
         if text.trim().is_empty() {
             return Err("OpenAI returned an empty response.".to_string());
         }
-        return Ok(text);
+        return Ok(Answer { text, served: String::new() });
     }
 
     // Default: Gemini
-    let key = get_env_var(&app, "GEMINI_API_KEY");
+    let key = key_or(get_env_var(app, "GEMINI_API_KEY"));
     if key.trim().is_empty() {
         return Err("GEMINI_API_KEY is empty. Open Settings and save your key.".to_string());
     }
@@ -4388,7 +4531,7 @@ async fn ai_chat(
     // No version is fixed here: "gemini-flash-latest" is Google's own name for its newest Flash model (it moves with
     // every release, 2 weeks' notice before breaking changes); GEMINI_MODEL in Settings chooses another.
     // The key goes in a header, so it is never part of a URL or an error text.
-    let configured = get_env_var(&app, "GEMINI_MODEL");
+    let configured = get_env_var(app, "GEMINI_MODEL");
     let model = if is_plain_model_name(&configured) { configured.trim().to_string() } else { GEMINI_LATEST.to_string() };
     let url = format!(
         "https://generativelanguage.googleapis.com/v1beta/models/{}:generateContent",
@@ -4396,15 +4539,14 @@ async fn ai_chat(
     );
 
     let body = json!({
-        "contents": [{
-            "role": "user",
-            "parts": [{ "text": user_msg }]
-        }]
+        "systemInstruction": { "parts": [{ "text": system }] },
+        "contents": turns.iter().map(|t| json!({
+            "role": if t.role == "assistant" { "model" } else { "user" },
+            "parts": [{ "text": t.content }]
+        })).collect::<Vec<_>>()
     });
 
-    let res = state
-        .inner
-        .http
+    let res = http
         .post(url)
         .header("x-goog-api-key", key.trim())
         .timeout(Duration::from_secs(60))
@@ -4429,7 +4571,7 @@ async fn ai_chat(
         return Err("Gemini returned an empty response.".to_string());
     }
 
-    Ok(text)
+    Ok(Answer { text, served: String::new() })
 }
 
 // ---------------------------
@@ -4438,12 +4580,14 @@ async fn ai_chat(
 #[tauri::command]
 fn get_ai_config(app: AppHandle) -> AiConfig {
     AiConfig {
-        provider: get_env_var(&app, "AI_PROVIDER"),
+        provider: get_provider(&app),
         gemini_key: get_env_var(&app, "GEMINI_API_KEY"),
         openai_key: get_env_var(&app, "OPENAI_API_KEY"),
         ollabridge_cloud_key: get_env_var(&app, "OLLABRIDGE_CLOUD_KEY"),
         ollabridge_signed_in: !ollabridge_cloud_key(&app).is_empty(),
         ollabridge_model: get_env_var(&app, "OLLABRIDGE_MODEL"),
+        ollabridge_device_id: ollabridge_pair_value("device_id"),
+        ollabridge_local_url: ollabridge_local_base(&app).unwrap_or_default(),
     }
 }
 
@@ -5025,11 +5169,7 @@ fn build_python_script_command(
         }
     }
 
-    let provider = {
-        let p = get_env_var(app, "AI_PROVIDER");
-        if p.is_empty() { "gemini".to_string() } else { p }
-    };
-    env.insert("AI_PROVIDER".to_string(), Value::String(provider));
+    env.insert("AI_PROVIDER".to_string(), Value::String(get_provider(app)));
     env.insert("GEMINI_API_KEY".to_string(), Value::String(get_env_var(app, "GEMINI_API_KEY")));
     env.insert("OPENAI_API_KEY".to_string(), Value::String(get_env_var(app, "OPENAI_API_KEY")));
     env.insert(
@@ -5203,6 +5343,7 @@ fn premium_route_allowed(method: &str, path: &str) -> bool {
         // Model Store: search and download models tagged bot-mmorpg-ai on Hugging Face.
         ("POST", ["store", "search"]) | ("POST", ["store", "download"]) | ("GET", ["store", "installed"]) => true,
         ("POST", ["store", "details"]) | ("POST", ["store", "try"]) => true,
+        ("POST", ["store", "list"]) | ("POST", ["store", "cover"]) => true, // the online game list and its covers
         // AutoTeach AI Teacher settings: non-secret preferences, local model discovery.
         ("GET", ["teacher", "settings"]) | ("POST", ["teacher", "settings"]) | ("POST", ["teacher", "local", "models"]) => true,
         // ▶ Play for downloaded runnable packages: free offline games only, Stop always allowed.
@@ -7586,7 +7727,9 @@ fn main() {
             get_ai_config,
             save_configuration,
             ollabridge_pair,
+            ollabridge_unpair,
             ollabridge_models,
+            ai_test,
             save_ollabridge_model,
             ai_chat,
             start_recording,
@@ -7644,6 +7787,44 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ollabridge_is_the_default_until_someone_chooses() {
+        assert_eq!(chosen_provider("", false), "ollabridge_cloud");
+        assert_eq!(chosen_provider("gemini", false), "ollabridge_cloud"); // written by older versions, never chosen
+        assert_eq!(chosen_provider("gemini", true), "gemini");
+        assert_eq!(chosen_provider(" OllaBridge ", false), "ollabridge");
+        assert_eq!(chosen_provider("openai", false), "openai");
+    }
+
+    #[test]
+    fn ollabridge_models_have_names_people_understand() {
+        let m = bridge_model(&json!({"id": "grok-best", "display_name": "Grok Best", "x_source": "route_alias",
+            "x_available": true, "x_candidate_count": 1})).unwrap();
+        assert_eq!((m.name.as_str(), m.note.as_str(), m.available), ("Grok Best", "Cloud route · single provider", true));
+        let plain = bridge_model(&json!({"id": "qwen2.5:1.5b"})).unwrap();
+        assert_eq!((plain.name.as_str(), plain.note.as_str(), plain.available), ("qwen2.5:1.5b", "", true));
+        assert!(bridge_model(&json!({"id": "bad name\n"})).is_none());
+    }
+
+    #[test]
+    fn the_chat_remembers_the_last_turns_in_order() {
+        let t = |role: &str, content: &str| ChatTurn { role: role.into(), content: content.into() };
+        let mut old: Vec<ChatTurn> = Vec::new();
+        for n in 0..10 {
+            old.push(t("user", &format!("q{}", n)));
+            old.push(t("assistant", &format!("a{}", n)));
+        }
+        let turns = chat_turns(old, " next ");
+        assert_eq!((turns.len(), turns[0].content.as_str(), turns[12].content.as_str()), (13, "q4", "next"));
+        // A question without an answer (an error) is replaced; strange roles and a leading answer are left out.
+        let turns = chat_turns(vec![t("assistant", "hi"), t("system", "x"), t("user", "lost"), t("user", "")], "again");
+        assert_eq!((turns.len(), turns[0].role.as_str(), turns[0].content.as_str()), (1, "user", "again"));
+        let sent = chat_messages(&chat_system(Some("Flare\n")), &turns);
+        assert!(sent[0]["content"].as_str().unwrap().ends_with("chosen game is: Flare."));
+        assert_eq!((sent.len(), sent[1]["content"].as_str()), (2, Some("again")));
+        assert!(!chat_system(None).contains("chosen game"));
+    }
 
     #[test]
     fn ollabridge_model_names_allow_ollama_tags() {
@@ -7757,6 +7938,9 @@ mod tests {
         assert!(premium_route_allowed("GET", "/premium/label/gta_run1/frame/seg-0004/12"));
         assert!(premium_route_allowed("POST", "/premium/store/search"));
         assert!(premium_route_allowed("POST", "/premium/store/download"));
+        assert!(premium_route_allowed("POST", "/premium/store/list"));
+        assert!(premium_route_allowed("POST", "/premium/store/cover"));
+        assert!(!premium_route_allowed("GET", "/premium/store/cover"));
         assert!(premium_route_allowed("GET", "/premium/play/packages"));
         assert!(premium_route_allowed("GET", "/premium/play/status"));
         assert!(premium_route_allowed("POST", "/premium/play/start"));
@@ -8032,6 +8216,8 @@ mod tests {
             ollabridge_cloud_key: "".to_string(),
             ollabridge_signed_in: false,
             ollabridge_model: "".to_string(),
+            ollabridge_device_id: "".to_string(),
+            ollabridge_local_url: "".to_string(),
         };
         let json = serde_json::to_string(&config).unwrap();
         assert!(json.contains("gemini"));

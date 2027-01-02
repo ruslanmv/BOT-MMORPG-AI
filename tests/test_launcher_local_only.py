@@ -293,13 +293,12 @@ def test_ollabridge_local_and_cloud_in_the_chat(monkeypatch, tmp_path):
     rust = (ROOT / "src-tauri" / "src" / "main.rs").read_text(encoding="utf-8")
     assert '"ollabridge" => "ollabridge"' in rust and "fn is_loopback_url" in rust
     for page in (
-        ROOT / "tauri-ui" / "index.html",
+        ROOT / "tauri-ui" / "js" / "aiprovider.js",
         ROOT / "launcher" / "web" / "main.html",
     ):
-        html = page.read_text(encoding="utf-8")
-        assert html.index('value="ollabridge"') < html.index(
-            'value="gemini"'
-        )  # suggested first
+        cards = page.read_text(encoding="utf-8")
+        cards = cards[cards.index("CARDS = [") if page.suffix == ".js" else 0 :]
+        assert cards.index('"ollabridge"') < cards.index('"gemini"')  # suggested first
 
 
 def test_ollabridge_cloud_is_set_up_with_a_pairing_code_not_a_key(
@@ -352,16 +351,18 @@ def test_ollabridge_cloud_is_set_up_with_a_pairing_code_not_a_key(
         m._ollabridge_cloud_key() == "tok-1"
     )  # the chat's OllaBridge Cloud now works without a key
     for page in (
-        ROOT / "tauri-ui" / "index.html",
+        ROOT / "tauri-ui" / "js" / "aiprovider.js",
         ROOT / "launcher" / "web" / "main.html",
     ):
         assert "app.ollabridge.com" in page.read_text(encoding="utf-8")
     html = (ROOT / "tauri-ui" / "index.html").read_text(encoding="utf-8")
-    js = (ROOT / "tauri-ui" / "main.js").read_text(encoding="utf-8")
-    assert 'id="settings-pair-code"' in html and 'invoke("ollabridge_pair"' in js
+    js = (ROOT / "tauri-ui" / "js" / "aiprovider.js").read_text(encoding="utf-8")
+    assert 'id="ap-root"' in html and 'src="./js/aiprovider.js"' in html
+    assert 'id: "settings-pair-code"' in js and 'call("ollabridge_pair"' in js
+    box = js.split("function bridgeBox()", 1)[1].split("function moreBox", 1)[0]
     assert (
-        'p === "ollabridge" || p === "ollabridge_cloud" ? "none"' in js
-    )  # no API key box for OllaBridge
+        "API key" not in box.split("function keyBox", 1)[0]
+    )  # no key box for OllaBridge
     rust = (ROOT / "src-tauri" / "src" / "main.rs").read_text(encoding="utf-8")
     assert (
         "async fn ollabridge_pair(" in rust
@@ -373,18 +374,19 @@ def test_ollabridge_cloud_is_set_up_with_a_pairing_code_not_a_key(
 def test_after_pairing_the_player_can_choose_an_ollabridge_model():
     """Owner 2026-12-26: once paired, fetch the models so a special model can be chosen (Automatic stays default)."""
     html = (ROOT / "tauri-ui" / "index.html").read_text(encoding="utf-8")
-    js = (ROOT / "tauri-ui" / "main.js").read_text(encoding="utf-8")
+    js = (ROOT / "tauri-ui" / "js" / "aiprovider.js").read_text(encoding="utf-8")
     rust = (ROOT / "src-tauri" / "src" / "main.rs").read_text(encoding="utf-8")
     assert (
-        'id="settings-ob-model"' in html
-        and "Automatic (the first model OllaBridge lists)" in html
+        'id: "settings-ob-model"' in js
+        and "Automatic (best for most people)" in js
+        and 'id="ap-root"' in html
     )
     assert (
-        'invoke("ollabridge_models", { provider })' in js
-        and 'invoke("save_ollabridge_model", { model })' in js
+        'call("ollabridge_models", { provider: p' in js
+        and 'call("save_ollabridge_model", { model: st.model })' in js
     )
     assert (
-        'p === "ollabridge_cloud" && config.ollabridge_signed_in' in js
+        "if (!online || paired()) box.append(modelRow(), testRow())" in js
     )  # Cloud: the list appears once paired
     for name in (
         "async fn ollabridge_models(",
@@ -394,3 +396,41 @@ def test_after_pairing_the_player_can_choose_an_ollabridge_model():
     ):
         assert name in rust
     assert '"OLLABRIDGE_MODEL"' in rust and "fn is_ollabridge_model_name" in rust
+
+
+def test_ollabridge_is_the_default_ai_and_a_real_gemini_choice_is_kept(monkeypatch):
+    """Owner 2027-01-01. Older versions wrote "gemini" into every new settings file, also when nobody chose it."""
+    start = LAUNCHER.index("def _chosen_provider")
+    ns = {"os": __import__("os")}
+    exec(LAUNCHER[start : LAUNCHER.index("\n\n\n", start)], ns)  # noqa: S102 - our own source file
+    for saved, key, want in (
+        ("", "", "ollabridge_cloud"),
+        ("gemini", "", "ollabridge_cloud"),
+        ("gemini", "made-up", "gemini"),
+        ("ollabridge", "", "ollabridge"),
+        ("openai", "", "openai"),
+    ):
+        monkeypatch.setenv("AI_PROVIDER", saved)
+        monkeypatch.setenv("GEMINI_API_KEY", key)
+        assert ns["_chosen_provider"]() == want
+    rust = (ROOT / "src-tauri" / "src" / "main.rs").read_text(encoding="utf-8")
+    assert "fn chosen_provider" in rust and 'AI_PROVIDER=\\"ollabridge_cloud\\"' in rust
+    for command in ("ollabridge_unpair,", "ai_test,"):
+        assert command in rust.split("generate_handler!", 1)[1]
+
+
+def test_ai_settings_start_with_default_values():
+    """Owner 2027-01-01: for teenagers. No empty technical field, one Save button, the token never on the page."""
+    ui = ROOT / "tauri-ui"
+    provider = (ui / "js" / "aiprovider.js").read_text(encoding="utf-8")
+    teacher = (ui / "js" / "teacher-settings.js").read_text(encoding="utf-8")
+    html = (ui / "index.html").read_text(encoding="utf-8")
+    for js in (provider, teacher):
+        assert 'LOCAL_URL = "http://localhost:11435/v1"' in js
+        assert "innerHTML" not in js and "device_token" not in js
+        assert "BOTMMO_" not in js  # no system variable names for players
+    assert (
+        "Save preferences" not in teacher
+        and html.count('onclick="saveSettings()"') == 1
+    )
+    assert "await teacher.save()" in provider and "save, changed:" in teacher

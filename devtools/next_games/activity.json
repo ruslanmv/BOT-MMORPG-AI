@@ -344,6 +344,96 @@
    "game_id": "google-research-football",
    "event": "done",
    "text": "Neural network player passed its final: 19/20 vs easy, +33 goals vs medium"
+  },
+  {
+   "time": "2026-12-31T07:53Z",
+   "game_id": "crafter",
+   "event": "start",
+   "text": "Learn to find trees and craft a pickaxe in local worlds"
+  },
+  {
+   "time": "2026-12-31T08:11Z",
+   "game_id": "crafter",
+   "event": "done",
+   "text": "Local hybrid crafted a wooden pickaxe on 40/40 reserved worlds vs 22/40 blind. Awaiting review."
+  },
+  {
+   "time": "2026-12-31T08:53Z",
+   "game_id": "crafter",
+   "event": "start",
+   "text": "Package the verified player for the public Game Library"
+  },
+  {
+   "time": "2026-12-31T08:59Z",
+   "game_id": "crafter",
+   "event": "done",
+   "text": "Published the pickaxe player and both tutorials on Hugging Face. Verified the public download on two demo worlds."
+  },
+  {
+   "time": "2026-12-31T09:18Z",
+   "game_id": "crafter",
+   "event": "start",
+   "text": "Learn actions from the existing offline teacher and compare on separate practice worlds."
+  },
+  {
+   "time": "2026-12-31T09:39Z",
+   "game_id": "crafter",
+   "event": "done",
+   "text": "Action model passed 19 of 20 practice worlds. Tested Play, Stop and restart in a local preview."
+  },
+  {
+   "time": "2026-12-31T09:39Z",
+   "game_id": "minigrid",
+   "event": "start",
+   "text": "Check the shared action trainer on MiniGrid DoorKey."
+  },
+  {
+   "time": "2026-12-31T09:39Z",
+   "game_id": "minigrid",
+   "event": "done",
+   "text": "Private DoorKey practice passed on both room sizes with full map observations."
+  },
+  {
+   "time": "2026-12-31T10:08Z",
+   "game_id": "crafter",
+   "event": "start",
+   "text": "Neural action student from offline demonstrations"
+  },
+  {
+   "time": "2026-12-31T10:08Z",
+   "game_id": "minigrid",
+   "event": "start",
+   "text": "Neural DoorKey student and offline Play preview"
+  },
+  {
+   "time": "2026-12-31T10:23Z",
+   "game_id": "crafter",
+   "event": "done",
+   "text": "Teacher-free neural factory and local preview code tested. Training pending plan approval."
+  },
+  {
+   "time": "2026-12-31T10:23Z",
+   "game_id": "minigrid",
+   "event": "done",
+   "text": "DoorKey neural training path and preview code tested. No new game score yet."
+  },
+  {
+   "time": "2027-01-01T22:19Z",
+   "game_id": "speed-dreams",
+   "event": "start",
+   "text": "port the TORCS driver, then practice"
+  },
+  {
+   "time": "2027-01-02T00:32Z",
+   "game_id": "speed-dreams",
+   "event": "done",
+   "text": "driver v1 passed its final: 26 of 26 finished, 5 of 6 game tracks, 20 of 20 new roads"
+  },
+  {
+   "time": "2027-01-02T06:38Z",
+   "game_id": "speed-dreams",
+   "event": "done",
+   "text": "Passed its final test and published as a download, Linux only"
   }
  ]
 }

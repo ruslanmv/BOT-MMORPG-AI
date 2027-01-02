@@ -1,0 +1,45 @@
+{
+ "crafter": {
+  "plan_sha256": "3b2f62d1b5c4132e2f1cab639ad7cb54f0b31c02fdb6c15167b14449959a6c6e",
+  "sources": {
+   "devtools/crafter/evaluate.py": "aae4e9387cbc7b79c109e0462b1a5db775e4945b42b625b1ff015254638d660b",
+   "devtools/crafter/lessons.py": "8206834bb082ddbec82120a13ea0254621556b3e956efaf82843dbf261ab9b46",
+   "devtools/play/lessons.py": "6c99ecefde8ed2b0c0e2025f20ee5942148090e9f3f462bfb820723d4ed3efae",
+   "devtools/play/neural_fit.py": "651450a683ff27352af9f7301bbbe878bcf9d79a80d4359d29b49fb51d349300",
+   "devtools/play/neural_students.py": "65adc126f208f572d770619b51eec970388f7b30bdcb5668a22ff568c0c68dac",
+   "src/bot_mmorpg/plugins/ai_training/dataset.py": "79d4f22281d8cdeb06767195fabb881175a3932b7cc210f099e6e337778dd675",
+   "src/bot_mmorpg/plugins/gameplay/crafter_observation.py": "32537c2b5a5c8a941873936a220b3ea23239b294491060d0045ab5b9428ddef3",
+   "src/bot_mmorpg/plugins/gameplay/crafter_policy.py": "ab378d144eb2aa980711132af7c979c5b914785cbad95b31cd3295cf9af4db4a",
+   "src/bot_mmorpg/plugins/gameplay/neural_player.py": "eb2d6cd8c72e3aae314080cfa5f16501c1cbcee90368ff439f7528384a9f25d9",
+   "src/bot_mmorpg/plugins/gameplay/neural_ranker.py": "7e346d53ad3a717e8d7f96aed2da919804e5cab9d5f003666312d8cbfdaba73d"
+  },
+  "training_sha256": "c22ba96b411654af84ff84d317541d658274d3941adcf4cc9ca730869f4b4537",
+  "versions": {
+   "crafter": "1.8.3",
+   "numpy": "1.26.4",
+   "opensimplex": "0.4.5.1",
+   "pillow": "13.0.0"
+  },
+  "weights_sha256": "05fef44ffc3104661f6c955ad85807d24bef9eaed88d40d41c48fccfd311decd"
+ },
+ "minigrid": {
+  "plan_sha256": "3b2f62d1b5c4132e2f1cab639ad7cb54f0b31c02fdb6c15167b14449959a6c6e",
+  "sources": {
+   "devtools/minigrid/doorkey.py": "a481a16d8842adfa94deec58eb4657ab6764623098bee8615eed0b807ab39b9c",
+   "devtools/minigrid/pilot.py": "acf72cfc13de353ece0050992b9baebfd26c62733161c37c5ad19820cd606ac0",
+   "devtools/play/lessons.py": "6c99ecefde8ed2b0c0e2025f20ee5942148090e9f3f462bfb820723d4ed3efae",
+   "devtools/play/neural_fit.py": "651450a683ff27352af9f7301bbbe878bcf9d79a80d4359d29b49fb51d349300",
+   "devtools/play/neural_students.py": "65adc126f208f572d770619b51eec970388f7b30bdcb5668a22ff568c0c68dac",
+   "src/bot_mmorpg/plugins/gameplay/doorkey_observation.py": "03eed354d42ff5c783eecce3fa04c9ff178c6e596a045314cb29de32716a9560",
+   "src/bot_mmorpg/plugins/gameplay/neural_player.py": "eb2d6cd8c72e3aae314080cfa5f16501c1cbcee90368ff439f7528384a9f25d9",
+   "src/bot_mmorpg/plugins/gameplay/neural_ranker.py": "7e346d53ad3a717e8d7f96aed2da919804e5cab9d5f003666312d8cbfdaba73d"
+  },
+  "training_sha256": "db50933ca20a23e57c8b9fc86fb0b5e3452a2b86b0a77611f22a8cb557cecedd",
+  "versions": {
+   "gymnasium": "0.29.1",
+   "minigrid": "2.3.1",
+   "numpy": "1.26.4"
+  },
+  "weights_sha256": "74b5de4dca73819f03c7babaabeb8acf6fe83c528ec9b6eb74a6e3cdbf055403"
+ }
+}

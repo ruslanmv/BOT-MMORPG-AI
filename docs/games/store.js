@@ -42,6 +42,7 @@
     // Some experiments publish one narrated clip as both evidence and tutorial.
     if (g.tutorial) gallery.main = gallery.main.filter(m =>
       m.kind !== "gameplay" || m.src !== url(g.tutorial.video));
+    if (g.tutorial) gallery.extra = gallery.extra.filter(m => m.src !== url(g.tutorial.video));
     return gallery;
   }
   var LONG = 60;  // facts longer than this move to "AI performance & testing"
@@ -88,12 +89,19 @@
     playButton.onclick = () => { video.muted = false; mutedPreview = false; playClip(); };
     video.addEventListener("playing", () => { playButton.hidden = !mutedPreview; });
     video.addEventListener("volumechange", () => { if (!video.muted) { mutedPreview = false; playButton.hidden = true; } });
-    var track = el("track", {kind: "captions", srclang: "en", label: "English", src: t ? url(t.captions_vtt) : null});
-    // captions belong to the video that has them (tutorial, or an extra video with its own file): shown only while it plays
-    if (t || gal.extra.some(function (m) { return m.cc; })) video.appendChild(track);
-    function captions(on) { for (var i = 0; i < video.textTracks.length; i++) video.textTracks[i].mode = on ? "showing" : "disabled"; }
-    video.addEventListener("loadedmetadata", function () { captions(!!(cur && cur.cc)); });
-    var cur = null;
+    // Chromium can retain the old cues when only a track's src changes.
+    // Use a fresh track per clip and remove it entirely for silent gameplay.
+    function captions(src) {
+      const old = video.querySelector("track");
+      if (old) {
+        old.track.mode = "disabled";  // else its last line stays on the picture
+        old.remove();
+      }
+      if (!src) return;
+      var track = el("track", {kind: "captions", srclang: "en", label: "English", src: src});
+      video.appendChild(track);
+      track.track.mode = "showing";
+    }
     var shot = el("img", {"class": "store-shot", alt: g.title + " screenshot", hidden: "", tabindex: "0", role: "button",
                           "aria-label": "Open the screenshot full screen", title: "Full screen"});
     function full() { if (shot.requestFullscreen) shot.requestFullscreen().catch(function () {}); }
@@ -125,12 +133,11 @@
       if (current !== m.src) {
         current = m.src;
         failure.hidden = true;
-        video.poster = g.cover || m.poster;
+        video.classList.toggle("vertical", m.kind === "short");
+        video.poster = m.poster || g.cover;
         history.replaceState(null, "", watchURL(g, m.kind));
         video.src = m.src;
-        cur = m;
-        if (m.cc && track.getAttribute("src") !== m.cc) track.setAttribute("src", m.cc);
-        captions(!!m.cc);
+        captions(m.cc);
         if (times[m.src]) {
           var back = times[m.src];
           video.addEventListener("loadedmetadata", function once() { video.removeEventListener("loadedmetadata", once); video.currentTime = back; });
@@ -196,12 +203,16 @@
       gal.extra.length ? el("p", {"class": "fine", text: "More videos: test clips and captures from the honest tests."}) : null,
       gal.extra.length ? clips : null,
       el("div", {"class": "tags"}, g.tags.map(function (x) { return el("span", {text: x}); })),
-      fine
+      fine,
+      // who plays in each narrated video: a watching model, a program with rules or an AI
+      ...Array.from(new Set([t && t.disclosure].concat(gal.main.map(m => m.disclosure)).filter(Boolean)), text => el("p", {"class": "fine", text: text}))
     ]);
     var sys = fold(screen, "System requirements", [req]);
 
+    const download = window.BotGallery.playerZip(g);
     const actions = el("div", {class: "watch-actions"}, [
-      g.links.ai ? el("a", {class: "btn btn-primary", href: g.links.ai, rel: "noopener", text: "Get the AI"}) : null,  // an experiment has no AI to download
+      download ? el("a", {class: "btn btn-primary", href: download, rel: "noopener", text: "Download player ZIP"}) : null,
+      g.links.ai ? el("a", {class: download ? "btn btn-secondary" : "btn btn-primary", href: g.links.ai, rel: "noopener", text: download ? "Model card" : "Get the AI"}) : null,  // an experiment has no AI to download
       el("a", {class: "btn btn-secondary", href: g.links.game, rel: "noopener", text: "Get the game"}),
       shareButton()
     ]);
@@ -327,10 +338,12 @@
     const t = g.tutorial;
     const label = t ? "Tutorial · " + t.duration : "Gameplay";
     const acts = [];
-    if (t && mediaOf(g).main.some(m => m.kind === "gameplay")) {
+    const download = window.BotGallery.playerZip(g);
+    if (download) acts.push(el("a", {href: download, text: "Download ZIP"}));
+    else if (t && mediaOf(g).main.some(m => m.kind === "gameplay")) {
       acts.push(el("a", {href: watchURL(g, "gameplay"), text: "Gameplay"}));
     }
-    if (g.links.ai) acts.push(el("a", {href: g.links.ai, text: "Get the AI ↗"}));
+    if (g.links.ai) acts.push(el("a", {href: g.links.ai, text: download ? "Model card ↗" : "Get the AI ↗"}));
     const item = el("article", {class: "game", "data-store": g.id, "data-genre": g.genre || "other"}, [
       el("a", {class: "tile", href: watchURL(g)}, [
         el("div", {class: "cover"}, [img, el("span", {text: "▶  " + label})]),
@@ -342,7 +355,7 @@
     const clip = mediaOf(g).main.find(m => m.kind === "gameplay") || mediaOf(g).main.find(m => !m.img);
     if (clip) hoverPreview(item.querySelector(".cover"), clip.src);
     if (t) item.dataset.tutorial = "";
-    if (runnable.has(g.id) && (g.kind !== "experiment" || g.plays)) {
+    if (download || (!g.standalone && runnable.has(g.id) && (g.kind !== "experiment" || g.plays))) {
       item.dataset.play = "";
       item.querySelector(".cover").append(el("span", {class: "plays", text: "AI plays"}));
     }
@@ -493,7 +506,7 @@
   const data = window.gameCatalogRequest || fetch("games/catalog.json").then(r => r.json());
   data.then(result => {
     catalog = result;
-    listed = catalog.games.filter(g => g.listed !== false || runnable.has(g.id) ||
+    listed = catalog.games.filter(g => g.standalone ? window.BotGallery.playerZip(g) : g.listed !== false || runnable.has(g.id) ||
       (roadmap && document.querySelector('a[href="games.html?watch=' + CSS.escape(g.id) + '"]')));
     if (!roadmap && !new URLSearchParams(location.search).has("watch") && !location.hash.startsWith("#game=")) browse();
     else route(false, fromThisSite());

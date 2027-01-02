@@ -5,9 +5,21 @@ import unittest
 from urllib.parse import urlparse
 
 import plan_100
+import rights
 
 
 class ScoutTests(unittest.TestCase):
+    def test_foobillard_pilot_stays_private_even_with_open_code(self):
+        for title in ("FooBillard++", "foobillard", "foobillardplus"):
+            with self.subTest(title=title):
+                rule = rights.rights_for({"title": title, "licence": "open"})
+                self.assertEqual(rule["category"], "research_only")
+                self.assertEqual(rule["model_distribution"], "pending_review")
+                self.assertFalse(rule["public_screenshots"])
+                self.assertFalse(rule["commercial_promotion"])
+                for item in ("model", "video", "screenshots", "store_page"):
+                    self.assertFalse(rights.may_publish(rule, item))
+
     def test_generated_pages_follow_plan(self):
         rows = plan_100.build()
         self.assertEqual(len({row["title"] for row in rows}), 100)
