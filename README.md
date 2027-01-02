@@ -12,6 +12,7 @@
 [![Python](https://img.shields.io/badge/python-3.9%2B-blue.svg)](https://www.python.org/downloads/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.0%2B-ee4c2c.svg)](https://pytorch.org/)
 [![Code style: black](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/psf/black)
+[![Downloads](https://img.shields.io/github/downloads/ruslanmv/BOT-MMORPG-AI/total?label=downloads&color=brightgreen)](https://github.com/ruslanmv/BOT-MMORPG-AI/releases)
 
 [🎮 Gamer Guide](GAMER_GUIDE.md) • [Features](#-why-gamers-love-bot-mmorpg-ai) • [Quick Start](#-quick-start-for-gamers) • [See It In Action](#-see-it-in-action) • [Setup Guide](USAGE.md) • [Support](#-community--support)
 

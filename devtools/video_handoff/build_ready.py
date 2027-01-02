@@ -64,7 +64,7 @@ def approved_models() -> list[dict]:
     except (OSError, ValueError) as e:
         # Never overwrite the saved handoff with an incomplete list.
         raise RuntimeError("Could not read the approved models") from e
-    cat = json.loads((REPO / "docs" / "games" / "catalog.json").read_text())
+    cat = json.loads((REPO / "docs" / "games" / "catalog.json").read_text(encoding="utf-8"))
     by_repo = {
         g.get("repo"): g
         for g in (cat.get("games", cat) if isinstance(cat, dict) else cat)
@@ -116,7 +116,7 @@ def pc_captures() -> list[dict]:
             c = json.loads(
                 Path(
                     hf_hub_download(HANDOFF_DATASET, f, repo_type="dataset")
-                ).read_text()
+                ).read_text(encoding="utf-8")
             )
         except Exception:  # noqa: BLE001
             continue
@@ -128,7 +128,7 @@ def pc_captures() -> list[dict]:
 
 
 def build() -> dict:
-    tasks = json.loads((REPO / "devtools" / "bot_arena" / "tasks.json").read_text())[
+    tasks = json.loads((REPO / "devtools" / "bot_arena" / "tasks.json").read_text(encoding="utf-8"))[
         "tasks"
     ]
     ready, not_ready = [], []

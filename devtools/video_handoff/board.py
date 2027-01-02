@@ -188,7 +188,7 @@ def main():
     args = parser.parse_args()
     if bool(args.review) != bool(args.video):
         parser.error("Use --review and --video together")
-    review = json.loads(args.review.read_text()) if args.review else None
+    review = json.loads(args.review.read_text(encoding="utf-8")) if args.review else None
     if args.review and not isinstance(review, dict):
         parser.error("Expected one JSON review object")
     games = game_report(review=review, video=args.video)

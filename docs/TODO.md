@@ -19,7 +19,11 @@ the real app and checks it.
 - [x] The installed app records, trains, checks and plays by itself (`selftest`: 119 s on the clean Windows machine; the
   AI reached 72 %, 85 % and 108 % of the example player in the three jobs, the rule is 50 %), closes cleanly and
   uninstalls. Runs on every merge.
-- [ ] Install over an older version on a real gaming PC: models, recordings and settings are still there. **PC**
+- [ ] An update runs the new version's code. Found 2027-01-02: it did not. Our own Python code lies inside the
+  unpacked Python, and an update never replaced that, so updated players kept the older code (new installs were fine).
+  "Repair Runtime" had the same mistake and still said OK. Fixed; ticked when the CI job "Test Update over the last
+  release" is green. It installs the last public version, adds a player's files, and updates. **AI**
+- [ ] The same on a real gaming PC, with a player's real models, recordings, settings and GPU PyTorch. **PC**
 - [x] The version is the same in the installer and in `/health` (checked in every build).
 - [ ] Code signing, so Windows SmartScreen does not warn. Costs money, so it is the owner's decision. **owner**
 
@@ -29,7 +33,8 @@ See `docs/mmorpg-production-review.md` for what was wrong and what changed.
 - [x] Training runs in its own process with an approved plan, can be stopped and stops early when it no longer improves.
 - [x] The check is honest: moments from a separate part of the play, against a player who never looks at the picture.
 - [x] Self-test passes on two new recordings (seeds 11 and 12, 2026-12-25).
-- [ ] Real Windows round trip: keys sent by the app arrive and are read back (Windows-only test in CI). **AI**
+- [x] Real Windows round trip: keys sent by the app arrive and are read back (`test_windows_reads_every_key_and_tells_ours_from_yours`,
+  on GitHub's Windows machines since 2026-12-25).
 - [ ] A real MMORPG on a real Windows PC: 10 minutes of the owner's play, train, ▶ Play for 5 minutes. **PC + owner**
 - [ ] Longer goals (a whole quest): the first milestone failed twice in Flare (0/10); needs memory of the quest step. **AI**
   Plan (2026-12-26): a third-person practice world in Luanti, then memory, then Veloren:

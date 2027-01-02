@@ -251,4 +251,4 @@ def page(doc: dict, sections: list, docs: Path) -> str:
 <span>▶ &nbsp; Watch tutorial &nbsp; · &nbsp; 2:16</span></div></a></section>
 {"".join(shelves)}</div>"""
     return shell("Game Roadmap", "The free games our AI plays, learns and gets tested in: available now, in development and coming next.", main,
-                 '<script src="games/gallery.js" defer></script>\n<script src="games/store.js" defer></script>\n', file="roadmap.html")  # fmt: skip
+                 '<script src="games/gallery.js" defer></script>\n<script src="games/recommend.js" defer></script>\n<script src="games/store.js" defer></script>\n', file="roadmap.html")  # fmt: skip

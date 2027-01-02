@@ -558,3 +558,33 @@ def test_switching_videos_clears_the_old_subtitle_first():
     js = (ROOT / "docs" / "games" / "store.js").read_text(encoding="utf-8")
     off, gone = js.index('old.track.mode = "disabled"'), js.index("old.remove()")
     assert off < gone  # removed while showing, its last line stays on the picture
+
+
+def test_library_opens_with_the_tutorials_and_the_owner_s_order():
+    """Owner, 2027-01-02: Tutorials, How to, AI plays, All games."""
+    page = (ROOT / "docs" / "games.html").read_text(encoding="utf-8")
+    chips = re.findall(
+        r'<button class="chip" data-f="([a-z-]+)" aria-pressed="(\w+)"', page
+    )
+    assert [c for c, _ in chips][:4] == ["tutorial", "howto", "play", "all"]
+    assert [c for c, pressed in chips if pressed == "true"] == ["tutorial"]
+
+
+def test_no_page_ever_says_video_unavailable():
+    """Owner, 2027-01-02: an old script in the browser met a new page and said so on the home page's own video."""
+    docs = ROOT / "docs"
+    for f in [*docs.glob("*.html"), *docs.glob("games/*.js"), docs / "site.js"]:
+        assert "Video unavailable" not in f.read_text(encoding="utf-8"), f
+    js = (docs / "games" / "store.js").read_text(encoding="utf-8")
+    assert 'cache: "reload"' in js and 'location.replace("games.html#library")' in js
+
+
+def test_every_finished_public_starcraft_video_is_on_its_page():
+    games = json.loads(
+        (ROOT / "docs" / "games" / "catalog.json").read_text(encoding="utf-8")
+    )["games"]
+    sc2 = next(g for g in games if g["id"] == "starcraft2-bot")
+    extra = [m for m in sc2["media"] if m["kind"].startswith("episode-")]
+    assert [m["kind"] for m in extra] == ["episode-terran", "episode-zerg"]
+    for m in extra:
+        assert "AI-generated voice" in m["disclosure"] and m["captions"] and m["sha256"]
