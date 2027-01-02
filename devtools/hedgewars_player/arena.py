@@ -39,11 +39,11 @@ def pace():  # the small helper that gives the game's own player its real time t
     return so
 
 
-def game(seed, level=1, mode="simple", net=None, explore=0.0, hogs=4, name="", display=None, timeout=600):
+def game(seed, level=1, mode="simple", net=None, explore=0.0, hogs=4, walk=True, name="", display=None, timeout=600):
     """One whole game on the island that grows from ``seed``. Sides and the order of play change with the seed."""
     ours = seed % 2
     text = (HERE / "agent.lua").read_text()
-    for k, v in {"OURS": ours, "MODE": mode, "EXPLORE": explore, "LEVEL": level, "HOGS": hogs, "NET": lua(net), "LUCK": seed * 7919 + 13,
+    for k, v in {"OURS": ours, "MODE": mode, "EXPLORE": explore, "LEVEL": level, "HOGS": hogs, "WALK": str(walk).lower(), "NET": lua(net), "LUCK": seed * 7919 + 13,
                  "SEED": f"botmmo-{name}{seed}", "MAP": "", "THEME": THEMES[seed // 2 % len(THEMES)], "MAPGEN": "mgRandom"}.items():  # fmt: skip
         text = text.replace(f"@{k}@", str(v))
     with tempfile.TemporaryDirectory(prefix="hw-") as tmp:
@@ -85,6 +85,7 @@ if __name__ == "__main__":
     a.add_argument("--mode", default="simple", choices=("random", "simple", "net"))
     a.add_argument("--net", help="weights as JSON")
     a.add_argument("--explore", type=float, default=0.0)
+    a.add_argument("--stay", action="store_true", help="never walk")
     a.add_argument("--workers", type=int, default=2)
     a.add_argument("--name", default="", help="family of islands: practice, check or final")
     a.add_argument("--out", required=True)
@@ -92,7 +93,7 @@ if __name__ == "__main__":
     net = json.loads(Path(o.net).read_text()) if o.net else None
     done = []
     with open(o.out, "a") as f:
-        for g in play(seeds(o.seeds), o.workers, level=o.level, mode=o.mode, net=net, explore=o.explore, name=o.name):
+        for g in play(seeds(o.seeds), o.workers, level=o.level, mode=o.mode, net=net, explore=o.explore, walk=not o.stay, name=o.name):
             f.write(json.dumps(g) + "\n")
             f.flush()
             done.append(g["result"])

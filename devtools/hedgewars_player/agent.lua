@@ -1,12 +1,12 @@
 -- BOT-MMORPG-AI: a Hedgewars player that imagines its shots, then lets a small network choose. Filled in by arena.py.
 -- It plays with the normal controls only: turn, aim up or down, hold fire.
 HedgewarsScriptLoad("/Scripts/Locale.lua")
-local OURS, MODE, EXPLORE, LEVEL, HOGS = @OURS@, "@MODE@", @EXPLORE@, @LEVEL@, @HOGS@
+local OURS, MODE, EXPLORE, LEVEL, HOGS, WALK = @OURS@, "@MODE@", @EXPLORE@, @LEVEL@, @HOGS@, @WALK@
 local NET = @NET@
 math.randomseed(@LUCK@)
 local GRAV, WIND = 0.0005, 0.0000025  -- per millisecond; measured in the game, the same for every shell
 local AMMO = {bazooka = amBazooka, grenade = amGrenade, mortar = amMortar}
-local hogs, plan, state, t0, turns, before, thought = {}, nil, "wait", 0, 0, nil, 0
+local hogs, plan, state, t0, turns, before, thought, walked = {}, nil, "wait", 0, 0, nil, 0, false
 
 local function say(s)  -- three copies with a check number: two threads write to this screen and mix lines
     local n = 0
@@ -54,45 +54,73 @@ end
 local function solid(x, y, r) return TestRectForObstacle(math.floor(x - r), math.floor(y - r), math.floor(x + r), math.floor(y + r), true) end
 local function box(x1, y1, x2, y2) return TestRectForObstacle(math.floor(x1), math.floor(y1), math.floor(x2), math.floor(y2), true) end
 
--- One imagined shot: where does it go off? Real laws of the game: gravity, wind, walls, and for the grenade bounces
--- that keep 80% of the speed (measured in the game).
-local function imagine(me, all, wind, c, fine)
-    local a = c.angle * math.pi / 2048
+-- One imagined flight with the real laws of the game: gravity, wind, walls. For a grenade: every bounce as the game does it
+-- (it keeps 80% of its speed; in a corner it turns round), and the place after 1, 2, 3, 4 and 5 seconds in one go.
+local function imagine(me, all, wind, c)
+    local a = math.floor(c.angle + 0.5) * math.pi / 2048
     local vx, vy = math.sin(a) * c.power * c.side, -math.cos(a) * c.power
     local grenade = c.weapon == "grenade"
-    local x, y, t, fuse = me.x, me.y, 0, grenade and c.fuse * 1000 or 1e9
+    local r, last = grenade and 5 or 4, grenade and (c.fuse or 5) * 1000 or 9000
+    local x, y, t, adv = me.x, me.y, 0, 1
     local w = c.weapon == "bazooka" and wind * WIND or 0
-    local away = false
-    while t < 9000 do
-        local dt = math.min(20, math.max(fine and 1 or 4, (fine or 5) / (math.abs(vx) + math.abs(vy) + 0.01)), fuse - t)
-        x = x + vx * dt; y = y + vy * dt + GRAV * dt * dt / 2
-        vx = vx + w * dt; vy = vy + GRAV * dt; t = t + dt
-        if y > LAND_HEIGHT or x < -400 or x > LAND_WIDTH + 400 then return nil end
-        if t >= fuse then return x, y, t, vx, vy end
-        away = away or math.abs(x - me.x) + math.abs(y - me.y) > 24
-        local hog
-        if away then
+    local at, close, until_ = {}, all, 0
+    local function hogs_at(px, py, rx, ry)
+        for i = 1, #close do
+            local h = close[i]
+            if (h.g ~= me.g or t > 400) and math.abs(h.x - px) < 9 + rx and math.abs(h.y - py) < 9 + ry then return true end
+        end
+        return false
+    end
+    while t < last do
+        if y > LAND_HEIGHT or x < -600 or x > LAND_WIDTH + 600 then break end
+        local gx, gy = math.floor(x), math.floor(y)
+        local m = 20
+        if t >= until_ then  -- which hedgehogs are near enough to matter in the next moments?
+            until_ = t + 40; close = {}
             for i = 1, #all do
                 local h = all[i]
-                if math.abs(h.x - x) < 13 and math.abs(h.y - y) < 14 then hog = h end
+                if math.abs(h.x - x) < 110 and math.abs(h.y - y) < 110 then close[#close + 1] = h end
             end
         end
-        if hog or solid(x, y, grenade and 5 or 3) then
-            if not grenade then return x, y, t, vx, vy end
-            local right, down = vx > 0 and 1 or -1, vy > 0 and 1 or -1
-            local wall = box(x + right * 5 - 1, y - 3, x + right * 5 + 1, y + 3)
-            local floor = box(x - 3, y + down * 5 - 1, x + 3, y + down * 5 + 1)
-            if hog then
-                if math.abs(hog.x - x) > math.abs(hog.y - y) then wall = true else floor = true end
+        if t > 30 and adv == 1 and not box(gx - m, gy - m, gx + m, gy + m) and not hogs_at(gx, gy, m, m) then  -- free air: one big step
+            local dt = math.max(1, math.min(40, math.floor((m - r - 2) / (math.max(math.abs(vx), math.abs(vy)) + 0.02)), 1000 - t % 1000))
+            x = x + vx * dt + w * dt * dt / 2; y = y + vy * dt + GRAV * dt * dt / 2
+            vx = vx + w * dt; vy = vy + GRAV * dt; t = t + dt
+        elseif not grenade then
+            x = x + vx; y = y + vy; vx = vx + w; vy = vy + GRAV; t = t + 1
+            gx, gy = math.floor(x), math.floor(y)
+            if box(gx - r + 1, gy - r + 1, gx + r - 1, gy + r - 1) or hogs_at(gx, gy, r, r) then return x, y, t end
+        else
+            local ox, oy = vx, vy
+            local down, right = vy < 0 and -1 or 1, vx < 0 and -1 or 1
+            local function floor(d) return box(gx - r + 1, gy + d * r, gx + r - 1, gy + d * r) or hogs_at(gx, gy + d * r, r - 1, 0) end
+            local function wall(d) return box(gx + d * r, gy - r + 1, gx + d * r, gy + r - 1) or hogs_at(gx + d * r, gy, 0, r - 1) end
+            local v, h, falling = 0, 0, true
+            if floor(down) then v = down; vx = vx * 0.8; vy = -vy * 0.8; falling = false
+            elseif adv == 1 and floor(-down) then v = -down; if down == -1 then falling = true end end
+            if wall(right) then h = right; vx = -vx * 0.8; vy = vy * 0.8
+            elseif adv == 1 and wall(-right) then h = -right end
+            if v ~= 0 and h ~= 0 and adv == 1 and (v == -1 or math.abs(ox) + math.abs(oy) > 0.2) then  -- a corner
+                vx = math.abs(oy * 0.64) * (ox < 0 and -1 or 1); vy = math.abs(ox * 0.8) * (oy < 0 and -1 or 1)
+                if v > 0 and h > 0 and ox >= 0 and oy >= 0 then vx = -math.abs(vx); vy = -math.abs(vy)
+                elseif v > 0 and h < 0 and (ox < 0 or oy < 0) then
+                    vy = (oy >= 0) and -math.abs(vy) or math.abs(vy); if oy >= 0 then vx = math.abs(vx) end
+                elseif v < 0 and h > 0 and ox >= 0 then vx = -math.abs(vx); vy = math.abs(vy)
+                elseif v < 0 and h < 0 and ox < 0 and oy < 0 then vx = math.abs(vx) end
+                falling = false; adv = 10
             end
-            if not wall and not floor then floor = true end
-            x = x - vx * dt; y = y - vy * dt
-            if floor then vx = vx * 0.8; vy = -vy * 0.8 end
-            if wall then vx = -vx * 0.8; vy = vy * 0.8 end
-            if floor and not wall and math.abs(vx) + math.abs(vy) < 0.04 then return x, y, fuse, 0, 0 end
+            if adv > 1 then adv = adv - 1 end
+            if falling then vy = vy + GRAV end
+            x = x + vx; y = y + vy; t = t + 1
+            if not falling and math.abs(vx) + math.abs(vy) < 0.05 then
+                for f = math.ceil(t / 1000), 5 do at[f] = {x, y} end
+                break
+            end
         end
+        if grenade and t % 1000 == 0 then at[t / 1000] = {x, y} end
     end
-    return nil
+    if not grenade then return nil end
+    return at
 end
 
 local function drop(x, y)  -- how far is the ground below this place? 300 = water or a deep pit
@@ -143,55 +171,94 @@ local function net(f)
     return a[1]
 end
 
-local function think(me)
-    local all, wind, good, tried = look(), GetWind(), {}, 0
-    local function try(c)
-        tried = tried + 1
-        if c.angle < 0 or c.angle > 1900 or c.power < 0.1 or c.power > 1 then return end
-        local x, y, t, vx, vy = imagine(me, all, wind, c)
-        if not x then return end
-        local s = simple(all, x, y)
+local function search(me, all, wind, coarse)
+    local good, tried = {}, 0
+    local function add(c, x, y, t)
         local near = 1e9
         for _, h in ipairs(all) do if not h.ours then near = math.min(near, math.abs(h.x - x) + math.abs(h.y - y)) end end
-        good[#good + 1] = {c = c, x = x, y = y, t = t, vx = vx, vy = vy, s = s, near = near}
+        good[#good + 1] = {c = c, x = x, y = y, t = t, s = simple(all, x, y), near = near}
     end
+    local function try(c)
+        if c.angle < 0 or c.angle > 1900 or c.power < 0.1 or c.power > 1 then return end
+        tried = tried + 1
+        local x, y, t = imagine(me, all, wind, c)
+        if c.weapon ~= "grenade" then
+            if x then add(c, x, y, t) end
+        elseif c.fuse then if x[c.fuse] then add(c, x[c.fuse][1], x[c.fuse][2], c.fuse * 1000) end
+        else
+            for f, p in pairs(x) do add({weapon = "grenade", side = c.side, angle = c.angle, power = c.power, fuse = f}, p[1], p[2], f * 1000) end
+        end
+    end
+    local wide = coarse and 2 or 1
     for side = -1, 1, 2 do
-        for angle = 40, 1500, 73 do
-            for p = 3, 20 do
-                try({weapon = "bazooka", side = side, angle = angle, power = p / 20})
-                try({weapon = "grenade", side = side, angle = angle, power = p / 20, fuse = math.random(1, 5)})
-            end
+        for angle = 40, 1500, 73 * wide do
+            for p = 3, 20, wide do try({weapon = "bazooka", side = side, angle = angle, power = p / 20}) end
         end
-        for angle = 20, 1500, 12 do try({weapon = "mortar", side = side, angle = angle, power = 1}) end  -- it has one strength only
+        for angle = 60, coarse and 0 or 1500, 145 do
+            for p = 3, 20, 3 do try({weapon = "grenade", side = side, angle = angle, power = p / 20}) end
+        end
+        for angle = 20, 1500, 12 * wide do try({weapon = "mortar", side = side, angle = angle, power = 1}) end  -- it has one strength only
     end
-    for _ = 1, 2 do  -- look closer around the best ones
-        table.sort(good, function(p, q) return p.s - p.near / 1000 > q.s - q.near / 1000 end)
-        local n = math.min(40, #good)
-        for i = 1, n do
+    local function order() table.sort(good, function(p, q) return p.s - p.near / 1000 > q.s - q.near / 1000 end) end
+    for _ = 1, coarse and 1 or 2 do  -- look closer around the best ones
+        order()
+        for i = 1, math.min(coarse and 12 or 24, #good) do
             local c = good[i].c
-            for _ = 1, 10 do
-                try({weapon = c.weapon, side = c.side, fuse = c.fuse, angle = c.angle + math.random(-36, 36), power = c.weapon == "mortar" and 1 or c.power + (math.random() - 0.5) * 0.06})
+            for _ = 1, c.fuse and 4 or 8 do
+                try({weapon = c.weapon, side = c.side, fuse = c.fuse, angle = c.angle + math.random(-36, 36),
+                     power = c.weapon == "mortar" and 1 or c.power + (math.random() - 0.5) * 0.06})
             end
         end
     end
-    table.sort(good, function(p, q) return p.s - p.near / 1000 > q.s - q.near / 1000 end)
-    if #good == 0 then return nil end
+    order()
+    return good, tried
+end
+
+-- Where could it walk? Follow the ground step by step; stop at walls, holes and water.
+local function walk(me, dir, far)
+    local x, y = me.x, me.y
+    while math.abs(x - me.x) < far do
+        local nx, ny = x + dir * 4, nil
+        for d = -6, 14 do if box(nx - 3, y + 10 + d, nx + 3, y + 10 + d) then ny = y + d; break end end
+        if not ny or box(nx - 6, ny - 9, nx + 6, ny + 2) or nx < 20 or nx > LAND_WIDTH - 20 then break end
+        x, y = nx, ny
+    end
+    return x, y
+end
+
+local function think(me, walked)
+    local all, wind = look(), GetWind()
+    local good, tried = search(me, all, wind)
+    if WALK and not walked and MODE ~= "random" then  -- would another place nearby give a better shot?
+        local here, best, to = #good > 0 and good[1].s or -50, 0, nil
+        for _, k in ipairs({-110, 110}) do
+            local x, y = walk(me, k < 0 and -1 or 1, math.abs(k))
+            if math.abs(x - me.x) > 25 then
+                local all2 = {}
+                for i, h in ipairs(all) do all2[i] = (h.g == me.g) and {x = x, y = y, hp = h.hp, ours = true, g = h.g} or h end
+                local g2 = search({x = x, y = y, g = me.g, hp = me.hp}, all2, wind, true)
+                local v = #g2 > 0 and g2[1].s or -50
+                if v > here + 8 and v > best then best, to = v, x end
+            end
+        end
+        if to then return {to = to} end
+    end
     local any = good[math.random(#good)]
     -- Would it still work if things go a little differently? Look at the best ones again, with small steps and small mistakes.
-    for i = 1, math.min(60, #good) do
+    for i = 1, math.min(30, #good) do
         local g, sum, same = good[i], 0, 0
         for k = -1, 1 do
-            local c = {weapon = g.c.weapon, side = g.c.side, fuse = g.c.fuse, angle = g.c.angle + k, power = math.min(1, g.c.power + k * 0.001)}
-            local x, y, t, vx, vy = imagine(me, all, wind, c, 2 + k * 0.3)
+            local c = {weapon = g.c.weapon, side = g.c.side, angle = g.c.angle + k, power = math.min(1, g.c.power + k * 0.001)}
+            local x, y = imagine(me, all, wind, c)
+            if g.c.fuse then local p = x[g.c.fuse]; x, y = p and p[1], p and p[2] end
             if x then
                 sum = sum + simple(all, x, y)
                 if math.abs(x - g.x) + math.abs(y - g.y) < 25 then same = same + 1 end
-                if k == 0 then g.x, g.y, g.t, g.vx, g.vy = x, y, t, vx, vy end
             end
         end
         g.s, g.steady = sum / 3, same / 3
     end
-    while #good > 60 do table.remove(good) end
+    while #good > 30 do table.remove(good) end
     table.sort(good, function(p, q) return p.s - p.near / 1000 > q.s - q.near / 1000 end)
     local pick = good[1]
     if MODE == "random" then any.steady = 0; pick = any
@@ -225,7 +292,7 @@ end
 function onNewTurn()
     report()
     turns = turns + 1
-    plan, state, t0 = nil, "wait", GameTime
+    plan, state, t0, walked = nil, GetHogLevel(CurrentHedgehog) == 0 and "wait" or "over", GameTime, false
 end
 
 function onGameTick()
@@ -238,12 +305,19 @@ function onGameTick()
     local t = GameTime - t0
     if state == "wait" and t > 1200 then
         local x, y = GetGearPosition(me)
-        plan = think({x = x, y = y, g = me, hp = GetHealth(me)})
+        local clock = RealMs()
+        plan = think({x = x, y = y, g = me, hp = GetHealth(me)}, walked)
+        say(string.format("thinks %.0f turn %d tried %s", RealMs() - clock, turns, tostring(plan and plan.tried)))
+        if plan and plan.to then state, t0 = "walk", GameTime; return end
         if not plan then SetWeapon(amSkip); state, t0 = "skip", GameTime; return end
         local e, en = total(false)
         local o, on = total(true)
         plan.e, plan.en, plan.o, plan.on = e, en, o, on
         SetWeapon(AMMO[plan.c.weapon]); state, t0 = "turn", GameTime
+    elseif state == "walk" then
+        local x = GetGearPosition(me)
+        if math.abs(x - plan.to) < 3 or t > 9000 then SetGearMessage(me, 0); walked, state, t0 = true, "wait", GameTime
+        else SetGearMessage(me, plan.to < x and gmLeft or gmRight) end
     elseif state == "turn" and t > 100 then
         if plan.c.fuse then ParseCommand("timer " .. plan.c.fuse) end
         HogTurnLeft(me, plan.c.side < 0); state = "aim"
@@ -265,10 +339,10 @@ function onGearDelete(g)
     for _, h in ipairs(hogs) do if h.g == g then h.g = nil end end
 end
 
-function onGameResult(winner)
+function onGameResult()
     report()
     local e, en = total(false)
     local o, on = total(true)
-    say(string.format("result %s turns %d ours %d %d game %d %d thought %d", winner == OURS and "won" or (winner == -1 and "draw" or "lost"), turns, on, o, en, e, thought))
+    say(string.format("result %s turns %d ours %d %d game %d %d thought %d", (on > 0 and en == 0) and "won" or (en > 0 and on == 0) and "lost" or "draw", turns, on, o, en, e, thought))
     EndLuaTest(TEST_SUCCESSFUL)
 end
