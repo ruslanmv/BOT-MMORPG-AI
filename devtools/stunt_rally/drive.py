@@ -15,6 +15,14 @@ from tracks import load
 
 ROOT = Path(os.environ.get("SR_ROOT", "/dev/shm/sr"))
 GAME = ROOT / "src"
+LOW = {
+    "graph_detail": {"ter_tripl": 0, "horizons": 0, "anisotropy": 0, "tex_filter": 1, "ter_lod": 4},
+    "graph_shadow": {"type": 0, "count": 1, "size": 0},
+    "graph_water": {"reflect": "off", "refract": "off"},
+    "graph_reflect": {"map_size": 0, "skip_frames": 1000, "faces_once": 1},
+    "graph_veget": {"grass": 0, "bushes_dist": 0.3, "trees_dist": 0.3},
+    "graph_par": {"particles": "off", "trails": "off"},
+}
 
 
 def setting(text, key, value, section=None):
@@ -34,8 +42,12 @@ def drive(job):
     shutil.copytree(ROOT / "home/.config/stuntrally3", cfg, dirs_exist_ok=True, ignore=shutil.ignore_patterns("replays", "ghosts", "*.log"))
     g = (cfg / "game.cfg").read_text()
     g = setting(g, "car", "ES", "car1")
-    for k, v in {"track": track, "rewind_type": 0, "boost_type": 0, "num_laps": 1, "sim_mode": "normal", "trk_reverse": "off"}.items():
+    for k, v in {"track": track, "thread_sleep": 2, "rewind_type": 0, "boost_type": 0, "num_laps": 1, "sim_mode": "normal", "trk_reverse": "off"}.items():
         g = setting(g, k, v)
+    if not args.pretty:  # only what the eye sees; trees stay as they are, a car can hit them
+        for section, d in LOW.items():
+            for k, v in d.items():
+                g = setting(g, k, v, section)
     (cfg / "game.cfg").write_text(g)
     o = (cfg / "ogre.cfg").read_text()
     (cfg / "ogre.cfg").write_text(re.sub(r"(?m)^Video Mode=.*$", f"Video Mode={args.size}", o))
@@ -85,6 +97,7 @@ if __name__ == "__main__":
     a.add_argument("--wall", type=int, default=900)
     a.add_argument("--size", default="320 x 180")
     a.add_argument("--fixdt", type=float, default=0)
+    a.add_argument("--pretty", action="store_true")
     a.add_argument("--final", action="store_true")
     args = a.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
