@@ -56,3 +56,16 @@ Freeze first (checksum written here), one run, no repeats. Four runs on one cour
   round 10. Each runs the three choosing courses twice with the full 5 minutes. More finishes win; with equal finishes, more fish.
 - **The final** is `devtools/tuxracer/final.py`: it takes only the frozen numbers, every race that was played counts, and only a game that
   does not start is started again.
+
+## Second player: lessons from a teacher (written 2027-01-02, before its training, before any choosing run of it and before the final)
+- **Why:** the adjusted rule (rounds 4 and 10) reaches the finish in about a third of its choosing runs. The final asks for 20 of 24, so that player is not
+  worth the one final.
+- **The new learned player** is a small neural network (`devtools/tuxracer/look.py`): two small pictures in (now and a fifth of a second ago),
+  steer / paddle / brake out. Nothing else goes in. It may press the same keys as before, and the same "put me back" check presses R.
+- **How it learns:** a teacher that gets numbers from the game's own physics program (slopes, trees, fish) practises on the nine practice courses;
+  the network copies what the teacher would do, sees its own mistakes and gets corrected (`lessons.py`, `teach.py`). Teacher and lessons use the
+  **nine practice courses only**, mirrored and with other starting places too. In the final there is no teacher.
+- **Choosing:** every version that deserves it runs the three choosing courses in the real game, twice each with the full 5 minutes. More finishes win,
+  then more fish. The two versions of the adjusted rule stay in this comparison.
+- **When the final is spent:** only on a version that finishes at least 5 of its 6 choosing runs. Otherwise practice goes on, or the task ends without a final.
+- Courses, other players and the rule for passing stay as they are.
