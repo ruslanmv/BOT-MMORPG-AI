@@ -1,7 +1,7 @@
 """Lessons for the picture player: practice courses only, the game's own physics, drawn as the player will see it.
 
-A teacher that gets numbers (trained on the same practice courses, devtools/extreme_tux_racer/practice.py with ETR_TASK=tux-racer) says at every
-picture what it would do. Round 0 the teacher drives (with pushes off the good way), later the picture player drives and the teacher only corrects.
+The teacher looks ahead: at every moment it copies the game's state, tries about thirty short futures in the real physics and says the best first
+step (agent.inc, plan). Round 0 the teacher drives (with pushes off the good way), later the picture player drives and the teacher only corrects.
 
     python lessons.py OUT --teacher best.npy [--student net.pt] [--tag r1] [--share 0.5]
 """
@@ -38,13 +38,14 @@ class World:
         self.dir = tempfile.TemporaryDirectory(dir="/dev/shm")
         fifo = f"{self.dir.name}/eyes"
         os.mkfifo(fifo)
-        env = {**os.environ, "ETR_EYES": fifo, "ETR_NOJUMP": "1", "LP_NUM_THREADS": "1"}
+        env = {**os.environ, "ETR_EYES": fifo, "ETR_NOJUMP": "1", "ETR_TEACHER": "plan" if teacher == "plan" else "net", "LP_NUM_THREADS": "1"}
         self.p = subprocess.Popen([RUN], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, env=env)  # fmt: skip
         self.fifo, self.eyes = fifo, None
         self.until("ready")
         with open(f"{self.dir.name}/w", "wb") as f:
-            f.write(np.load(teacher).astype(np.float32).tobytes())
-        self.ask(f"weights {self.dir.name}/w", "ok")
+            f.write(np.load(teacher).astype(np.float32).tobytes() if teacher != "plan" else b"")
+        if teacher != "plan":
+            self.ask(f"weights {self.dir.name}/w", "ok")
 
     def until(self, *starts):
         while line := self.p.stdout.readline():
@@ -83,10 +84,11 @@ class World:
                 break
             small, act = look.small(img), head[6:9]
             turn, paddle, brake = driver(small, act, float(head[2]))
-            seen.append(small)
+            if len(said) % 2 == 0:  # keeps ten of the twenty pictures a second
+                seen.append(small)
             said.append((*act, head[2], head[5], turn))
             self.say(f"{turn:.3f} {int(paddle)} {int(brake)}")
-        return np.array(seen, np.uint8), np.array(said, np.float32), json.loads(self.until("{"))
+        return np.array(seen, np.uint8), np.array(said, np.float32)[::2], json.loads(self.until("{"))
 
 
 class Teacher:
@@ -118,7 +120,7 @@ class Student:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("out")
-    ap.add_argument("--teacher", required=True)
+    ap.add_argument("--teacher", default="plan", help="plan: tries short futures in the game's own physics; or a brain from practice.py")
     ap.add_argument("--student")
     ap.add_argument("--share", type=float, default=0.7)
     ap.add_argument("--tag", default="r0")

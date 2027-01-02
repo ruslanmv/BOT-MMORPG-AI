@@ -13,7 +13,7 @@ import torch
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from look import Net  # noqa: E402
 
-GAP = 4
+GAP = 2  # lessons keep ten pictures a second: a fifth of a second
 
 
 def main() -> None:

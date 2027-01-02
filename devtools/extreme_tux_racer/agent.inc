@@ -129,8 +129,88 @@ static void forward(const float* w, const float* o, double* out) {
 struct Act { double turn; bool paddle, brake, charge; };
 static double rule_p[6] = {12, 3.0, 14, 60, 1, 0};   // look-ahead, gain, paddle below this speed, unused ...
 
+// A teacher that looks ahead: it copies the moment, tries many short futures in the game's own physics and takes the best first step.
+static void press(Act a);
+struct Look { double first, second, third, t1, t2; };    // headings (radians from downhill), and until when
+static double hold(const CControl* c, double want) {
+	Heading h = heading(c);
+	double yaw = std::atan2(h.fx, -h.fz), d = want - yaw;
+	while (d > PI) d -= 2 * PI;
+	while (d < -PI) d += 2 * PI;
+	return clamp(-1.0, 2.5 * d, 1.0);
+}
+static double future(const Look& k, double seconds, const CControl& c0, double t0, int herring0, double goal, bool wild) {
+	CControl* c = g_game.player->ctrl;
+	double v = 0, far = c->cpos.z;
+	int got = herring0;
+	int n = (int)(seconds * 60);
+	for (int i = 0; i < n; i++) {
+		double t = i / 60.0;
+		if (i % 3 == 0) { Act a = {hold(c, t < k.t1 ? k.first : t < k.t2 ? k.second : k.third), c->cvel.Length() < 14, false, false}; press(a); }
+		double y = Course.FindYCoord(c->cpos.x, c->cpos.z);
+		CalcTrickControls(c, DT, c->cpos.y > y + JUMP_MAX_START_HEIGHT);
+		CalcSteeringControls(c, DT);
+		c->UpdatePlayerPos(DT);
+		g_game.time += DT;
+		if (g_game.herring > got) { v += 7 * (g_game.herring - got) * (1 - 0.3 * t / seconds); got = g_game.herring; }
+		if (c->cpos.z < far) far = c->cpos.z;
+		if (-c->cpos.z > goal - 2) { v += 15 * (seconds - t); break; }
+	}
+	(void)c0; (void)t0;
+	return wild ? 0.3 * v - far - 0.1 * c->cpos.z : v - 0.7 * c->cpos.z - 0.3 * far + 1.0 * -c->cvel.z;
+}
+static unsigned plan_rng = 1;
+static Act plan() {
+	static Look best = {0, 0, 0, 1, 2};
+	static double at = -1;
+	CControl* c = g_game.player->ctrl;
+	double now = g_game.time;
+	if (now < at || now - at > 0.19) {
+		best.t1 -= now - at; best.t2 -= now - at;
+		bool fresh = now < at || at < 0; at = now;
+		const CControl c0 = *c;
+		const float time0 = g_game.time; const int her0 = g_game.herring; const bool prac0 = g_practice, fin0 = g_game.finish;
+		static std::vector<int> items; items.resize(Course.NocollArr.size());
+		for (size_t i = 0; i < items.size(); i++) items[i] = Course.NocollArr[i].collectable;
+		const double goal = Course.GetPlayDimensions().y;
+		g_practice = true;
+		auto r = [&]() { plan_rng = plan_rng * 1103515245u + 12345u; return ((plan_rng >> 16) & 32767) / 32767.0; };
+		double top = -1e9; Look pick = best;
+		bool wild = false;
+		static double far = 0, far_at = 0, wild_until = -1, new_at = 0;      // no new metres for 6 seconds: plan an escape and follow it
+		if (fresh) { far = 0; far_at = new_at = now; wild_until = -1; }
+		if (-c0.cpos.z > far + 3) { far = -c0.cpos.z; far_at = new_at = now; }
+		if (now - new_at > 24 && now - new_at < 34) { best.t2 = 0; return {0, false, true, false}; }   // give up here: stand still, then the "put me back" key is pressed
+		if (now - new_at >= 34) new_at = far_at = now;
+		auto attempt = [&](const Look& k, double seconds, double bonus) {
+			g_coll_reset = true;
+			double v = future(k, seconds, c0, 0, her0, goal, wild) + bonus;
+			if (g_game.herring != her0) for (size_t i = 0; i < items.size(); i++) Course.NocollArr[i].collectable = items[i];
+			*c = c0; g_game.time = time0; g_game.herring = her0; g_game.finish = fin0;
+			if (v > top) { top = v; pick = k; }
+		};
+		auto deg = [](double d) { return d * PI / 180; };
+		if (now < wild_until && best.t2 > 0) return {hold(c, best.t1 > 0 ? best.first : best.second), c->cvel.Length() < 14, false, false};
+		if (!fresh) attempt(best, 4, 1.0);                       // going on as planned is a little better than changing one's mind
+		const double A[] = {-80, -50, -30, -15, 0, 15, 30, 50, 80}, B[] = {-40, 0, 40};
+		for (double a : A) for (double b : B) attempt({deg(a + 8 * r() - 4), deg(b + 10 * r() - 5), 0, 0.5 + 0.7 * r(), 2.4}, 4, 0);
+		if (now - far_at > 6) {
+			top = -1e9; wild = true;
+			for (int i = 0; i < 160; i++) attempt({deg(360 * r() - 180), deg(300 * r() - 150), deg(140 * r() - 70), 0.5 + 4 * r(), 4.5 + 4 * r()}, 14, 0);
+			wild_until = now + pick.t2; far_at = now + pick.t2 - 3;
+		} else if (top < -c0.cpos.z + 12) {                      // hardly any way ahead: try more
+			for (int i = 0; i < 40; i++) attempt({deg(360 * r() - 180), deg(240 * r() - 120), deg(100 * r() - 50), 0.5 + 2 * r(), 3 + 2 * r()}, 4, 0);
+		}
+		g_coll_reset = true; g_practice = prac0;
+		best = pick;
+	}
+	Act a = {hold(c, now - at < best.t1 ? best.first : now - at < best.t2 ? best.second : best.third), c->cvel.Length() < 14, false, false};
+	return a;
+}
+
 static Act choose(const std::string& who, const float* w, const CControl* c, double lastturn, unsigned& rng) {
 	Act a = {0, false, false, false};
+	if (who == "plan") return plan();
 	Heading h = heading(c);
 	if (who == "straight") { a.paddle = h.speed < 14; a.turn = clamp(-1.0, -2 * std::atan2(h.fx, -h.fz), 1.0); return a; }
 	if (who == "random") {
@@ -267,7 +347,8 @@ static Result see(double shift, FILE* eyes, double patience, double limit, doubl
 		if (n % 3 && !end) continue;
 		r.finished = g_game.finish || d >= goal; if (r.finished) best = goal;
 		r.why = r.finished ? "finish" : g_game.time > limit ? "slow" : end ? "stuck" : "";
-		Act t = choose("net", weights.data(), c, last, rng);
+		static const std::string teacher = getenv("ETR_TEACHER") ? getenv("ETR_TEACHER") : "net";
+		Act t = choose(teacher, weights.data(), c, last, rng);
 		float head[10] = {end ? 1.f : 0.f, (float)r.finished, g_game.time, (float)g_game.herring, (float)best, (float)c->cvel.Length(), (float)t.turn, t.paddle ? 1.f : 0.f, t.brake ? 1.f : 0.f, (float)goal};
 		glPixelStorei(GL_PACK_ALIGNMENT, 1);
 		glReadPixels(0, 0, Winsys.resolution.width, Winsys.resolution.height, GL_RGB, GL_UNSIGNED_BYTE, buf.data());

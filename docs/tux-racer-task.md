@@ -76,3 +76,9 @@ Equal finishes, more fish: round 4 is the better one, but neither comes near 5 o
 **More practice mountains for the second player (2027-01-02, during its practice):** with only nine, the teacher learned them by heart (8 of 9 finished) and
 still failed on the three choosing courses. So teacher and lessons now also use the game's own "extras" group: 20 courses that are in neither the choosing nor the
 final list (*laberinto* and *touch_the_moon* are left out, they are puzzles rather than slopes). The choosing and final courses stay as they are.
+
+**A better teacher (2027-01-02, before any picture player was trained):** the trial-and-error teacher stayed weak (about 23 of 29 practice courses). The new one
+looks ahead: ten times a second it copies the state of the game, tries about thirty short futures in the real physics and takes the best first step
+(`agent.inc`, `plan`). It uses the game's numbers, so it is only a teacher and never a player in the test. Without training it finished bunny_hill (23 fish, 27 s),
+this_means_something (49 fish, 42 s), chinese_wall (15 fish, 51 s) and also the three choosing courses (11, 17 and 27 fish in 74 to 88 s). It still gets caught in
+holygrail. It was not run on a final course.

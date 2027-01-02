@@ -10,13 +10,11 @@ import torch
 from torch import nn
 
 W, H = 160, 90
-TOP = 12  # the rows above show clock and fish count: painted over, they say nothing about the way
+TOP = 18  # the rows above (sky, clock and fish count) are cut off: they say nothing about the way
 
 
 def small(img) -> np.ndarray:
-    s = cv2.resize(img, (W, H), interpolation=cv2.INTER_AREA)
-    s[:TOP] = 0
-    return s
+    return cv2.resize(img, (W, H), interpolation=cv2.INTER_AREA)[TOP:]
 
 
 class Net(nn.Module):
@@ -28,8 +26,8 @@ class Net(nn.Module):
         def layer(a, b, k):
             return nn.Sequential(nn.Conv2d(a, b, k, 2, k // 2), nn.BatchNorm2d(b), nn.ReLU())
 
-        self.eyes = nn.Sequential(layer(6, 24, 5), layer(24, 40, 3), layer(40, 64, 3), layer(64, 80, 3))  # 80 x 6 x 10
-        self.head = nn.Sequential(nn.Flatten(), nn.Dropout(0.3), nn.Linear(80 * 6 * 10, 96), nn.ReLU(), nn.Linear(96, 3))  # fmt: skip
+        self.eyes = nn.Sequential(layer(6, 24, 5), layer(24, 40, 3), layer(40, 64, 3), layer(64, 80, 3))  # 80 x 5 x 10
+        self.head = nn.Sequential(nn.Flatten(), nn.Dropout(0.3), nn.Linear(80 * 5 * 10, 128), nn.ReLU(), nn.Linear(128, 3))  # fmt: skip
 
     def forward(self, x):
         y = self.head(self.eyes(x))
